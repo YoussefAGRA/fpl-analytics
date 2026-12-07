@@ -1,6 +1,87 @@
 # FPL Edge : point de reprise
 
-## 0. État à jour (2026-12-07, ~13h50) : lire cette section en premier
+## 0. Lot 0 de la phase 2 (2026-12-07, ~22h) : lire cette section en premier
+
+Règles en vigueur :
+- aucun commit, push, déploiement ni collecte complète sans autorisation explicite ;
+- ne supprimer aucune donnée ni snapshot ;
+- ne pas réactiver « Refresh data » sans accord ;
+- respecter `docs/step0-report.md` et la direction « Floodlit ».
+
+Les sections 0a, 0b et 1 à 5 restent comme historique.
+
+**Résultat : tout ce qui se fait sans accord est terminé et vérifié. Commité, pas poussé.**
+- Dépôt : le lot 0 est commité sur `main` le 2026-12-07 au soir, à la demande de l'utilisateur. C'est le commit qui suit `5226534` (`git log -1`). **Non poussé** : `main` a 1 commit d'avance sur `origin/main`, qui reste à `5226534`.
+- Workflow : toujours `disabled_manually`, 0 exécution (revérifié par l'API GitHub).
+- Aucune collecte, aucun déploiement.
+- `web/data/`, `engine/data/` et `engine/reference/` intacts. Toutes les simulations tournent sur des copies et vérifient les empreintes avant et après.
+- État détaillé, point par point avec preuves : `docs/phase-2-plan.md`, section « État du lot 0 ». Procédures : `docs/data-operations.md`.
+
+**Fait**
+- **0.2 Export protégé** :
+  - blocs de backtest publiés conservés à froid ;
+  - résumé partiel ou vide refusé ;
+  - échec sans écriture si rien n'est construit ;
+  - `--force-backtest` comme seule exception.
+- **0.3 Workflow** :
+  - `publish` sûr : `pull --rebase`, 3 essais, jamais de force, horodatages seuls ignorés, suppressions refusées, arbre non propre refusé, `check` rejoué ;
+  - nouvelles étapes `reference` et `check`, entrée `dry_run` ;
+  - actions épinglées par SHA (checkout v7.0.1, setup-python v7.1.0, cache v6.1.0, node24) ;
+  - `contents: write` seulement.
+- **0.4 Dépendances** :
+  - `engine/requirements.lock`, Python 3.14.3 en CI, wheels Linux vérifiées ;
+  - `web/requirements.txt` épinglé ;
+  - Node : `engines` ≥ 20.9, `.nvmrc`, `.npmrc`.
+- **0.5 Référence** : `engine/reference/fpl_ep/2026-27/gw15.json` (679 joueurs, capturé le 2026-12-07 à 13:40 UTC).
+- **Portabilité** : `.gitattributes` (`* text=auto`, sans effet sur l'existant), casse des imports, syntaxe Python 3.12, index git en LF.
+- **0.6** : règle documentée (`docs/data-operations.md` §7).
+
+**Vérifications de la reprise (toutes vertes)**
+- 87/87 tests moteur, en 55 s.
+- `tools/workflow_check.py` : YAML valide ; 13 mutations détectées.
+- `tools/simulate_cache.py` : 9/9 scénarios (froid, partiel, vide, forcé...), originaux intacts.
+- Publication rejouée sur un clone superficiel du vrai dépôt avec un remote local : 8/8 cas conformes.
+- `fpl_edge check` : ok.
+- `next build` : 714 pages ; `tsc` et `eslint` propres.
+
+**Problèmes trouvés et corrigés pendant la reprise**
+- `publish` : un fichier suivi modifié hors `web/data/` et `engine/reference/` faisait échouer `git pull --rebase` *après* le commit, avec un message trompeur. Correction : refus avant tout commit, message précis, 2 tests.
+  - Conséquence voulue : en local, avec du travail non commité, `publish --dry-run` refuse (code 1).
+- `reference.py` écrivait en CRLF sous Windows. Correction : LF forcé, test.
+  - `gw15.json` reste en CRLF dans l'arbre de travail : contenu identique, et git le normalise en LF au commit. Non réécrit.
+- Tests de publication : clones en `core.autocrlf=false` dès le checkout, sinon instables sous Windows.
+
+**Fichiers du lot 0** (aucun supprimé)
+- Modifiés :
+  - `.github/workflows/refresh.yml`, `README.md`, `REPRISE.md` ;
+  - `engine/fpl_edge/{__main__,config,pipeline,stages,store}.py` ;
+  - `web/package.json`, `web/package-lock.json` (racine `engines` seulement), `web/requirements.txt`.
+- Créés :
+  - `.gitattributes` ;
+  - `docs/phase-2-plan.md`, `docs/data-operations.md` ;
+  - `engine/fpl_edge/{snapshots,reference,publish}.py` ;
+  - `engine/reference/` (README et `fpl_ep/2026-27/gw15.json`), `engine/requirements.lock` ;
+  - `engine/tools/{deps,workflow_check,simulate_cache}.py` ;
+  - `engine/tests/test_{snapshots,reference,publish,workflow}.py` ;
+  - `web/.nvmrc`, `web/.npmrc`.
+
+**Reste et limites**
+- 0.7 (première exécution du workflow) et 0.8 (Vercel) : accord requis. Le critère de fin du lot 0 (un passage à froid puis à chaud) n'est donc pas atteint.
+- Backtest automatique si le résumé manque : non fait, volontairement. La protection suffit, et `backtest=true` reste disponible.
+- Bruit Monte Carlo :
+  - graine horaire et ajustement à la date du jour ;
+  - conséquence : environ 700 fichiers committés à chaque passage du workflow ;
+  - prévu au lot 1.6.
+- La capture du xP FPL est datée à l'heure du build, pas à celle du `fetch`. C'est prudent : une capture valable peut être refusée, une capture tardive n'est jamais acceptée.
+- README Fedora toujours non testé sur une vraie machine Fedora.
+
+**Prochaine étape exacte**
+1. Commit du lot 0 : fait. Reste le push, avec l'accord de l'utilisateur (`git push origin main`). Le workflow suspendu ne se déclenchera pas.
+2. Entre la deadline de la GW15 (2026-12-12 13:30 UTC) et celle de la GW16 : `fetch` incrémental puis `build` en local (ou workflow), pour enregistrer `gw16.json`. Un `build` juste avant la deadline GW15 rafraîchit aussi `gw15.json`.
+3. Avec accord : `gh workflow enable`, un passage `dry_run=true` (collecte à froid, rien publié), puis un passage réel. Cela valide 0.7 et le critère de fin.
+4. Avec accord : déploiement Vercel (0.8), puis lot 1, en commençant par 1.6 (builds reproductibles) si le workflow tourne chaque jour.
+
+## 0a. État du 2026-12-07, ~13h50 (historique)
 
 Règles en vigueur : aucun commit, push ni déploiement sans autorisation explicite ; ne supprimer aucune donnée ; respecter `docs/step0-report.md` et la direction « Floodlit ».
 La section 0b (soir du 2026-12-06) et les sections 1 à 5 restent comme historique.
@@ -41,7 +122,9 @@ La section 0b (soir du 2026-12-06) et les sections 1 à 5 restent comme historiq
 - `.github/workflows/refresh.yml` : cron quotidien 06:17 UTC + lancement manuel (option backtest), cache `engine/data` via actions/cache, tests → fetch → build → export → commit de `web/data/` → hook Vercel optionnel (`VERCEL_DEPLOY_HOOK`). YAML relu à la main, pas validé par un parseur (PyYAML absent du venv) ; jamais exécuté sur GitHub.
 
 **Prochaine étape exacte**
-1. Demander à l'utilisateur l'autorisation pour : commit initial, création/push du dépôt GitHub, déploiement Vercel. Rien n'a été commité.
+0. Phase 2 préparée le 2026-12-07 (~14h30) : audit et plan dans `docs/phase-2-plan.md` (non commité). Workflow « Refresh data » **suspendu** le 2026-12-07 à 14:33 UTC avec l'accord de l'utilisateur (`gh workflow disable`, état `disabled_manually`, aucune exécution n'a jamais eu lieu ; dépôt GitHub inchangé : `main` = `5226534`, 818 fichiers, aucun cache). Le réactiver seulement après le lot 0 et avec son accord (`gh workflow enable "Refresh data" -R YoussefAGRA/fpl-analytics`). Avant la deadline de la GW16 : capturer le xP FPL (build local ou workflow corrigé). Ensuite : lot 0 (export qui conserve les backtests publiés à froid, pull --rebase dans le workflow, dépendances figées, référence fpl_ep versionnée).
+1. Commit initial fait sur `main` le 2026-12-07 à la demande de l'utilisateur (`5226534`, 818 fichiers ; `*.egg-info/` et `.playwright-mcp/` ignorés). Toujours demander avant : création/push du dépôt GitHub, déploiement Vercel.
+   - Remote `origin` configuré le 2026-12-07 → https://github.com/YoussefAGRA/fpl-analytics.git (dépôt privé créé par l'utilisateur, vide). Push fait le 2026-12-07 avec son autorisation (`git push -u origin main`, `main` suit `origin/main`, 818 fichiers sur GitHub). Le workflow « Refresh data » a été suspendu ensuite (voir le point 0) ; une fois réactivé, il committera `web/data/` sur `main`, donc penser à `git pull` avant tout nouveau commit local. Déploiement Vercel : toujours demander. Vérifié sur un clone propre du commit : tests moteur 41 + 1 sauté (cache HTTP absent), `next build` 714 pages, `tsc` et `eslint` OK.
 2. Après push : lancer le workflow à la main une première fois (cache froid → premier fetch FotMob de plusieurs heures).
 3. Facultatif : `web/README.md` est encore le texte généré par create-next-app (laissé tel quel).
 

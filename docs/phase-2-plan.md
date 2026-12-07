@@ -1,0 +1,156 @@
+# FPL Edge : plan de la phase 2 (rédigé le 2026-12-07)
+
+Objectif : une application FPL complète et fiable, avec un moteur prédictif calibré, un optimiseur de transferts rapide, une gestion des chips sur toute la saison et un dashboard interactif « Mon équipe », dans la direction « Floodlit » validée (`docs/step0-report.md`).
+
+Règles inchangées : aucun commit, push, déploiement ni collecte complète sans accord explicite ; aucune donnée supprimée ; architecture de `docs/step0-report.md` respectée.
+
+## Point de départ (audit du 2026-12-07, avant le lot 0 ; état actuel : « État du lot 0 » plus bas)
+
+| Sujet | État |
+|---|---|
+| Git | `main` = `origin/main` = `5226534`, 0 commit d'avance ou de retard. Seule modification locale : `REPRISE.md` (journal commit, remote, push), plus ce fichier. |
+| GitHub | Dépôt privé, `main` non protégée, aucun secret, aucun cache Actions. Workflow « Refresh data » jamais exécuté, **suspendu le 2026-12-07 à 14:33 UTC** (`disabled_manually`) en attendant le lot 0. |
+| Permissions Actions | Jeton par défaut en lecture seule ; le workflow demande `contents: write` (seule permission utile, pour committer `web/data/`). Toutes les actions tierces sont autorisées et ne sont pas épinglées par SHA. |
+| Moteur | 42 tests verts. Dépendances non figées (versions locales = dernières versions PyPI, toutes disponibles en wheels Linux pour Python 3.14). |
+| Backtest | 5 saisons, 155 GW, 62 289 prévisions. Sur les 109 GW comparables, modèle 1,776 / 0,455 contre xP FPL 2,107 / 0,364. Biais −0,32 ; hauls sous-estimés ; modèle d'équipes moins bon que le marché (log-loss 0,992 contre 0,968). La saison 2026-27 n'a pas encore de comparaison avec le xP FPL : cette référence (`raw/fpl_ep`) ne contient que la GW15, et uniquement dans le cache local. |
+| Web | 714 pages, `tsc`, `eslint` et build propres sur un clone neuf ; QA 390/1280 sans défaut. Tous les éléments de la checklist step0 existent. Partiels : animations d'entrée (seule la carte des tirs anime), pas de service worker (PWA installable, mais pas de mode hors ligne). L'optimiseur n'a jamais tourné sur Vercel. |
+| Docs | README (Fedora, non testé sur Fedora), step0-report, REPRISE. `web/README.md` est encore le texte de create-next-app. Pas de document de méthodologie. |
+
+## Risques identifiés sur le workflow
+
+Suite donnée : 1, 2 et 5 traités par le lot 0 ; 3 encadré par la règle 0.6 ; 4 traité pour les horodatages seuls, le bruit des simulations reste (lot 1.6) ; 6 à vérifier lors du lot 0.7.
+
+1. **Perte des backtests publiés (bloquant).** Avec un cache vide (premier passage, ou purge par GitHub après 7 jours sans exécution), le store ne contient pas de résumé de backtest. `export` écrit alors `"backtest": null` dans `captain.json` et `value.json` : le backtest capitaine et celui des signaux disparaissent du site, et `backtest.json` n'est plus aligné.
+2. **Push rejeté.** Le workflow pousse sans `git pull --rebase`. Si `main` bouge pendant l'exécution (qui peut durer plusieurs heures à froid), le push échoue et la journée est perdue.
+3. **Conflits locaux.** Les snapshots sont du JSON minifié sur une ligne : tout export local committé en même temps qu'un commit du robot donne un conflit sur le fichier entier. Les autres fichiers (code, docs, REPRISE.md) ne sont jamais touchés par le robot.
+4. **Taille de l'historique.** Le champ `generated_at` change à chaque fois, donc un commit d'environ 9 Mo de JSON (compressés en delta) part chaque jour, même sans nouvelle donnée.
+5. **Deux caches qui divergent.** Le cache du robot (Actions) et le cache local ne se voient pas. La référence xP FPL d'avant la deadline s'accumule donc à deux endroits incomplets.
+6. **Accès aux sources depuis GitHub non vérifié.** FotMob, FPL et football-data n'ont jamais été appelés depuis les machines de GitHub. Une première collecte à froid peut durer plusieurs heures (limite fixée à 5 h) et consomme le quota de minutes Actions du dépôt privé.
+
+### Recommandation : suspendre le workflow maintenant
+
+```powershell
+gh workflow disable "Refresh data" -R YoussefAGRA/fpl-analytics
+```
+
+- Réversible à tout moment (`gh workflow enable "Refresh data" -R YoussefAGRA/fpl-analytics`), sans commit ni push.
+- Aucun coût de données : la GW15 est déjà enregistrée en local. La prochaine référence à capturer est celle de la GW16, à prendre avant sa deadline. Il suffit d'un `python -m fpl_edge build` local après la GW15, ou du workflow réactivé une fois corrigé.
+
+## Lots de travail (dans l'ordre proposé)
+
+### Lot 0 : sécuriser l'existant (avant toute nouvelle fonctionnalité)
+- 0.1 Suspendre le workflow : fait le 2026-12-07 (`gh workflow disable`).
+- 0.2 `export` : si le store n'a pas de résumé de backtest, conserver les blocs `backtest` déjà publiés dans `web/data/` au lieu d'écrire `null`. Test unitaire dédié.
+- 0.3 Workflow :
+  - `git pull --rebase` puis nouvel essai avant le push ;
+  - pas de commit si seuls les horodatages changent ;
+  - actions épinglées par SHA ;
+  - backtest lancé automatiquement si le résumé manque (option, environ 25 min).
+- 0.4 Figer les dépendances : `engine/requirements.lock` utilisé par le CI, et champ `engines` (Node ≥ 20.9) dans `web/package.json`.
+- 0.5 Versionner la référence honnête : exporter les `fpl_ep` d'avant la deadline dans un petit fichier JSON suivi par git, pour qu'elle survive à la perte d'un cache.
+- 0.6 Règle de travail : `web/data/` appartient au robot sur `main`. En local, on ne committe pas `web/data/` et on fait toujours `git pull` avant de committer.
+- 0.7 Première exécution manuelle du workflow, suivie de bout en bout (accord requis).
+- 0.8 Déploiement Vercel (accord requis) :
+  - Root Directory `web` ;
+  - vérification en production de `/api/entry/[id]` et `/api/optimize` ;
+  - choix de la version Python de la fonction (le code passe la syntaxe 3.11 et 3.12).
+
+Critère de fin : un passage du workflow à froid puis un passage à chaud réussissent, sans perte de backtest publié ni push rejeté.
+
+#### État du lot 0 au 2026-12-07 (soir) : tout ce qui se fait sans accord est terminé, commité sur `main`, pas poussé
+
+| Point | État | Preuve |
+|---|---|---|
+| 0.1 | Fait | Workflow `disabled_manually`, 0 exécution (revérifié par l'API GitHub). |
+| 0.2 | Fait | `export` garde les blocs publiés (cache froid, résumé partiel ou vide) et échoue sans rien écrire si rien n'est construit. `--force-backtest` est la seule façon de publier un backtest plus petit. 12 tests (`test_snapshots.py`) ; `tools/simulate_cache.py` : 9/9 scénarios sur copies des vraies données, originaux intacts. |
+| 0.3 | Fait, sauf l'option de backtest automatique | Voir le détail ci-dessous. |
+| 0.4 | Fait | Voir le détail ci-dessous. |
+| 0.5 | Fait | `engine/reference/fpl_ep/2026-27/gw15.json` : 679 joueurs, capturé le 2026-12-07 à 13:40 UTC, deadline 2026-12-12 à 13:30 UTC. Valeurs identiques au store. Les fichiers sont écrits en LF quel que soit l'OS. 7 tests (`test_reference.py`). |
+| Portabilité Linux | Faite | Index git entièrement LF ; `.gitattributes` (`* text=auto`) ajouté, sans effet sur le contenu existant (renormalisation testée sur un clone : 0 fichier modifié). Aucune collision de casse ; 128 imports TypeScript résolus avec la casse exacte ; aucune API propre à Windows ; syntaxe Python 3.12 valide (moteur et `web/api`). |
+| 0.6 | Documenté | `docs/data-operations.md` §7. La règle s'applique dès que le workflow est réactivé. |
+| 0.7 | Non fait | Accord requis. |
+| 0.8 | Non fait | Accord requis. |
+| Critère de fin | Non atteint | Il dépend de 0.7 : un passage à froid puis à chaud sur GitHub. |
+
+Détail de 0.3 (workflow) :
+- `publish` : `git pull --rebase`, 3 tentatives, jamais de force ; en cas de conflit, rebase annulé et rien poussé.
+- Rien de publié si seul `generated_at` change ; suppressions refusées ; arbre non propre hors données refusé avant tout commit ; `check` rejoué.
+- Nouvelles étapes `reference` et `check` ; entrée `dry_run` ; cache sauvegardé même en cas d'échec ; hook Vercel seulement après un push réel.
+- Actions épinglées par SHA, toutes en node24, SHA revérifiés par l'API GitHub : checkout v7.0.1, setup-python v7.1.0, cache v6.1.0.
+- Validation hors ligne (`tools/workflow_check.py`, 16 tests) :
+  - syntaxe YAML ;
+  - SHA et permissions ;
+  - ordre des étapes et références `inputs` / `steps` / commandes ;
+  - absence de push forcé ;
+  - 13 mutations, toutes détectées.
+- Publication rejouée sur un clone superficiel du vrai dépôt, avec un remote local : 8/8 cas conformes, dont un commit concurrent rebasé et un conflit annulé (10 tests dans `test_publish.py`).
+- Le backtest automatique n'a pas été fait : la protection de 0.2 rend un backtest inutile pour publier, et `backtest=true` reste disponible à la main.
+
+Détail de 0.4 (dépendances) :
+- Python : `engine/requirements.lock` (arbre exact, 24 paquets et colorama sous Windows) et Python 3.14.3 en CI. Wheels Linux vérifiées pour CPython 3.12 à 3.14 (glibc 2.39).
+- Fonction Vercel : `web/requirements.txt` aux mêmes versions (glibc 2.34).
+- Node : `engines` ≥ 20.9, `.nvmrc` 24, `.npmrc` (`save-exact`, `engine-strict`) ; `package-lock.json` inchangé.
+- Contrôle final : `next build` 714 pages, `tsc` et `eslint` propres.
+
+Tests du moteur : 87/87 (69 avant la reprise, plus 16 sur le workflow et 2 sur le garde-fou d'arbre propre). Procédures : `docs/data-operations.md`.
+
+### Lot 1 : moteur prédictif fiable
+- 1.1 **Calibration des points.**
+  - Défaut à corriger : biais −0,32 et probabilité de haul sous-estimée (23,6 % prévus contre 30,3 % observés).
+  - Piste : surdispersion des buts et passes décisives (binomiale négative), puis recalibrage isotone ajusté en walk-forward.
+  - Critères : |biais| < 0,1 ; courbe de fiabilité à ±2 points ; MAE et Spearman non dégradés sur les 5 saisons.
+- 1.2 **Modèle d'équipes et marché.**
+  - Mélanger Dixon-Coles avec les cotes disponibles **avant** la deadline (pas les cotes de clôture, pour éviter toute fuite).
+  - Critère : log-loss ≤ 0,975 et gain mesurable sur le MAE joueurs.
+- 1.3 **Minutes.** Mesurer l'erreur par type de joueur (rotation, retour de blessure, `chance_of_playing`) et corriger les plus gros ratés listés dans le backtest.
+- 1.4 **Matchups.** Ils restent désactivés tant que le backtest ne montre pas de gain. On ne les retravaille que si 1.1 à 1.3 sont terminés.
+- 1.5 **Garde-fou.** Un backtest mensuel (manuel ou planifié) ; échec si le MAE se dégrade de plus de 0,02 par rapport au backtest publié.
+- 1.6 **Builds reproductibles** (constat du lot 0).
+  - Constat : la graine Monte Carlo change chaque heure et les modèles sont ajustés à la date du jour. Deux builds sans nouvelle donnée diffèrent donc, et chaque passage du workflow commiterait environ 700 fichiers.
+  - Piste : graine dérivée d'une empreinte des entrées, et pas de build si l'empreinte n'a pas changé.
+  - Critère : deux builds successifs sans nouvelle donnée produisent `publish` → `unchanged`.
+
+### Lot 2 : optimiseur de transferts
+- 2.1 **Performance.** Horizon 6 GW en moins de 10 s pour une vraie équipe (aujourd'hui environ 28 s, avec repli sur 3 GW). Pistes :
+  - réduire le vivier par dominance (prix contre xP par poste) ;
+  - partir d'une solution gloutonne ;
+  - réglage de HiGHS (écart relatif 0,5 %).
+- 2.2 **Contraintes utilisateur.** Joueurs verrouillés ou exclus, banque cible, nombre maximal de hits, prise en compte de l'incertitude des points.
+- 2.3 **Tests de propriétés sur des équipes aléatoires.** Toujours 15 joueurs, budget, 3 par club, formation valide, FT et hits cohérents. La copie `web/api/_ilp.py` reste testée contre le moteur.
+
+### Lot 3 : gestion des chips sur la saison
+- 3.1 Calendrier des chips selon les règles de `meta.rules.squad.chips` (chips par moitié de saison), avec détection des doubles et des blank GW à partir des fixtures.
+- 3.2 Plans combinés (Wildcard puis Bench Boost, Free Hit sur une blank GW) : `chip_report` classe les candidats, puis une résolution complète départage les meilleurs.
+- 3.3 Frise des chips dans `/planner` : semaine recommandée, gain attendu, alternatives.
+
+### Lot 4 : dashboard interactif « Mon équipe »
+- 4.1 Nouvelle page après import de l'ID FPL :
+  - xP de l'équipe sur 6 GW ;
+  - capitaine choisi parmi ses propres joueurs, avec la distribution des points ;
+  - ordre du banc ;
+  - signaux de risque (blessure, rotation, calendrier) ;
+  - transferts proposés (lot 2) et conseil de chip (lot 3) ;
+  - historique de rang et de valeur (`entry/{id}/history`).
+- 4.2 Interactions côté client sur les snapshots existants : simulation « et si » (échange de joueur, changement de capitaine), comparaison de 2 à 3 joueurs, filtres. Aucun compte et aucune donnée envoyée ailleurs qu'à l'API FPL ; l'ID reste en localStorage.
+- 4.3 Navigation : ajouter ce dashboard dans les onglets mobiles. Choix à faire : remplacer un onglet ou en ajouter un sixième.
+
+### Lot 5 : finition de l'interface Floodlit
+- 5.1 Animations d'entrée prévues par step0 (chiffres qui défilent, une entrée orchestrée par page), désactivées avec reduced motion.
+- 5.2 PWA hors ligne (service worker pour les snapshots), optionnelle.
+- 5.3 Audit d'accessibilité (axe) et Lighthouse mobile (LCP < 2,5 s).
+- 5.4 Tests Playwright versionnés (rendu, débordement, cibles de 44 px, erreurs console) exécutés en CI sur chaque PR.
+- 5.5 Nettoyage, uniquement avec accord : `web/README.md` et les SVG de create-next-app dans `web/public/`.
+
+### Lot 6 : documentation (en continu)
+- `docs/methodology.md` : modèles, protocole walk-forward, traitement de la fuite du xP FPL, limites.
+- README validé sur une vraie machine Fedora.
+- Règles de collaboration avec le robot (lot 0.6).
+
+## Décisions qui vous reviennent
+1. ~~Suspendre le workflow~~ : fait le 2026-12-07.
+2. Push du lot 0 (commité le 2026-12-07 sur `main`, pas encore poussé).
+3. Réactivation du workflow pour 0.7 : un passage `dry_run=true` (collecte à froid, rien publié), puis un passage réel.
+4. Où tournent les builds de référence : CI (après le lot 0) ou en local avant chaque deadline. Dans tous les cas, le xP FPL de la GW16 doit être capturé avant sa deadline.
+5. Moment du déploiement Vercel (0.8).
+6. Navigation du dashboard : sixième onglet ou remplacement.
+7. Utilisation des cotes des bookmakers comme entrée du modèle (lot 1.2).

@@ -10,8 +10,12 @@ from . import config
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="fpl_edge", description="FPL Edge analytics engine")
-    parser.add_argument("command", choices=["fotmob", "fetch", "parse", "build", "backtest", "export", "all"])
+    parser.add_argument("command", choices=["fotmob", "fetch", "parse", "build", "backtest", "export", "all",
+                                            "reference", "check", "publish"])
     parser.add_argument("--limit", type=int, default=None, help="max new FotMob matches (debug)")
+    parser.add_argument("--force-backtest", action="store_true",
+                        help="export: publish the store's backtest even if it covers less than the published one")
+    parser.add_argument("--dry-run", action="store_true", help="publish: report what would happen, change nothing")
     parser.add_argument("--quiet", action="store_true")
     args = parser.parse_args(argv)
     logging.basicConfig(
@@ -21,7 +25,7 @@ def main(argv: list[str] | None = None) -> int:
     config.ensure_dirs()
     from . import pipeline
 
-    return pipeline.run(args.command, limit=args.limit)
+    return pipeline.run(args.command, limit=args.limit, force_backtest=args.force_backtest, dry_run=args.dry_run)
 
 
 if __name__ == "__main__":

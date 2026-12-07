@@ -4,8 +4,11 @@ Analyse Fantasy Premier League à partir de données réelles uniquement : proje
 
 - `engine/` : moteur Python (collecte, modèles, simulation Monte Carlo, backtest, optimiseur, export JSON).
 - `web/` : application Next.js (App Router, TypeScript, Tailwind, Recharts), pages générées statiquement depuis les snapshots `web/data/*.json`. Une fonction Python Vercel (`web/api/optimize.py`) fait tourner l'optimiseur pour n'importe quel ID FPL.
-- `.github/workflows/refresh.yml` : rafraîchissement quotidien (moteur → snapshots → commit → redéploiement).
+- `.github/workflows/refresh.yml` : rafraîchissement quotidien (moteur → snapshots vérifiés → commit sûr → redéploiement). **Suspendu** depuis le 2026-12-07.
+- `engine/reference/` : xP FPL relevé avant chaque deadline, versionné (voir son README).
 - `docs/step0-report.md` : sources, architecture validée et direction artistique « Floodlit ».
+- `docs/data-operations.md` : mise à jour, récupération et restauration des données, règles de travail avec le robot.
+- `docs/phase-2-plan.md` : plan de la phase 2 et état du lot 0.
 
 ## Installation sur Fedora
 
@@ -25,9 +28,11 @@ Si la version de Node fournie par Fedora est trop ancienne : `sudo dnf module li
 cd engine
 python3 -m venv .venv
 source .venv/bin/activate
-pip install -e '.[dev]'
-python -m pytest -q          # 42 tests ; ceux marqués "network" sont sautés sans cache local
+pip install -r requirements.lock && pip install --no-deps -e .   # versions exactes, celles du CI
+python -m pytest -q          # 87 tests ; celui marqué "network" est sauté sans cache local
 ```
+
+`pip install -e '.[dev]'` installe à la place les dernières versions compatibles (`requirements.txt`) ; pour mettre à jour le lock, voir `docs/data-operations.md`.
 
 Le cache de collecte (`engine/data/`, SQLite) n'est pas versionné. Au premier lancement, tout est récupéré :
 
@@ -35,8 +40,10 @@ Le cache de collecte (`engine/data/`, SQLite) n'est pas versionné. Au premier l
 python -m fpl_edge fetch      # FPL, vaastav, archive Understat, football-data, photos, FotMob
 python -m fpl_edge backtest   # walk-forward sur 5 saisons, ~25 min
 python -m fpl_edge build      # modèles + 20 000 simulations sur 6 journées, ~4 min
-python -m fpl_edge export     # écrit web/data/*.json
-# ou tout d'un coup : python -m fpl_edge all
+python -m fpl_edge reference  # synchronise la référence xP FPL versionnée (engine/reference/)
+python -m fpl_edge export     # écrit web/data/*.json (les backtests déjà publiés ne sont jamais écrasés par du vide)
+python -m fpl_edge check      # vérifie que les snapshots sont publiables
+# ou tout d'un coup : python -m fpl_edge all (fetch, build, backtest, export ; build met déjà à jour engine/reference), puis check
 ```
 
 Le premier `fetch` est volontairement lent : FotMob est lu à raison d'une page toutes les ~3 s (environ 520 matchs ; ici environ 3 h). Les lancements suivants ne récupèrent que les nouveautés (~6 min). Chaque étape est idempotente et peut être relancée.
@@ -47,6 +54,7 @@ Variables d'environnement utiles :
 |---|---|---|
 | `FPL_EDGE_DATA` | `engine/data` | Emplacement du cache SQLite |
 | `FPL_EDGE_OUT` | `web/data` | Destination des snapshots JSON |
+| `FPL_EDGE_REFERENCE` | `engine/reference` | Référence versionnée (xP FPL avant deadline) |
 | `FPL_EDGE_SIMS` | `20000` | Nombre de simulations Monte Carlo |
 | `FPL_EDGE_UA` | user agent identifiable | User agent HTTP |
 | `FPL_EDGE_MY_IDS` | vide | IDs FPL dont le plan de transferts est précalculé |
@@ -55,7 +63,8 @@ Variables d'environnement utiles :
 
 ```bash
 cd web
-npm ci
+node --version               # voir .nvmrc (24) ; minimum 20.9, imposé par engine-strict (.npmrc)
+npm ci                       # versions exactes de package-lock.json
 npm run dev                  # http://localhost:3000
 ```
 
@@ -83,12 +92,14 @@ npm start
 
 ## Rafraîchissement automatique
 
-`.github/workflows/refresh.yml` tourne chaque jour à 06:17 UTC, et à la demande depuis l'onglet Actions (case à cocher pour relancer aussi le backtest).
+`.github/workflows/refresh.yml` tourne chaque jour à 06:17 UTC, et à la demande depuis l'onglet Actions (cases à cocher : relancer aussi le backtest, ou tout faire sans rien publier). **Il est suspendu depuis le 2026-12-07** et ne sera réactivé qu'avec l'accord du propriétaire du dépôt.
 
-- Le cache `engine/data` est conservé entre les exécutions (`actions/cache`), donc une exécution normale prend ~10 min. Après 7 jours sans exécution, GitHub purge le cache et le premier `fetch` repart de zéro (quelques heures).
-- Le workflow committe `web/data/` sur la branche courante ; avec l'intégration Git de Vercel, ce push déclenche le redéploiement.
-- Secret optionnel `VERCEL_DEPLOY_HOOK` : à créer seulement si le projet Vercel n'est pas relié au dépôt par Git.
-- Les tests du moteur tournent avant la collecte : si un test échoue, les snapshots ne sont pas modifiés.
+- Étapes : tests → `fetch` → (`backtest`) → `build` → `reference` → `export` → `check` → `publish`. Une étape en échec arrête tout : rien n'est publié.
+- `publish` (`engine/fpl_edge/publish.py`) ne committe que `web/data/` et `engine/reference/`. Il ne publie aucune suppression ni aucun commit où seuls les horodatages changent. Il revalide les snapshots, fait un `git pull --rebase` avant le push et ne force jamais.
+- Le cache `engine/data` est conservé entre les exécutions (`actions/cache`), donc une exécution normale prend ~10 min. Après 7 jours sans exécution, GitHub purge le cache et le premier `fetch` repart de zéro (quelques heures). Les backtests publiés et la référence xP sont conservés.
+- Actions épinglées par SHA, Python 3.14.3 et dépendances exactes (`engine/requirements.lock`), permission `contents: write` seulement. Contrôle hors ligne : `python engine/tools/workflow_check.py`.
+- Avec l'intégration Git de Vercel, le push déclenche le redéploiement. Secret optionnel `VERCEL_DEPLOY_HOOK` : à créer seulement si le projet Vercel n'est pas relié au dépôt par Git.
+- Procédures (lancement manuel, cache froid, restauration, conflits) : `docs/data-operations.md`.
 
 ## Ce que dit le backtest
 

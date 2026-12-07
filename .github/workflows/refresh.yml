@@ -1,11 +1,16 @@
-# Daily data refresh: engine -> JSON snapshots in web/data -> commit -> Vercel redeploys.
+# Daily data refresh: engine -> JSON snapshots in web/data -> checks -> commit -> Vercel redeploys.
 #
-# The engine's crawl cache (engine/data: SQLite store + HTTP cache, ~55 MB) is kept between runs with
-# actions/cache, so a normal run only fetches what changed (~6 min) and rebuilds the projections (~4 min).
-# On a cold cache the first FotMob backfill is slow on purpose (one page every ~3 s); allow a few hours.
+# Safety (see docs/data-operations.md):
+# - published backtest blocks are never replaced by null (cold cache) nor by a smaller backtest;
+# - snapshots are validated (`fpl_edge check`) before anything is committed;
+# - `fpl_edge publish` refuses deletions, skips the commit when only timestamps changed, and pushes with
+#   `git pull --rebase` + retries; a conflict aborts without ever forcing;
+# - the pre-deadline FPL xP reference (engine/reference) is versioned alongside the snapshots.
 #
-# Optional secret VERCEL_DEPLOY_HOOK: only needed if the Vercel project is NOT connected to this repository
-# through Git (with the Git integration, the push below already triggers a deployment).
+# The engine cache (engine/data: SQLite store + HTTP cache) is kept between runs with actions/cache. On a
+# cold cache the first FotMob backfill is slow on purpose (one page every ~3 s): allow a few hours.
+#
+# Optional secret VERCEL_DEPLOY_HOOK: only if the Vercel project is NOT connected to this repository by Git.
 name: Refresh data
 
 on:
@@ -18,6 +23,10 @@ on:
         description: "Also re-run the 5-season walk-forward backtest (~25 min)"
         type: boolean
         default: false
+      dry_run:
+        description: "Run everything but publish nothing (no commit, no push)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -28,25 +37,25 @@ concurrency:
 
 jobs:
   refresh:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 300
     env:
       PYTHONIOENCODING: utf-8
       FPL_EDGE_SIMS: "20000"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: "3.14"
+          python-version: "3.14.3"
           cache: pip
-          cache-dependency-path: engine/requirements.txt
+          cache-dependency-path: engine/requirements.lock
 
-      - name: Install engine
-        run: pip install -r engine/requirements.txt
+      - name: Install engine (pinned versions)
+        run: pip install -r engine/requirements.lock
 
       - name: Restore engine cache
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: engine/data
           key: engine-data-${{ github.run_id }}
@@ -69,36 +78,42 @@ jobs:
         working-directory: engine
         run: python -m fpl_edge build
 
+      - name: Sync the pre-deadline FPL xP reference
+        working-directory: engine
+        run: python -m fpl_edge reference
+
       - name: Export snapshots
         working-directory: engine
         run: python -m fpl_edge export
 
+      - name: Check snapshots
+        working-directory: engine
+        run: python -m fpl_edge check
+
       # Saved even when a later step fails, so the next run does not start the crawl from scratch.
       - name: Save engine cache
         if: always()
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: engine/data
           key: engine-data-${{ github.run_id }}
 
-      - name: Commit snapshots
-        id: commit
+      - name: Publish (dry run)
+        if: ${{ inputs.dry_run == true }}
+        working-directory: engine
+        run: python -m fpl_edge publish --dry-run
+
+      - name: Publish
+        id: publish
+        if: ${{ inputs.dry_run != true }}
+        working-directory: engine
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add web/data
-          if git diff --cached --quiet; then
-            echo "changed=false" >> "$GITHUB_OUTPUT"
-            echo "No snapshot changes."
-            exit 0
-          fi
-          gw=$(python -c "import json; print(json.load(open('web/data/meta.json', encoding='utf-8'))['state']['next'])")
-          git commit -m "data: refresh snapshots for gameweek ${gw}"
-          git push
-          echo "changed=true" >> "$GITHUB_OUTPUT"
+          python -m fpl_edge publish
 
       - name: Trigger Vercel deploy hook
-        if: ${{ steps.commit.outputs.changed == 'true' }}
+        if: ${{ steps.publish.outputs.changed == 'true' }}
         env:
           HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK }}
         run: |

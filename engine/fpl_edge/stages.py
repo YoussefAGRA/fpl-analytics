@@ -18,6 +18,7 @@ import pandas as pd
 
 from . import config, jsonio
 from . import profile as PR
+from . import reference as REF
 from . import teams as T
 from .backtest import walkforward as W
 from .models import data as D
@@ -33,13 +34,16 @@ TEMPLATE_OWN = 20.0  # % owned: captaining him is the "safe" (template) choice
 DIFF_OWN = 7.5       # % owned: below this a captain is a differential
 
 
-def run(command: str, http, store) -> None:
+def run(command: str, http, store, force_backtest: bool = False) -> None:
+    if command == "reference":
+        reference(store)
+        return
     if command in ("build", "all"):
         build(store)
     if command in ("backtest", "all"):
         backtest(store)
     if command in ("export", "all"):
-        export(store)
+        export(store, force_backtest=force_backtest)
 
 
 # ====================================================================== helpers
@@ -90,6 +94,7 @@ def build(store, now: datetime | None = None, n_sims: int | None = None) -> dict
     now = now or datetime.now(timezone.utc)
     n_sims = n_sims or config.N_SIMS
     t0 = time.time()
+    REF.load_fpl_ep(store)  # cold cache: bring back the versioned pre-deadline FPL xP
     d = D.load(store)
     bs = d.bootstrap
     season = d.season
@@ -358,6 +363,7 @@ def build(store, now: datetime | None = None, n_sims: int | None = None) -> dict
     # FPL's own pre-deadline xP, kept per GW so that future backtests have an honest FPL baseline
     if pd.Timestamp(now) < ev.loc[g0, "deadline"]:
         store.put_raw("fpl_ep", f"{season}:{g0}", {str(int(c)): float(e) for c, e in zip(pl["code"], pl["ep_next"])}, season)
+        REF.save_fpl_ep(store, deadlines={f"{season}:{g0}": ev.loc[g0, "deadline"]})
 
     store.put_raw("build", "planner", jsonio.clean(planner(index, horizon, fpl.squad_rules(bs), team_fx)), season)
     live = jsonio.clean({"meta": meta, "players": index, "profiles": profiles_out, "teams": teams_out,
@@ -401,6 +407,7 @@ def backtest(store, n_sims: int = 2500, seasons: list[str] | None = None, max_gw
     """Walk-forward backtest, checkpointed per season: an interrupted run resumes where it stopped.
     Finished seasons are reused from the store; the current season is always recomputed."""
     t0 = time.time()
+    REF.load_fpl_ep(store)
     d = D.load(store)
     seasons = seasons or d.season_order()
     eps = {}
@@ -556,12 +563,47 @@ def records_(df: pd.DataFrame) -> list[dict]:
 
 
 # ====================================================================== export
-def export(store, out_dir=None) -> dict:
-    out = out_dir or config.WEB_DATA_DIR
+def reference(store, ref_dir=None) -> dict:
+    """Two-way sync of the versioned pre-deadline FPL xP: files -> store, then store -> files."""
+    imported = REF.load_fpl_ep(store, ref_dir)
+    deadlines = {}
+    try:
+        d = D.load(store)
+        ev = d.events[d.events["season"] == d.season]
+        deadlines = {f"{d.season}:{int(g)}": dl for g, dl in zip(ev["event"], ev["deadline"])}
+    except Exception as e:  # no data yet: deadlines then come from the files themselves
+        log.warning("deadlines unavailable (%s): using those recorded in the reference files", e)
+    res = REF.save_fpl_ep(store, ref_dir, deadlines=deadlines)
+    res["imported"] = imported
+    log.info("fpl_ep reference: %s", {k: len(v) for k, v in res.items()})
+    return res
+
+
+def export(store, out_dir=None, force_backtest: bool = False) -> dict:
+    """Write the web snapshots. Backtest blocks are protected: when the store has no usable summary
+    (cold cache) or a summary that covers less than the published one, the published blocks are kept,
+    so a valid result is never replaced by null. Returns {"sizes": ..., "backtest": source, "preserved": [...]}."""
+    from pathlib import Path
+
+    from . import snapshots as SN
+
+    out = Path(out_dir or config.WEB_DATA_DIR)
     live = store.get_raw("build", "live")
     if live is None:
         raise RuntimeError("Nothing built yet: run `python -m fpl_edge build` first")
-    bt = store.get_raw("backtest", "summary")
+    published = {n: SN.read_json(out / n) for n in ("backtest.json", "captain.json", "value.json")}
+    bt, bt_source = SN.choose_backtest(store.get_raw("backtest", "summary"), published["backtest.json"],
+                                       force=force_backtest)
+    preserved: list[str] = [] if bt_source != "published" else ["backtest.json"]
+    fresh = bt if bt_source == "store" else {}
+    old_bt = published["backtest.json"] or {}
+    cap_bt = SN.keep(fresh.get("captains"),
+                     (published["captain.json"] or {}).get("backtest") or old_bt.get("captains"),
+                     "captain.json:backtest", preserved)
+    flag_bt = SN.keep(fresh.get("flags"),
+                      (published["value.json"] or {}).get("backtest") or old_bt.get("flags"),
+                      "value.json:backtest", preserved)
+
     sizes = {}
     sizes["meta"] = jsonio.write(out / "meta.json", live["meta"])
     sizes["players"] = jsonio.write(out / "players.json", live["players"])
@@ -573,13 +615,15 @@ def export(store, out_dir=None) -> dict:
     for code, det in live["team_details"].items():
         jsonio.write(out / "teams" / f"{code}.json", det)
     sizes["fixtures"] = jsonio.write(out / "fixtures.json", live["fixtures"])
-    sizes["captain"] = jsonio.write(out / "captain.json", {**live["captain"], "backtest": (bt or {}).get("captains")})
+    sizes["captain"] = jsonio.write(out / "captain.json", {**live["captain"], "backtest": cap_bt})
     sizes["matchups"] = jsonio.write(out / "matchups.json", live["matchups"])
-    sizes["value"] = jsonio.write(out / "value.json", {**live["value"], "backtest": (bt or {}).get("flags")})
-    if bt:
+    sizes["value"] = jsonio.write(out / "value.json", {**live["value"], "backtest": flag_bt})
+    if bt_source == "store":  # the published backtest.json is only ever replaced by a fresh, complete summary
         sizes["backtest"] = jsonio.write(out / "backtest.json", bt)
     planner = store.get_raw("build", "planner")
     if planner:
         sizes["planner"] = jsonio.write(out / "planner.json", planner)
     log.info("exported to %s: %s", out, {k: f"{v / 1024:.0f} KB" for k, v in sizes.items()})
-    return sizes
+    if preserved:
+        log.warning("kept published blocks (store had nothing better): %s", ", ".join(preserved))
+    return {"sizes": sizes, "backtest": bt_source, "preserved": preserved}

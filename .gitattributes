@@ -1,0 +1,8 @@
+# Text files are stored with LF in the repository whatever the local git configuration, so a commit made on
+# Windows and the data commits made by the Refresh data workflow (Linux) never differ by line endings alone.
+* text=auto
+
+# Binary data (never converted).
+*.sqlite binary
+*.parquet binary
+*.rds binary

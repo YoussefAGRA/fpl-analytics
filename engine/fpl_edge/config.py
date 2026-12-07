@@ -11,6 +11,8 @@ DATA_DIR = Path(os.environ.get("FPL_EDGE_DATA", ENGINE_DIR / "data"))
 CACHE_DB = DATA_DIR / "http_cache.sqlite"
 STORE_DB = DATA_DIR / "edge.sqlite"
 WEB_DATA_DIR = Path(os.environ.get("FPL_EDGE_OUT", REPO_DIR / "web" / "data"))
+# Versioned reference data that must survive the loss of DATA_DIR (tracked by git).
+REFERENCE_DIR = Path(os.environ.get("FPL_EDGE_REFERENCE", ENGINE_DIR / "reference"))
 
 # Honest, identifiable user agent. We only read public pages/endpoints.
 USER_AGENT = os.environ.get(

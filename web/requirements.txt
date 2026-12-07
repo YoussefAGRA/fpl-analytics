@@ -1,2 +1,5 @@
-pulp>=3.3,<4
-highspy>=1.7
+# Optimizer function (web/api/optimize.py) on Vercel. Exact versions, identical to engine/requirements.lock
+# (web/api/_ilp.py is a tested copy of the engine's optimizer). Check: python engine/tools/deps.py wheels web/requirements.txt --python 3.12 --glibc 2.34
+PuLP==3.3.2
+highspy==1.16.1
+numpy==2.5.5

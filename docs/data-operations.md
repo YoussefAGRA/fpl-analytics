@@ -1,0 +1,173 @@
+# Exploitation des données : mise à jour, récupération, règles
+
+Ce document décrit comment les données de FPL Edge sont produites, publiées, protégées et restaurées. Il complète le README (installation) et `engine/reference/README.md` (référence xP FPL).
+
+Toutes les commandes du moteur se lancent depuis `engine/`, venv activé (`source .venv/bin/activate` sous Linux, `.venv\Scripts\activate` sous Windows).
+
+## 1. Qui écrit quoi
+
+| Emplacement | Versionné | Écrit par | Contenu |
+|---|---|---|---|
+| `engine/data/` | non | `fetch`, `parse`, `build`, `backtest` | Cache de collecte (SQLite, parquet, journaux). Peut être perdu : tout se reconstruit, sauf la référence ci-dessous. |
+| `engine/reference/` | oui | `build`, `reference` | xP FPL relevé avant chaque deadline. Irremplaçable : jamais supprimé, jamais modifié à la main. |
+| `web/data/` | oui | `export` | Snapshots JSON lus par le site. Sur `main`, ils appartiennent au robot une fois le workflow réactivé. |
+
+Le cache du workflow (cache GitHub Actions) et le cache local (`engine/data/`) sont **indépendants** : ils ne se voient pas. Seuls les fichiers versionnés (`web/data/`, `engine/reference/`) circulent de l'un à l'autre.
+
+## 2. Garde-fous (ce que le code garantit)
+
+**`export`** (`engine/fpl_edge/stages.py`, `snapshots.py`)
+- Sans build dans le store (cache vide), `export` échoue et n'écrit rien.
+- Une valeur publiée n'est jamais remplacée par `null`. Si le store n'a pas de résumé de backtest (cache froid), les blocs publiés sont conservés : `backtest.json`, le bloc `backtest` de `captain.json` et celui de `value.json`.
+- Un résumé de backtest incomplet est refusé et le résumé publié est gardé. C'est le cas quand il a moins de saisons ou de prévisions que le publié, ou que ses blocs capitaines et signaux sont vides. Seul `--force-backtest` passe outre.
+- Aucun fichier n'est supprimé par `export`. Par exemple, `planner.json` reste en place si le planner manque dans le store.
+
+**`check`** (`python -m fpl_edge check`) : code de sortie 1 si les snapshots ne sont pas publiables. Il vérifie :
+- les fichiers obligatoires ;
+- au moins 400 joueurs et 20 équipes ;
+- un profil pour chaque joueur et une fiche pour chaque équipe ;
+- l'absence de `NaN` ;
+- des blocs de backtest non vides et un `backtest.json` complet.
+
+**`publish`** (`python -m fpl_edge publish [--dry-run]`, `engine/fpl_edge/publish.py`). Il ne publie que `web/data/` et `engine/reference/`, et il refuse ou s'arrête dans les cas suivants :
+- **Suppressions** : toute suppression d'un fichier publié est refusée.
+- **Horodatages seuls** : si seul `generated_at` a changé, les fichiers sont restaurés et rien n'est committé.
+- **Arbre non propre** : refus si des fichiers suivis par git sont modifiés en dehors de ces deux dossiers. `git pull --rebase` exige un arbre propre, et ces fichiers n'ont rien à faire dans un commit de données. En local, avec du travail en cours, `publish` refuse donc : c'est voulu.
+- **Validation** : `check` est rejoué avant tout commit.
+- **Envoi** : un commit, puis `git pull --rebase` et push, avec 3 tentatives. En cas de conflit, le rebase est annulé, rien n'est poussé et l'étape échoue. **Jamais de push forcé.**
+- **Sortie pour le workflow** : `status` et `changed` sont écrits dans la sortie GitHub. Le hook Vercel ne part que si un commit a été poussé.
+
+## 3. Mettre à jour les données en local (workflow suspendu)
+
+```bash
+python -m fpl_edge fetch       # incrémental si le cache existe (~6 min) ; à froid : plusieurs heures (FotMob)
+python -m fpl_edge build       # projections + capture du xP FPL avant deadline (~4 min)
+python -m fpl_edge reference   # synchronise engine/reference <-> store
+python -m fpl_edge export      # écrit web/data/ (backtests publiés protégés)
+python -m fpl_edge check       # doit afficher "snapshot check: ok"
+```
+
+- Ne lancez pas `fetch` sur un cache vide sans raison : c'est une collecte complète.
+- Avant la deadline de chaque journée, un `build` suffit à relever le xP FPL. C'est la seule donnée qui ne se rattrape pas après coup.
+- Pour publier ces données à la main : commit de `web/data/` et `engine/reference/`, seulement si le workflow est suspendu, et après `git pull`.
+
+## 4. Le workflow « Refresh data »
+
+État au 2026-12-07 : **suspendu** (`disabled_manually`), jamais exécuté. Le réactiver demande l'accord du propriétaire du dépôt.
+
+```bash
+gh workflow enable  "Refresh data" -R YoussefAGRA/fpl-analytics
+gh workflow disable "Refresh data" -R YoussefAGRA/fpl-analytics
+gh workflow run "Refresh data" -R YoussefAGRA/fpl-analytics -f dry_run=true            # tout sauf la publication
+gh workflow run "Refresh data" -R YoussefAGRA/fpl-analytics -f dry_run=false -f backtest=true
+gh run watch -R YoussefAGRA/fpl-analytics
+```
+
+- Étapes, dans l'ordre :
+  1. tests ;
+  2. `fetch` ;
+  3. `backtest` (optionnel) ;
+  4. `build` ;
+  5. `reference` ;
+  6. `export` ;
+  7. `check` ;
+  8. sauvegarde du cache (toujours, même en cas d'échec) ;
+  9. `publish` (ou `publish --dry-run`) ;
+  10. hook Vercel si un commit a été poussé.
+- Toute étape en échec arrête la suite : rien n'est publié.
+- Premier passage conseillé : `dry_run=true`. Il fait la collecte à froid (plusieurs heures, limite 300 min) et remplit le cache Actions sans rien publier.
+- Le cache Actions est enregistré sous `engine-data-<run_id>` et restauré depuis le plus récent (`engine-data-`). GitHub le purge après 7 jours sans accès : le passage suivant repart à froid, ce qui est sans danger (section 5).
+- Valider le fichier après toute modification : `python tools/workflow_check.py`. Ce contrôle hors ligne vérifie :
+  - la syntaxe YAML ;
+  - les actions épinglées par SHA ;
+  - les permissions (`contents: write` seulement) ;
+  - l'ordre des étapes et les références `inputs` / `steps` ;
+  - l'absence de push forcé.
+
+## 5. Cache froid ou incomplet : ce qui se passe
+
+| Situation | Comportement |
+|---|---|
+| Cache vide (premier passage, purge) | `fetch` complet. Le backtest n'est pas recalculé : les blocs publiés sont conservés. La référence xP est réimportée depuis `engine/reference/` avec ses heures de capture d'origine. |
+| Store sans build | `export` échoue, `web/data/` intact, rien n'est publié. |
+| Résumé de backtest partiel ou vide | Refusé, le résumé publié est conservé. |
+| Aucun snapshot publié et aucun backtest | `check` échoue : impossible de publier un site sans backtest. |
+
+Recalculer le backtest :
+- workflow avec `backtest=true` ;
+- ou en local `python -m fpl_edge backtest` (~25 min), puis `export`.
+
+Le nouveau résumé ne remplace le publié que s'il couvre au moins autant de saisons et de prévisions. `python -m fpl_edge export --force-backtest` force le remplacement : à n'utiliser qu'après un backtest complet et vérifié.
+
+Rejouer ces scénarios sur des copies, sans réseau et sans toucher aux vraies données (environ 3 min) : `python tools/simulate_cache.py`.
+
+## 6. Restaurer des snapshots depuis l'historique Git
+
+```bash
+git log --oneline -- web/data                       # trouver le dernier bon commit
+git checkout <sha> -- web/data                      # tout restaurer (ou un seul fichier : web/data/backtest.json)
+git checkout <sha> -- engine/reference              # idem pour la référence
+cd engine && python -m fpl_edge check               # doit être "ok"
+```
+
+- Puis commit, après accord et `git pull`.
+- Jamais de `git reset --hard` sur une branche partagée, jamais de push forcé.
+- Si le cache local est perdu, rien à restaurer pour la référence : `python -m fpl_edge reference` la réimporte depuis les fichiers versionnés.
+
+## 7. Travailler à côté du robot (règle du lot 0.6)
+
+- `web/data/` appartient au robot sur `main` dès que le workflow est actif. Ne committez pas d'export local en même temps : les fichiers sont du JSON minifié sur une ligne, et un conflit porterait sur le fichier entier.
+- Toujours `git pull --rebase` avant de committer.
+- En cas de conflit sur `web/data/` pendant un `git pull --rebase`, gardez la version du robot :
+
+  ```bash
+  git checkout --ours -- web/data   # pendant un rebase, "ours" = la branche distante
+  git add web/data && git rebase --continue
+  ```
+
+- Le robot ne touche jamais au code, aux docs ni à `REPRISE.md`.
+
+## 8. Mettre à jour les dépendances
+
+**Python (moteur et CI)**
+- Les bornes larges sont dans `engine/requirements.txt`. Les versions exactes sont dans `engine/requirements.lock`, installé par le CI.
+- Le CI n'installe pas le paquet : il lance `python -m ...` depuis `engine/`.
+
+```bash
+pip install -U -r requirements.txt       # dans le venv, puis :
+python tools/deps.py lock                # régénère requirements.lock (arbre exact, marqueurs Windows)
+python tools/deps.py wheels requirements.lock --python 3.14 --glibc 2.39     # runner ubuntu-24.04
+python -m pytest -q
+```
+
+**Fonction Vercel** (`web/requirements.txt`, mêmes versions que le lock)
+
+```bash
+python tools/deps.py wheels ../web/requirements.txt --python 3.12 --glibc 2.34   # Amazon Linux 2023
+```
+
+**Node** (`web/`)
+- `.nvmrc` (24), `engines` (≥ 20.9) et `.npmrc` (`save-exact`, `engine-strict`).
+- Les versions exactes sont dans `package-lock.json`. Pour mettre à jour : `npm install <paquet>@<version>`, puis `npm run build`, `npx tsc --noEmit` et `npx eslint .`.
+
+**Actions GitHub** (épinglées par SHA, version en commentaire)
+
+```bash
+gh api repos/actions/checkout/commits/v7.0.1 --jq .sha
+python tools/workflow_check.py
+```
+
+## 9. Contrôles après toute modification du moteur
+
+```bash
+python -m pytest -q                  # 87 tests
+python tools/workflow_check.py       # workflow valide
+python tools/simulate_cache.py       # protections de l'export sur des copies (~3 min)
+python -m fpl_edge check             # snapshots publiables
+```
+
+## 10. Limite connue
+
+Le build tire ses simulations avec une graine qui change chaque heure, et il ajuste les modèles à la date du jour. Deux builds successifs diffèrent donc légèrement même sans nouvelle donnée.
+
+En saison, chaque passage du workflow publiera un commit d'environ 700 fichiers. Ce n'est pas faux, mais l'historique grossit. Piste prévue au lot 1 : graine déterministe dérivée d'une empreinte des données d'entrée, et pas de build si cette empreinte n'a pas changé.

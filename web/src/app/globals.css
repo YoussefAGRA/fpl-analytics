@@ -1,0 +1,177 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+/* Floodlit: a night-match broadcast package. Validated in docs/step0-report.md. */
+@theme inline {
+  --color-night: #0b1626;
+  --color-stand: #13233a;
+  --color-stand-2: #1a2f4b;
+  --color-line: rgb(241 243 234 / 0.1);
+  --color-turf: #0e3b2b;
+  --color-turf-stripe: #124633;
+  --color-chalk: #f1f3ea;
+  --color-chalk-2: #b4bfcc;
+  --color-chalk-3: #94a1b3;
+  --color-armband: #ffb81c;
+  --color-signal: #27e0be;
+  --color-flare: #ff4f5e;
+  /* chart series (validated: dark band, CVD and normal-vision separation on #13233a) */
+  --color-s-model: #d28e05;
+  --color-s-fpl: #338ced;
+  --color-s-form: #e24d8b;
+  --color-s-xg: #9887ef;
+
+  --font-display: var(--font-shoulders);
+  --font-sans: var(--font-archivo);
+  --font-heading: var(--font-shoulders);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+
+  --text-micro: 0.75rem;
+  --text-micro--line-height: 1rem;
+}
+
+:root {
+  color-scheme: dark;
+  --background: #0b1626;
+  --foreground: #f1f3ea;
+  --card: #13233a;
+  --card-foreground: #f1f3ea;
+  --popover: #13233a;
+  --popover-foreground: #f1f3ea;
+  --primary: #ffb81c;
+  --primary-foreground: #0b1626;
+  --secondary: #1a2f4b;
+  --secondary-foreground: #f1f3ea;
+  --muted: #1a2f4b;
+  --muted-foreground: #b4bfcc;
+  --accent: #1a2f4b;
+  --accent-foreground: #f1f3ea;
+  --destructive: #ff4f5e;
+  --border: rgb(241 243 234 / 0.1);
+  --input: rgb(241 243 234 / 0.16);
+  --ring: #ffb81c;
+  --radius: 0.5rem;
+  --tab-h: 4rem;
+}
+
+@layer base {
+  /* a grid without explicit columns must not grow past its container (wide tables scroll inside instead) */
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  * {
+    @apply border-border outline-ring/60;
+  }
+  html {
+    @apply font-sans;
+    -webkit-tap-highlight-color: transparent;
+    text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-night text-chalk;
+    min-height: 100dvh;
+    font-variation-settings: "wdth" 100;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-armband);
+    outline-offset: 2px;
+  }
+  ::selection {
+    background: rgb(255 184 28 / 0.35);
+  }
+}
+
+@layer components {
+  /* display numerals: stadium signage, optical size at display */
+  .num {
+    font-family: var(--font-shoulders);
+    font-variation-settings: "opsz" 72;
+    font-weight: 800;
+    line-height: 0.85;
+    letter-spacing: -0.01em;
+  }
+  .heading {
+    font-family: var(--font-shoulders);
+    font-variation-settings: "opsz" 40;
+    font-weight: 750;
+    line-height: 0.95;
+  }
+  .tab {
+    font-variant-numeric: tabular-nums;
+  }
+  .narrow {
+    font-variation-settings: "wdth" 82;
+  }
+  /* the score-bug: slant-cut broadcast slab (signature element, used sparingly) */
+  .slab {
+    clip-path: polygon(0 0, 100% 0, calc(100% - var(--cut, 18px)) 100%, 0 100%);
+  }
+  .slab-l {
+    clip-path: polygon(var(--cut, 18px) 0, 100% 0, 100% 100%, 0 100%);
+  }
+  /* club kit stripe on list rows */
+  .kit {
+    box-shadow: inset 4px 0 0 var(--kit, var(--color-chalk-3));
+  }
+  .turf {
+    background-color: var(--color-turf);
+    background-image: repeating-linear-gradient(
+      90deg,
+      var(--color-turf) 0 10%,
+      var(--color-turf-stripe) 10% 20%
+    );
+  }
+  .scroll-x {
+    overflow-x: auto;
+    scrollbar-width: none;
+    overscroll-behavior-x: contain;
+  }
+  .scroll-x::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@keyframes slide {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(300%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

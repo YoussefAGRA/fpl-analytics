@@ -1,0 +1,80 @@
+# FPL Edge: Step 0 report (2026-12-06)
+
+Probed live on 2026-12-06. Season 2026/27, GW14 in play, GW15 deadline 2026-12-12 13:30 UTC (read from the FPL API).
+
+## 1. Data coverage
+
+| Data | Source | Seasons | Status |
+|---|---|---|---|
+| Players, prices, ownership, injuries/news, chance of playing, penalty/corner/FK order, chips, deadlines, scoring rules | FPL API `bootstrap-static` | 2026/27 live | Works |
+| Fixtures (all 380) + FDR | FPL API `fixtures` | 2026/27 | Works |
+| Per-GW player history: minutes, points, BPS, Opta xG/xA/xGC, defensive contribution | FPL `element-summary`, `event/{gw}/live` | 2026/27 GW1-14 | Works |
+| Manager import: picks, bank, chips used, transfers | FPL `entry/{id}/...` | live | Works |
+| Most-captained player per GW | FPL `events` | 2026/27 only | Partial |
+| Past seasons per-GW history (+ ownership, price) | vaastav/Fantasy-Premier-League (GitHub) | 2016/17-2025/26 full, 2026/27 to GW10 | Works |
+| FPL's own expected points (baseline) | vaastav `xP` column | ~35/38 GWs in 2022/23, 2023/24, 2024/25; 11 GWs in 2025/26 | Partial |
+| **Shot-level**: x/y, xG, xGOT, body part, situation, outcome (goal/saved/missed/post/blocked), keeper, goal-mouth y/z | FotMob match pages (embedded page JSON) | 2025/26 (380 matches), 2026/27 (140 so far) | Works |
+| **Shot-level history**: x/y, xG, body part, situation, outcome incl. woodwork/blocked, last action (cross, aerial...) | Understat via worldfootballR_data GitHub cache | 2014/15-2024/25 full (~10k shots/season), 2025/26 to 14 Sep 2025 | Works (frozen) |
+| Understat live | understat.com | none | Unavailable: offline since 2 Nov 2026 (maintenance page, also in a real browser) |
+| Aerial duels, crosses, box touches, chances created, xA, tackles/clearances/recoveries per player-match | FotMob `playerStats` | 2025/26, 2026/27 | Works |
+| Lineups, formations, subs, unavailable list | FotMob `lineup` + FPL minutes | 2025/26, 2026/27 | Works |
+| Flank (left/centre/right attack share) | FotMob `attackingZones` + derived from shot y | 2026/27 native; all seasons derived | Works |
+| Goalkeeper quality (xGOT faced minus goals) | FotMob shots | 2025/26, 2026/27 | Works (Understat seasons: pre-shot xG only) |
+| Results + bookmaker odds (2026/27 file also has xG) | football-data.co.uk | 2000s-2026/27; upcoming odds next round only | Works / partial |
+| Player photos | `resources.premierleague.com/premierleague25/photos/players/110x140/{code}.png` | live | Works (38/40 random sample; fallback: old CDN, then initials) |
+| Club badges | `resources.premierleague.com/premierleague25/badges/{team_code}.svg` | live | Works |
+| FotMob → FPL player join | FotMob `optaId` = FPL `code` | | Works (40/40 exact) |
+| Sofascore | api.sofascore.com | none | Unavailable: 403 to non-browser clients, robots.txt also 403. Not circumventing |
+| FBref | fbref.com | none | Unavailable: Cloudflare challenge. Not circumventing |
+| xgstat.com | | none | Unavailable: 429 |
+
+Politeness: FotMob robots.txt allows `/` and disallows `/api/*`, so only public match pages are read, never `/api/`. 1 request per ~3 s with jitter, honest user agent, finished matches cached forever in SQLite. One-time backfill is ~520 pages (~30 min), then ~10 pages per GW.
+
+## 2. Architecture
+
+```
+engine/  Python 3.11+, pandas, scipy/statsmodels, scikit-learn, PuLP
+  sources/   fpl, fotmob, understat_cache, vaastav, footballdata  -> SQLite cache
+  link/      player/team ID mapping (Opta id exact; Understat by name+team+minutes)
+  models/    minutes, dixon_coles, clean_sheet, xpts (1-6 GW), montecarlo,
+             vulnerability, matchup, hidden_value
+  optimize/  PuLP ILP: multi-GW transfers (budget, 3-per-club, positions, FTs, -4 hits),
+             Free Hit XI, chip planner
+  backtest/  walk-forward per GW, strictly no future data
+  export/    -> web/public/data/*.json snapshots
+web/     Next.js (App Router) + TS + Tailwind + shadcn/ui + Motion + Recharts + custom SVG
+  pages statically generated from snapshots; FPL proxy route for team import;
+  Vercel Python function reuses the PuLP module for any FPL ID
+.github/workflows/refresh.yml   cron -> engine -> snapshots -> redeploy
+```
+
+Current GW, fixtures and deadlines are always read from the API.
+
+## 3. Design direction: "Floodlit"
+
+A night-match broadcast package.
+
+- Colours: Night `#0B1626` (background), Stand `#13233A` (raised panels), Turf `#0E3B2B` with stripe `#124633` (pitch graphics), Chalk `#F1F3EA` (text, pitch lines), Armband amber `#FFB81C` (captain, key numerals, primary actions), Signal teal `#27E0BE` (good / undervalued), Flare `#FF4F5E` (bad / overvalued). Club colours appear as kit stripes and photo glows.
+- Type: Big Shoulders Display (condensed stadium signage) for numerals and headings; Archivo (variable width) for UI and data with tabular figures. Sentence case.
+- Signature: the score-bug slab, slant-cut panels with huge shirt-number numerals for the GW hero and captain podium. Everything else is quiet: list rows with a club kit stripe, not a wall of identical cards.
+- Motion: one orchestrated entrance per page (numerals count up, shot dots drop in by xG), plus press and expand feedback. Reduced motion gives a static page.
+- Revision: the first instinct was PL purple + Barlow Condensed + Inter, the default sports-app look, and the brief rules out purple gradients. Replaced with floodlit navy/turf, an armband-amber accent and signage type.
+- Navigation: bottom tabs on mobile (Home, Captain, Scout, Planner, Teams), sidebar on desktop (+ Backtest).
+
+## 4. Feature checklist
+
+| Feature | Page | Note |
+|---|---|---|
+| Player profile: shot map, zones, on-target %, block %, conversion, finishing vs xG, box shots, key passes, xA, box touches, set pieces/pens, minutes stability, 3/6/10/season windows, radar vs position peers, sparkline | /players/[id] | |
+| Team vulnerability: zone, situation, aerial/set piece, flank, GK quality, H/A split, recency weighting | /teams/[id] | |
+| Fixture difficulty grid, position-specific attack/defence | /teams (fixtures) | |
+| Matchup engine for every upcoming GW | /scout | |
+| Hidden-value detector + scatter + backtest | /scout | |
+| Minutes model, Dixon-Coles, clean-sheet probability, xPts 1-6 GW, Monte Carlo P(8+), P(10+) | engine, used everywhere | |
+| Captaincy podium, ceiling/floor, minutes certainty, pens, safe vs differential, backtest vs most-captained | /captain | True most-captained only for 2026/27; earlier seasons use most-owned as a labelled proxy |
+| Transfers ILP over multi-GW horizon | /planner | |
+| Free Hit XI for any GW + chip planning | /planner | |
+| My team import by FPL ID | /planner | |
+| Backtest vs xG-only, FPL xP, form, incl. failures | /backtest | FPL xP baseline: 2022/23-2024/25 + 11 GWs of 2025/26 |
+| Hero header: GW, countdown, badge fixture strip | every page | |
+| PWA, dark, safe areas, dvh, 44px targets, reduced motion | global | |

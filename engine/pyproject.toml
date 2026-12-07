@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fpl-edge"
+version = "1.0.0"
+description = "FPL Edge analytics engine: data loaders, models, optimizer and JSON snapshots"
+requires-python = ">=3.11"
+dependencies = [
+  "numpy>=1.26",
+  "pandas>=2.2",
+  "scipy>=1.12",
+  "scikit-learn>=1.4",
+  "pulp>=2.9,<4",   # PuLP 4.x replaced the classic modelling API
+  "highspy>=1.7",
+  "pyreadr>=0.5",
+  "pyarrow>=15",
+  "requests>=2.31",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[tool.setuptools.packages.find]
+include = ["fpl_edge*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["network: needs cached or live network data (skipped when unavailable)"]

@@ -1,0 +1,87 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { Binoculars, ClipboardList, Crown, House, Shield, Target } from "lucide-react";
+import { cn } from "@/lib/utils";
+
+const TABS = [
+  { href: "/", label: "Home", icon: House },
+  { href: "/captain", label: "Captain", icon: Crown },
+  { href: "/scout", label: "Scout", icon: Binoculars },
+  { href: "/planner", label: "Planner", icon: ClipboardList },
+  { href: "/teams", label: "Teams", icon: Shield },
+];
+const DESKTOP_EXTRA = [{ href: "/backtest", label: "Backtest", icon: Target }];
+
+function active(path: string, href: string) {
+  if (href === "/") return path === "/";
+  return path === href || path.startsWith(`${href}/`) || (href === "/scout" && path.startsWith("/players"));
+}
+
+export function Sidebar() {
+  const path = usePathname();
+  return (
+    <aside className="sticky top-0 hidden h-dvh flex-col border-r border-line bg-night px-3 py-6 md:flex">
+      <Link href="/" className="mb-8 flex min-h-11 items-center gap-1 px-3" aria-label="FPL Edge home">
+        <span className="num text-[2rem] text-chalk">FPL</span>
+        <span className="num text-[2rem] text-armband">Edge</span>
+      </Link>
+      <nav className="flex flex-col gap-1" aria-label="Main">
+        {[...TABS, ...DESKTOP_EXTRA].map(({ href, label, icon: Icon }) => {
+          const on = active(path, href);
+          return (
+            <Link
+              key={href}
+              href={href}
+              aria-current={on ? "page" : undefined}
+              className={cn(
+                "flex min-h-11 items-center gap-3 rounded-md px-3 text-[0.95rem] text-chalk-2 transition-colors hover:bg-stand hover:text-chalk",
+                on && "bg-stand text-chalk shadow-[inset_3px_0_0_var(--color-armband)]",
+              )}
+            >
+              <Icon className={cn("size-[1.1rem]", on ? "text-armband" : "text-chalk-3")} aria-hidden />
+              {label}
+            </Link>
+          );
+        })}
+      </nav>
+      <p className="mt-auto px-3 text-micro text-chalk-3">
+        Projections from shot-level data. Not affiliated with the Premier League.
+      </p>
+    </aside>
+  );
+}
+
+export function BottomTabs() {
+  const path = usePathname();
+  return (
+    <nav
+      aria-label="Main"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-night/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
+    >
+      <ul className="grid h-[var(--tab-h)] grid-cols-5">
+        {TABS.map(({ href, label, icon: Icon }) => {
+          const on = active(path, href);
+          return (
+            <li key={href}>
+              <Link
+                href={href}
+                aria-current={on ? "page" : undefined}
+                className={cn(
+                  "flex h-full flex-col items-center justify-center gap-1 text-[0.7rem] text-chalk-3",
+                  on && "text-chalk",
+                )}
+              >
+                <span className={cn("grid h-7 w-12 place-items-center rounded-full", on && "bg-armband/15")}>
+                  <Icon className={cn("size-5", on && "text-armband")} aria-hidden />
+                </span>
+                {label}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
+  );
+}

@@ -1,0 +1,6 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "api/optimize.py": { "maxDuration": 60, "includeFiles": "data/{players,meta}.json" }
+  }
+}

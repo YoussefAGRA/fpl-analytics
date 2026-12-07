@@ -1,0 +1,585 @@
+"""Stage runners.
+
+    build     live projections for the next HORIZON gameweeks plus every block the web needs -> store
+    backtest  walk-forward evaluation over every stored season, then a summary for the web -> store
+    export    JSON snapshots in web/data (atomic writes; the site reads nothing else)
+
+Every number exported comes from stored source data or from a model fitted on it.
+"""
+from __future__ import annotations
+
+import logging
+import math
+import time
+from datetime import datetime, timezone
+
+import numpy as np
+import pandas as pd
+
+from . import config, jsonio
+from . import profile as PR
+from . import teams as T
+from .backtest import walkforward as W
+from .models import data as D
+from .models import dixon_coles as DC
+from .models import hidden_value as HV
+from .models import players as P
+from .models import simulate as S
+from .models import vulnerability as V
+from .sources import fpl
+
+log = logging.getLogger(__name__)
+TEMPLATE_OWN = 20.0  # % owned: captaining him is the "safe" (template) choice
+DIFF_OWN = 7.5       # % owned: below this a captain is a differential
+
+
+def run(command: str, http, store) -> None:
+    if command in ("build", "all"):
+        build(store)
+    if command in ("backtest", "all"):
+        backtest(store)
+    if command in ("export", "all"):
+        export(store)
+
+
+# ====================================================================== helpers
+def _bool(s: pd.Series) -> pd.Series:
+    return s.astype("boolean").fillna(False).astype(bool)
+
+
+def _drop_unfinished(d: D.Data) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+    """A gameweek in progress must not leak half-played matches into the models."""
+    unf = d.fixtures.loc[~_bool(d.fixtures["finished"]), ["season", "fixture"]].assign(_u=1)
+
+    def keep(df):
+        m = df[["season", "fixture"]].merge(unf, on=["season", "fixture"], how="left")
+        return df[m["_u"].isna().to_numpy()]
+
+    tm = d.team_matches[_bool(d.team_matches["finished"])]
+    return keep(d.pm), keep(d.shots), tm
+
+
+def _use_matchup(store) -> bool:
+    """The matchup layer goes live only if the walk-forward backtest says it improves the projections."""
+    bt = store.get_raw("backtest", "summary")
+    try:
+        o = bt["overall"]["all"]
+        return o["model_matchup"]["mae"] < o["model"]["mae"] and o["model_matchup"]["spearman"] >= o["model"]["spearman"]
+    except (TypeError, KeyError):
+        return False
+
+
+def _images(store) -> tuple[dict, dict]:
+    if not store.has("images"):
+        return {}, {}
+    im = store.read("images")
+    photo = dict(zip(im.loc[im["kind"] == "photo", "code"].astype(int), im.loc[im["kind"] == "photo", "url"]))
+    badge = dict(zip(im.loc[im["kind"] == "badge", "code"].astype(int), im.loc[im["kind"] == "badge", "url"]))
+    return photo, badge
+
+
+def _buckets(values: np.ndarray, x: float, reverse: bool = False) -> int:
+    """1 (easy) .. 5 (hard) from quintiles of every horizon fixture."""
+    edges = np.quantile(values, [0.2, 0.4, 0.6, 0.8])
+    b = int(np.searchsorted(edges, x, side="right")) + 1
+    return 6 - b if reverse else b
+
+
+# ====================================================================== build
+def build(store, now: datetime | None = None, n_sims: int | None = None) -> dict:
+    now = now or datetime.now(timezone.utc)
+    n_sims = n_sims or config.N_SIMS
+    t0 = time.time()
+    d = D.load(store)
+    bs = d.bootstrap
+    season = d.season
+    order = d.season_order()
+    prev_season = order[order.index(season) - 1] if order.index(season) > 0 else None
+    state = fpl.gameweek_state(bs, now)
+    nxt = state["next"]
+    if nxt is None:
+        raise RuntimeError("No upcoming gameweek: the season is over")
+    ev = d.events[d.events["season"] == season].set_index("event").sort_index()
+    horizon = [int(g) for g in ev.index if nxt <= g < nxt + config.HORIZON]
+    deadlines = [ev.loc[g, "deadline"] for g in horizon]
+    cutoff = pd.Timestamp(now)
+    pm, shots, tm = _drop_unfinished(d)
+    fx_season = d.fixtures[d.fixtures["season"] == season]
+    ev_of = d.fixtures.set_index(["season", "fixture"])["event"]
+    shots = shots.assign(event=ev_of.reindex(pd.MultiIndex.from_frame(shots[["season", "fixture"]])).to_numpy())
+
+    # ------------------------------------------------------------ models
+    pl = d.players[~d.players["removed"]].copy()
+    pl["value"] = pl["price"]
+    teams = sorted(int(c) for c in d.teams["code"])
+    promoted = DC.promoted_teams(tm, season, order, teams)
+    dc = DC.fit(tm, cutoff, teams, promoted)
+    lf = P.league_factors(pm, shots, tm, cutoff)
+    rules = S.Rules.from_scoring(fpl.scoring_rules(bs))
+    states = P.build_states(pm, shots, cutoff, pl[["code", "pos", "team_code", "value", "pen_order"]])
+    codes = states["code"].astype(int).to_numpy()
+    plc = pl.set_index("code")
+    avail = np.array([P.availability(plc.at[c, "status"], plc.at[c, "chance_next"], plc.at[c, "news"], deadlines, now)
+                      for c in codes]).reshape(len(codes), len(horizon))
+    log.info("models fitted in %.1fs (DC mu %.3f home %.3f rho %.3f)", time.time() - t0, dc.mu, dc.home, dc.rho)
+
+    # ------------------------------------------------------------ fixtures per GW and matchups
+    fx_by_gw = {g: fx_season[fx_season["event"] == g].sort_values("kickoff") for g in horizon}
+    team_fx: dict[int, dict[int, list]] = {g: {} for g in horizon}
+    for g, fx in fx_by_gw.items():
+        for f in fx.itertuples():
+            h, a = int(f.home_code), int(f.away_code)
+            team_fx[g].setdefault(h, []).append((a, True, f.fixture))
+            team_fx[g].setdefault(a, []).append((h, False, f.fixture))
+    profiles = V.team_profiles(shots, pm, cutoff, teams)
+    pprof = V.player_profiles(shots, cutoff, list(codes))
+    mu, why = {}, {}
+    for c, t in zip(codes, states["team_code"].astype(int)):
+        for o in {o for g in horizon for (o, _, _) in team_fx[g].get(t, [])}:
+            if c in pprof.index and o in profiles:
+                mu[(c, o)], why[(c, o)] = V.matchup(pprof.loc[c], profiles[o])
+    use_mu = _use_matchup(store)
+
+    # ------------------------------------------------------------ simulation
+    rng = np.random.default_rng(int(now.timestamp()) // 3600)
+    sims: dict[int, pd.DataFrame] = {}
+    draws0 = None
+    for k, g in enumerate(horizon):
+        fx = fx_by_gw[g]
+        fixtures = list(zip(fx["home_code"].astype(int), fx["away_code"].astype(int)))
+        out = S.simulate_gw(states, fixtures, dc, lf, rules, n_sims, rng, avail=avail[:, k],
+                            matchup=mu if use_mu else None, keep_draws=(k == 0))
+        sims[g] = out["summary"].set_index("code")
+        if k == 0:
+            draws0 = out["points"]
+    log.info("simulated %d GWs x %d draws in %.1fs", len(horizon), n_sims, time.time() - t0)
+    row_of = {c: i for i, c in enumerate(codes)}
+    g0 = horizon[0]
+
+    # ------------------------------------------------------------ fixtures + team FDR
+    market = store.read("fd_upcoming") if store.has("fd_upcoming") else pd.DataFrame()
+    fixtures_out, fdr_raw = [], []
+    for g in horizon:
+        for f in fx_by_gw[g].itertuples():
+            h, a = int(f.home_code), int(f.away_code)
+            pr = dc.predict(h, a)
+            m = dc.matrix(h, a)
+            i, j = np.unravel_index(int(m.argmax()), m.shape)
+            mk = None
+            if len(market):
+                mm = market[(market["home_code"] == h) & (market["away_code"] == a)]
+                if len(mm) and pd.notna(f.kickoff):
+                    dd = (pd.to_datetime(mm["date"], utc=True) - f.kickoff).abs()
+                    best = mm[dd <= pd.Timedelta(days=3)]
+                    if len(best):
+                        r = best.iloc[0]
+                        mk = {"p_home": r["p_home"], "p_draw": r["p_draw"], "p_away": r["p_away"], "p_over25": r["p_over25"]}
+            fixtures_out.append({"gw": g, "id": int(f.fixture), "kickoff": f.kickoff, "home": h, "away": a,
+                                 "xg_home": pr["lambda_h"], "xg_away": pr["lambda_a"], "p_home": pr["p_home"],
+                                 "p_draw": pr["p_draw"], "p_away": pr["p_away"], "cs_home": pr["cs_home"],
+                                 "cs_away": pr["cs_away"], "p_over25": pr["p_over25"], "score": [int(i), int(j)],
+                                 "market": mk})
+            fdr_raw += [(g, h, a, True, pr["lambda_h"], pr["lambda_a"], pr["cs_home"], pr["p_home"]),
+                        (g, a, h, False, pr["lambda_a"], pr["lambda_h"], pr["cs_away"], pr["p_away"])]
+    xf_all = np.array([r[4] for r in fdr_raw]) if fdr_raw else np.array([1.0])
+    xa_all = np.array([r[5] for r in fdr_raw]) if fdr_raw else np.array([1.0])
+    fdr: dict[int, dict[int, list]] = {}
+    for g, t, o, home, xf, xa, cs, win in fdr_raw:
+        fdr.setdefault(t, {}).setdefault(g, []).append({
+            "opp": o, "home": home, "xg_for": xf, "xg_against": xa, "cs": cs, "win": win,
+            "att": _buckets(xf_all, xf, reverse=True), "def": _buckets(xa_all, xa)})
+
+    # ------------------------------------------------------------ teams
+    photo, badge = _images(store)
+    tinfo = d.teams.set_index("code")
+    teams_out, team_details = [], {}
+    for t in teams:
+        prof = profiles.get(t)
+        teams_out.append({
+            "code": t, "id": int(tinfo.at[t, "id"]), "name": tinfo.at[t, "name"], "short": tinfo.at[t, "short"],
+            "colors": T.colors_for(t), "badge": badge.get(t), "att": dc.att.get(t), "dfn": dc.dfn.get(t),
+            "xg_for": dc.baseline(t), "xg_against": dc.conceded_baseline(t), "promoted": t in promoted,
+            "vuln": prof, "chips": V.team_chips(prof) if prof else [], "form": PR.team_form(tm, t, season),
+            "fdr": [{"gw": g, "fixtures": fdr.get(t, {}).get(g, [])} for g in horizon],
+        })
+        conceded = shots[(shots["opp_code"] == t) & shots["season"].isin([season, prev_season])]
+        made = tm[(tm["season"] == season) & ((tm["home_code"] == t) | (tm["away_code"] == t))].sort_values("kickoff")
+        series = [{"gw": None if pd.isna(r.event) else int(r.event), "opp": int(r.away_code if r.home_code == t else r.home_code),
+                   "home": bool(r.home_code == t), "gf": int(r.hg if r.home_code == t else r.ag),
+                   "ga": int(r.ag if r.home_code == t else r.hg), "xgf": r.hxg if r.home_code == t else r.axg,
+                   "xga": r.axg if r.home_code == t else r.hxg} for r in made.itertuples()]
+        team_details[t] = {"code": t, "conceded": PR.shot_arrays(conceded, season), "matches": series}
+
+    # ------------------------------------------------------------ hidden value
+    hv = HV.evaluate(pm, cutoff, pl[["code", "pos"]], season, lf.goal_factor, lf.assist_factor, rules.goal).set_index("code")
+
+    # ------------------------------------------------------------ players
+    pm_sorted = pm.sort_values("kickoff", ascending=False)
+    rows_by = {c: g for c, g in pm_sorted.groupby("code")}
+    sh_recent = shots[shots["code"].notna() & shots["season"].isin([season, prev_season])]
+    shots_by = {int(c): g for c, g in sh_recent.groupby("code")}
+    st = states.set_index("code")
+    index, profiles_out = [], {}
+    for p in pl.itertuples():
+        c = int(p.code)
+        k = row_of.get(c)
+        rows = rows_by.get(c, pm_sorted.iloc[0:0])
+        sh = shots_by.get(c, sh_recent.iloc[0:0])
+        proj = []
+        for kk, g in enumerate(horizon):
+            sm = sims[g].loc[c] if c in sims[g].index else None
+            fxs = [{"opp": o, "home": hm} for (o, hm, _) in team_fx[g].get(int(p.team_code), [])]
+            if sm is None:
+                continue
+            proj.append({"gw": g, "fixtures": fxs, "avail": float(avail[k, kk]) if k is not None else None,
+                         "xp": sm["xpts"], "sd": sm["sd"], "p10": sm["p10"], "p25": sm["p25"], "p50": sm["p50"],
+                         "p75": sm["p75"], "p90": sm["p90"], "p8": sm["p_8plus"], "p10plus": sm["p_10plus"],
+                         "p15": sm["p_15plus"], "pblank": sm["p_blank"], "mins": sm["exp_minutes"], "p_play": sm["p_play"],
+                         "p60": sm["p_60"], "comp": {cc: sm[f"x_{cc}"] for cc in S.COMPONENTS}})
+        xp = [pr["xp"] for pr in proj]
+        mups = []
+        for (o, hm, _) in team_fx[g0].get(int(p.team_code), []):
+            if (c, o) in mu:
+                mups.append({"opp": o, "home": hm, "mult": mu[(c, o)], "reasons": why[(c, o)]})
+        h = hv.loc[c] if c in hv.index else None
+        flag = None if h is None or h["flag"] is None or (isinstance(h["flag"], float) and math.isnan(h["flag"])) else h["flag"]
+        srow = st.loc[c] if c in st.index else None
+        name = {"name": p.web_name, "first": p.first_name, "last": p.second_name}
+        base = {"id": int(p.id), "code": c, **name, "team": int(p.team_code), "pos": p.pos, "price": p.price,
+                "own": p.selected_by, "status": p.status, "chance": p.chance_next, "news": p.news, "photo": photo.get(c)}
+        index.append({
+            **base, "xp": xp, "xp6": float(np.sum(xp)) if xp else None,
+            "p8": proj[0]["p8"] if proj else None, "p10": proj[0]["p10plus"] if proj else None,
+            "p60": proj[0]["p60"] if proj else None, "mins": proj[0]["mins"] if proj else None,
+            "pts": p.total_points, "form": p.form, "ep": p.ep_next, "minutes": p.minutes,
+            "npxg90": None if srow is None else srow["npxg90"], "xa90": None if srow is None else srow["xa90"],
+            "start": None if srow is None else srow["p_start"], "pen": p.pen_order, "flag": flag,
+            "conf": None if flag is None else h["confidence"], "tin": p.transfers_in_event, "tout": p.transfers_out_event,
+            "dprice": p.cost_change_event,
+        })
+        profile = {
+            **base, "birth_date": p.birth_date, "projection": proj,
+            "hist": PR_hist(draws0, k) if k is not None else None,
+            "matchups": mups, "windows": PR.windows(rows, season),
+            "shooting": {"season": PR.shooting(sh[sh["season"] == season]),
+                         "last_season": PR.shooting(sh[sh["season"] == prev_season]) if prev_season else None},
+            "shots": PR.shot_arrays(sh, season), "games": PR.games(rows[rows["season"] == season]),
+            "history": PR.history(rows), "minutes_last10": rows.head(10)["minutes"].tolist()[::-1],
+            "setpieces": {"pen_order": p.pen_order, "corner_order": p.corner_order, "fk_order": p.fk_order,
+                          "pen_share": None if srow is None else srow["pen_share"]},
+            "rates": None if srow is None else {kk: srow[kk] for kk in (
+                "p_start", "p60", "p_sub", "npxg90", "npxg90_raw", "npxg90_prior", "xa90", "xa90_raw", "xa90_prior",
+                "defcon90", "saves90", "shots90", "box_share", "n90")},
+            "value": None if h is None else {
+                "flag": flag, "confidence": h["confidence"] if flag else None, "windows_agree": h["windows_agree"],
+                "proc_pct": h["proc_pct"], "chips": HV.chips(h.rename(None).to_dict() | {"pos": p.pos}),
+                "windows": {w: {"luck_pts": h[f"{w}_luck_pts"], "z": h[f"{w}_z"], "proc90": h[f"{w}_proc90"],
+                                "res90": h[f"{w}_res90"], "minutes": h[f"{w}_minutes"]}
+                            for w in ("last3", "last6", "last10", "season")}},
+            "ep_fpl": p.ep_next,
+        }
+        profiles_out[int(p.id)] = profile
+
+    PR.radar(profiles_out)
+
+    # ------------------------------------------------------------ captaincy (next GW)
+    nx = sims[g0]
+    ok = [c for c in nx.index if avail[row_of[c], 0] > 0.5]
+    top = nx.loc[ok].sort_values("xpts", ascending=False).head(20)
+    by_code = pl.set_index("code")
+    cap_rows = []
+    for c, r in top.iterrows():
+        own = float(by_code.at[c, "selected_by"])
+        kind = "template" if own >= TEMPLATE_OWN else "differential" if own < DIFF_OWN else "balanced"
+        cap_rows.append({"id": int(by_code.at[c, "id"]), "code": int(c), "xp": r["xpts"], "cap": 2 * r["xpts"],
+                         "p10": r["p10"], "p50": r["p50"], "p90": r["p90"], "p8": r["p_8plus"], "p10plus": r["p_10plus"],
+                         "p15": r["p_15plus"], "pblank": r["p_blank"], "p60": r["p_60"], "mins": r["exp_minutes"],
+                         "pen": by_code.at[c, "pen_order"], "pen_share": st.at[c, "pen_share"], "own": own, "kind": kind,
+                         "hist": PR_hist(draws0, row_of[c]),
+                         "fixtures": [{"opp": o, "home": hm} for (o, hm, _) in team_fx[g0].get(int(by_code.at[c, "team_code"]), [])],
+                         "comp": {cc: r[f"x_{cc}"] for cc in S.COMPONENTS}})
+    ev_bs = {e["id"]: e for e in bs["events"]}
+    last_mc = ev_bs.get(state["current"], {}).get("most_captained")
+    captain = {"gw": g0, "candidates": cap_rows, "template_own": TEMPLATE_OWN, "differential_own": DIFF_OWN,
+               "most_captained_last": last_mc}
+
+    # ------------------------------------------------------------ matchups (next GW)
+    mrows = []
+    for (c, o), m in mu.items():
+        if c not in nx.index or o not in {oo for (oo, _, _) in team_fx[g0].get(int(st.at[c, "team_code"]), [])}:
+            continue
+        att = nx.at[c, "x_goals"] + nx.at[c, "x_assists"]
+        if att < 0.6:
+            continue
+        delta = att * (1 - 1 / m) if use_mu else att * (m - 1)
+        mrows.append({"id": int(by_code.at[c, "id"]), "code": int(c), "opp": int(o), "mult": m, "delta": delta,
+                      "xp": nx.at[c, "xpts"], "reasons": why[(c, o)]})
+    mrows.sort(key=lambda r: -r["mult"])
+    matchups = {"gw": g0, "applied": use_mu, "rows": mrows}
+
+    # ------------------------------------------------------------ hidden value
+    flagged = hv[hv["flag"].notna()]
+    vrows = []
+    for c, h in flagged.iterrows():
+        if c not in by_code.index:
+            continue
+        t = int(by_code.at[c, "team_code"])
+        nxt3 = [{"gw": g, "fixtures": fdr.get(t, {}).get(g, [])} for g in horizon[:3]]
+        vrows.append({"id": int(by_code.at[c, "id"]), "code": int(c), "flag": h["flag"], "confidence": h["confidence"],
+                      "windows_agree": h["windows_agree"], "proc_pct": h["proc_pct"],
+                      "chips": HV.chips(h.to_dict() | {"pos": h["pos"]}),
+                      "luck": {w: h[f"{w}_luck_pts"] for w in ("last3", "last6", "last10", "season")},
+                      "z": {w: h[f"{w}_z"] for w in ("last3", "last6", "last10", "season")},
+                      "proc90": h["last10_proc90"], "res90": h["last10_res90"], "luck_p90": h["last10_luck_p90"],
+                      "xp3": float(sum(sims[g].at[c, "xpts"] for g in horizon[:3] if c in sims[g].index)),
+                      "next": nxt3})
+    regs = hv[hv["last10_minutes"].fillna(0) >= 450]
+    scatter = [{"id": int(by_code.at[c, "id"]), "pos": h["pos"], "proc90": h["last10_proc90"], "res90": h["last10_res90"],
+                "luck_p90": h["last10_luck_p90"], "flag": h["flag"]} for c, h in regs.iterrows() if c in by_code.index]
+    value = {"rows": vrows, "scatter": scatter,
+             "rules": {"under": {"luck_p90": -0.7, "z": -1.0, "proc_pct": 0.6},
+                       "over": {"luck_p90": 1.0, "z": 1.2, "proc_pct": 0.75}, "min_minutes_last10": 450}}
+
+    # ------------------------------------------------------------ meta
+    fm = store.read("fm_matches") if store.has("fm_matches") else pd.DataFrame(columns=["season"])
+    meta = {
+        "generated_at": now, "season": season, "state": state, "horizon": horizon,
+        "deadlines": {g: ev.loc[g, "deadline"] for g in horizon},
+        "teams": [{k: t[k] for k in ("code", "id", "name", "short", "colors", "badge")} for t in teams_out],
+        "shot_legend": PR.SHOT_LEGEND, "zones": {z: D.ZONE_LABEL[z] for z in D.ZONES},
+        "rules": {"scoring": fpl.scoring_rules(bs), "squad": fpl.squad_rules(bs)},
+        "model": {"n_sims": n_sims, "matchup_applied": use_mu, "dc": {"mu": dc.mu, "home": dc.home, "rho": dc.rho,
+                                                                   "matches": dc.n_matches},
+                  "assist_factor": lf.assist_factor, "goal_factor": lf.goal_factor, "pen_conv": lf.pen_conv},
+        "coverage": {"fotmob_matches": fm.groupby("season").size().to_dict(),
+                     "shots": shots.groupby(["season", "source"]).size().unstack(fill_value=0).to_dict("index"),
+                     "players": len(pl), "seasons": order},
+    }
+    # FPL's own pre-deadline xP, kept per GW so that future backtests have an honest FPL baseline
+    if pd.Timestamp(now) < ev.loc[g0, "deadline"]:
+        store.put_raw("fpl_ep", f"{season}:{g0}", {str(int(c)): float(e) for c, e in zip(pl["code"], pl["ep_next"])}, season)
+
+    store.put_raw("build", "planner", jsonio.clean(planner(index, horizon, fpl.squad_rules(bs), team_fx)), season)
+    live = jsonio.clean({"meta": meta, "players": index, "profiles": profiles_out, "teams": teams_out,
+                         "team_details": team_details, "fixtures": fixtures_out, "captain": captain,
+                         "matchups": matchups, "value": value})
+    store.put_raw("build", "live", live, season)
+    log.info("build done in %.1fs: %d players, GW%d-%d", time.time() - t0, len(index), horizon[0], horizon[-1])
+    return live
+
+
+def planner(index: list[dict], horizon: list[int], rules: dict, team_fx: dict) -> dict:
+    """Squad-independent planning: Wildcard draft, Free Hit XI per GW, and chip signals (doubles, blanks)."""
+    from . import optimize as O
+
+    t0 = time.time()
+    pool = [{"id": p["id"], "pos": p["pos"], "team": p["team"], "price": p["price"], "xp": p["xp"]}
+            for p in index if p["xp"] and p["status"] != "u"]
+    out = {"gws": horizon, "budget": rules["budget"], "wildcard": O.solve(pool, horizon, rules=rules),
+           "free_hit": {g: O.free_hit(pool, horizon, g, budget=rules["budget"], rules=rules) for g in horizon}}
+    teams = {p["team"] for p in index}
+    signals = []
+    for k, g in enumerate(horizon):
+        counts = {t: len(team_fx[g].get(t, [])) for t in teams}
+        top = sorted(pool, key=lambda p: -p["xp"][k])[:3]
+        signals.append({"gw": g, "doubles": sorted(t for t, n in counts.items() if n >= 2),
+                        "blanks": sorted(t for t, n in counts.items() if n == 0),
+                        "fixtures": int(sum(counts.values()) // 2), "top_captain": [{"id": p["id"], "xp": p["xp"][k]} for p in top],
+                        "free_hit_xp": (out["free_hit"][g].get("plan") or [{}])[0].get("xp")})
+    out["signals"] = signals
+    log.info("planner precomputed in %.1fs", time.time() - t0)
+    return out
+
+
+def PR_hist(draws: np.ndarray | None, k: int | None) -> list[float] | None:
+    return None if draws is None or k is None else S.histogram(draws[k])
+
+
+# ====================================================================== backtest
+def backtest(store, n_sims: int = 2500, seasons: list[str] | None = None, max_gw: dict | None = None,
+             force: bool = False) -> dict:
+    """Walk-forward backtest, checkpointed per season: an interrupted run resumes where it stopped.
+    Finished seasons are reused from the store; the current season is always recomputed."""
+    t0 = time.time()
+    d = D.load(store)
+    seasons = seasons or d.season_order()
+    eps = {}
+    for key, s, obj in store.iter_raw("fpl_ep"):
+        if s == d.season:
+            eps[int(key.split(":")[1])] = {int(k): v for k, v in obj.items()}
+    parts = []
+    for season in seasons:
+        key = f"part:{season}:{n_sims}"
+        cached = None if (force or max_gw or season == d.season) else store.get_raw("backtest", key)
+        if cached:
+            log.info("backtest %s: reusing checkpoint", season)
+            part = {k: pd.DataFrame(v) for k, v in cached.items()}
+        else:
+            part = W.run(d, [season], n_sims=n_sims, max_gw=max_gw, ep_snapshots=eps)
+            if not max_gw:
+                store.put_raw("backtest", key, {k: jsonio.records(v) for k, v in part.items()}, season)
+        parts.append(part)
+    r = {k: pd.concat([p[k] for p in parts if k in p and len(p[k])], ignore_index=True)
+         if any(k in p and len(p[k]) for p in parts) else pd.DataFrame() for k in parts[0]}
+    for k, df in r.items():
+        if len(df):
+            store.write(f"bt_{k}", df)
+    summary = jsonio.clean(summarize(d, store, r))
+    summary["n_sims"] = n_sims
+    summary["seasons"] = seasons
+    store.put_raw("backtest", "summary", summary)
+    log.info("backtest done in %.0fs", time.time() - t0)
+    return summary
+
+
+def _agg(g: pd.DataFrame) -> dict:
+    w = g["n"].astype(float)
+    return {"gws": int(len(g)), "n": int(w.sum()), "mae": float(np.average(g["mae"], weights=w)),
+            "rmse": float(np.sqrt(np.average(g["rmse"] ** 2, weights=w))), "spearman": float(g["spearman"].mean()),
+            "top10_actual": float(g["top10_actual"].mean()), "top20_overlap": float(g["top20_overlap"].mean()),
+            "bias": float(np.average(g["bias"], weights=w))}
+
+
+def _logloss(p: np.ndarray) -> float:
+    return float(-np.mean(np.log(np.clip(p, 1e-6, 1))))
+
+
+def summarize(d: D.Data, store, r: dict) -> dict:
+    gw = r["gw"].copy()
+    if "subset" not in gw:
+        gw["subset"] = None
+    gw["subset"] = gw["subset"].fillna("all")
+    out: dict = {"generated_at": datetime.now(timezone.utc), "methods": W.METHODS, "reference": W.REFERENCE}
+    # ---- leaderboard
+    out["overall"] = {sub: {m: _agg(g) for m, g in gs.groupby("method")} for sub, gs in gw.groupby("subset")}
+    paired = {}
+    for sub, gs in gw.groupby("subset"):
+        piv_mae = gs.pivot_table(index=["season", "gw"], columns="method", values="mae")
+        piv_rho = gs.pivot_table(index=["season", "gw"], columns="method", values="spearman")
+        paired[sub] = {}
+        for b in [m for m in W.METHODS + W.REFERENCE if m != "model" and m in piv_mae]:
+            both = piv_mae[["model", b]].dropna().index
+            if not len(both):
+                continue
+            sel = gs.set_index(["season", "gw"]).loc[both].reset_index()
+            paired[sub][b] = {"gws": len(both), "model": _agg(sel[sel["method"] == "model"]), "baseline": _agg(sel[sel["method"] == b]),
+                              "win_mae": float((piv_mae.loc[both, "model"] < piv_mae.loc[both, b]).mean()),
+                              "win_rho": float((piv_rho.loc[both, "model"] > piv_rho.loc[both, b]).mean())}
+    out["paired"] = paired
+    allg = gw[gw["subset"] == "all"]
+    out["by_season"] = {s: {m: _agg(g) for m, g in gs.groupby("method")} for s, gs in allg.groupby("season")}
+    series = allg.pivot_table(index=["season", "gw"], columns="method", values=["mae", "spearman"])
+    out["series"] = [{"season": s, "gw": int(g), **{f"{v}_{m}": series.loc[(s, g), (v, m)] for v, m in series.columns}}
+                     for s, g in series.index]
+    # ---- calibration of P(8+)
+    cal = r["calibration"].dropna()
+    bins = [0, 0.02, 0.05, 0.1, 0.15, 0.2, 0.3, 0.4, 0.6, 1.0001]
+    cal["bin"] = pd.cut(cal["p"], bins, right=False)
+    out["calibration"] = [{"p": float(g["p"].mean()), "hit": float(g["hit"].mean()), "n": int(len(g))}
+                          for _, g in cal.groupby("bin", observed=True) if len(g) >= 30]
+    out["brier_p8"] = float(((cal["p"] - cal["hit"]) ** 2).mean()) if len(cal) else None
+    # ---- captaincy
+    cap = r["captains"].copy()
+    if len(cap):
+        cap = cap.sort_values(["season", "gw"])
+        cap["diff"] = cap["ours_pts"] - cap["bench_pts"]
+        out["captains"] = {
+            "gws": int(len(cap)), "ours": float(cap["ours_pts"].sum()), "bench": float(cap["bench_pts"].sum()),
+            "best": float(cap["best_pts"].sum()), "fplxp": float(cap["fplxp_pts"].sum()) if "fplxp_pts" in cap else None,
+            "fplxp_gws": int(cap["fplxp_pts"].notna().sum()) if "fplxp_pts" in cap else 0,
+            "ours_on_fplxp_gws": float(cap.loc[cap["fplxp_pts"].notna(), "ours_pts"].sum()) if "fplxp_pts" in cap else None,
+            "beat_bench": float((cap["diff"] > 0).mean()), "tie_bench": float((cap["diff"] == 0).mean()),
+            "bench_kinds": cap["bench_kind"].value_counts().to_dict(),
+            "by_season": [{"season": s, "gws": int(len(g)), "ours": float(g["ours_pts"].sum()), "bench": float(g["bench_pts"].sum()),
+                           "best": float(g["best_pts"].sum()), "bench_kind": g["bench_kind"].mode().iat[0] if g["bench_kind"].notna().any() else None}
+                          for s, g in cap.groupby("season")],
+            "cumulative": [{"season": s, "gw": int(g), "diff": float(v)} for s, g, v in
+                           zip(cap["season"], cap["gw"], cap["diff"].cumsum())],
+        }
+    # ---- team model (1X2 and clean sheets) vs bookmakers' closing odds
+    dcr = r["dc"]
+    if len(dcr):
+        fd = store.read("fd_results") if store.has("fd_results") else pd.DataFrame()
+        j = dcr.merge(fd[["season", "home_code", "away_code", "p_home", "p_draw", "p_away"]].rename(
+            columns={"p_home": "m_home", "p_draw": "m_draw", "p_away": "m_away"}),
+            left_on=["season", "home", "away"], right_on=["season", "home_code", "away_code"], how="left")
+        pm_ = j[["p_home", "p_draw", "p_away"]].to_numpy()
+        res = j["result"].to_numpy().astype(int)
+        base = np.bincount(res, minlength=3) / len(res)
+        mk = j[["m_home", "m_draw", "m_away"]].to_numpy()
+        has = ~np.isnan(mk).any(1)
+        onehot = np.eye(3)[res]
+        out["team_model"] = {
+            "matches": int(len(j)), "with_market": int(has.sum()),
+            "logloss": {"model": _logloss(pm_[has, :][np.arange(has.sum()), res[has]]),
+                        "market": _logloss(mk[has, :][np.arange(has.sum()), res[has]]),
+                        "base_rates": _logloss(np.tile(base, (has.sum(), 1))[np.arange(has.sum()), res[has]])},
+            "brier": {"model": float(((pm_[has] - onehot[has]) ** 2).sum(1).mean()),
+                      "market": float(((mk[has] - onehot[has]) ** 2).sum(1).mean()),
+                      "base_rates": float(((base - onehot[has]) ** 2).sum(1).mean())},
+        }
+        cs = pd.concat([pd.DataFrame({"p": j["cs_home"], "hit": (j["ag"] == 0).astype(int)}),
+                        pd.DataFrame({"p": j["cs_away"], "hit": (j["hg"] == 0).astype(int)})])
+        cs["bin"] = pd.cut(cs["p"], [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 1.0001], right=False)
+        out["team_model"]["cs_calibration"] = [{"p": float(g["p"].mean()), "hit": float(g["hit"].mean()), "n": int(len(g))}
+                                               for _, g in cs.groupby("bin", observed=True) if len(g) >= 20]
+    # ---- hidden value flags vs the unflagged control group
+    fl = r["flags"].dropna(subset=["trailing_ppa"]) if len(r["flags"]) else pd.DataFrame()
+    if len(fl):
+        fl["change"] = fl["future_ppa"] - fl["trailing_ppa"]
+        grp = []
+        for (flag, conf), g in fl.groupby([fl["flag"], fl["confidence"].fillna("-")]):
+            grp.append({"flag": flag, "confidence": conf, "n": int(len(g)), "change": float(g["change"].mean()),
+                        "future_ppa": float(g["future_ppa"].mean()), "trailing_ppa": float(g["trailing_ppa"].mean()),
+                        "improved": float((g["change"] > 0).mean())})
+        tot = [{"flag": f, "n": int(len(g)), "change": float(g["change"].mean()), "future_ppa": float(g["future_ppa"].mean()),
+                "trailing_ppa": float(g["trailing_ppa"].mean()), "improved": float((g["change"] > 0).mean())}
+               for f, g in fl.groupby("flag")]
+        out["flags"] = {"by_flag": tot, "by_confidence": grp, "horizon_gws": 3}
+    # ---- biggest misses (names from the season they happened)
+    names = {}
+    if store.has("hist_players"):
+        hp = store.read("hist_players")
+        names.update(dict(zip(hp["code"].astype(int), hp["web_name"])))
+    names.update(dict(zip(d.players["code"].astype(int), d.players["web_name"])))
+    ms = r["misses"]
+    if len(ms):
+        ms = ms.assign(err=ms["actual"] - ms["pred"], name=ms["code"].map(names))
+        out["misses"] = {"over": records_(ms.nsmallest(12, "err")), "under": records_(ms.nlargest(12, "err"))}
+    # ---- honesty: archived FPL xP leakage evidence
+    out["fpl_xp_leak"] = W.xp_leak_check(d, d.season_order())
+    return out
+
+
+def records_(df: pd.DataFrame) -> list[dict]:
+    return jsonio.records(df)
+
+
+# ====================================================================== export
+def export(store, out_dir=None) -> dict:
+    out = out_dir or config.WEB_DATA_DIR
+    live = store.get_raw("build", "live")
+    if live is None:
+        raise RuntimeError("Nothing built yet: run `python -m fpl_edge build` first")
+    bt = store.get_raw("backtest", "summary")
+    sizes = {}
+    sizes["meta"] = jsonio.write(out / "meta.json", live["meta"])
+    sizes["players"] = jsonio.write(out / "players.json", live["players"])
+    total = 0
+    for pid, prof in live["profiles"].items():
+        total += jsonio.write(out / "players" / f"{pid}.json", prof)
+    sizes["profiles"] = total
+    sizes["teams"] = jsonio.write(out / "teams.json", live["teams"])
+    for code, det in live["team_details"].items():
+        jsonio.write(out / "teams" / f"{code}.json", det)
+    sizes["fixtures"] = jsonio.write(out / "fixtures.json", live["fixtures"])
+    sizes["captain"] = jsonio.write(out / "captain.json", {**live["captain"], "backtest": (bt or {}).get("captains")})
+    sizes["matchups"] = jsonio.write(out / "matchups.json", live["matchups"])
+    sizes["value"] = jsonio.write(out / "value.json", {**live["value"], "backtest": (bt or {}).get("flags")})
+    if bt:
+        sizes["backtest"] = jsonio.write(out / "backtest.json", bt)
+    planner = store.get_raw("build", "planner")
+    if planner:
+        sizes["planner"] = jsonio.write(out / "planner.json", planner)
+    log.info("exported to %s: %s", out, {k: f"{v / 1024:.0f} KB" for k, v in sizes.items()})
+    return sizes

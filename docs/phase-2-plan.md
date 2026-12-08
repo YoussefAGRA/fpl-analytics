@@ -18,7 +18,11 @@ Règles inchangées : aucun commit, push, déploiement ni collecte complète san
 
 ## Risques identifiés sur le workflow
 
-Suite donnée : 1, 2 et 5 traités par le lot 0 ; 3 encadré par la règle 0.6 ; 4 traité pour les horodatages seuls, le bruit des simulations reste (lot 1.6) ; 6 à vérifier lors du lot 0.7.
+Suite donnée :
+- 1, 2 et 5 traités par le lot 0 ;
+- 3 encadré par la règle 0.6 ;
+- 4 traité pour les horodatages seuls ; le bruit des simulations reste (lot 1.6) ;
+- 6 vérifié par le dry run 0.7 du 2026-12-07 (run `47930456952`) : toutes les sources répondent depuis GitHub, et la collecte à froid prend 36 min 25 s.
 
 1. **Perte des backtests publiés (bloquant).** Avec un cache vide (premier passage, ou purge par GitHub après 7 jours sans exécution), le store ne contient pas de résumé de backtest. `export` écrit alors `"backtest": null` dans `captain.json` et `value.json` : le backtest capitaine et celui des signaux disparaissent du site, et `backtest.json` n'est plus aligné.
 2. **Push rejeté.** Le workflow pousse sans `git pull --rebase`. Si `main` bouge pendant l'exécution (qui peut durer plusieurs heures à froid), le push échoue et la journée est perdue.
@@ -49,7 +53,7 @@ gh workflow disable "Refresh data" -R YoussefAGRA/fpl-analytics
 - 0.4 Figer les dépendances : `engine/requirements.lock` utilisé par le CI, et champ `engines` (Node ≥ 20.9) dans `web/package.json`.
 - 0.5 Versionner la référence honnête : exporter les `fpl_ep` d'avant la deadline dans un petit fichier JSON suivi par git, pour qu'elle survive à la perte d'un cache.
 - 0.6 Règle de travail : `web/data/` appartient au robot sur `main`. En local, on ne committe pas `web/data/` et on fait toujours `git pull` avant de committer.
-- 0.7 Première exécution manuelle du workflow, suivie de bout en bout (accord requis).
+- 0.7 Première exécution manuelle du workflow, suivie de bout en bout (accord requis). **VALIDÉ** le 2026-12-07 : dry run, run `47930456952`.
 - 0.8 Déploiement Vercel (accord requis) :
   - Root Directory `web` ;
   - vérification en production de `/api/entry/[id]` et `/api/optimize` ;
@@ -57,20 +61,20 @@ gh workflow disable "Refresh data" -R YoussefAGRA/fpl-analytics
 
 Critère de fin : un passage du workflow à froid puis un passage à chaud réussissent, sans perte de backtest publié ni push rejeté.
 
-#### État du lot 0 au 2026-12-07 (soir) : tout ce qui se fait sans accord est terminé, commité sur `main`, pas poussé
+#### État du lot 0 au 2026-12-07 (soir) : tout ce qui se fait sans accord est terminé, commité et poussé (`d864d61`). Mis à jour le 2026-12-08 : 0.7 validé.
 
 | Point | État | Preuve |
 |---|---|---|
-| 0.1 | Fait | Workflow `disabled_manually`, 0 exécution (revérifié par l'API GitHub). |
+| 0.1 | Fait | Workflow `disabled_manually`, revérifié par l'API GitHub. 0 exécution au 2026-12-07 au soir. Réactivé ensuite 12 s seulement, pour lancer le dry run 0.7, puis suspendu à nouveau. 1 exécution au total au 2026-12-08. |
 | 0.2 | Fait | `export` garde les blocs publiés (cache froid, résumé partiel ou vide) et échoue sans rien écrire si rien n'est construit. `--force-backtest` est la seule façon de publier un backtest plus petit. 12 tests (`test_snapshots.py`) ; `tools/simulate_cache.py` : 9/9 scénarios sur copies des vraies données, originaux intacts. |
 | 0.3 | Fait, sauf l'option de backtest automatique | Voir le détail ci-dessous. |
 | 0.4 | Fait | Voir le détail ci-dessous. |
 | 0.5 | Fait | `engine/reference/fpl_ep/2026-27/gw15.json` : 679 joueurs, capturé le 2026-12-07 à 13:40 UTC, deadline 2026-12-12 à 13:30 UTC. Valeurs identiques au store. Les fichiers sont écrits en LF quel que soit l'OS. 7 tests (`test_reference.py`). |
 | Portabilité Linux | Faite | Index git entièrement LF ; `.gitattributes` (`* text=auto`) ajouté, sans effet sur le contenu existant (renormalisation testée sur un clone : 0 fichier modifié). Aucune collision de casse ; 128 imports TypeScript résolus avec la casse exacte ; aucune API propre à Windows ; syntaxe Python 3.12 valide (moteur et `web/api`). |
 | 0.6 | Documenté | `docs/data-operations.md` §7. La règle s'applique dès que le workflow est réactivé. |
-| 0.7 | Non fait | Accord requis. |
+| 0.7 | **VALIDÉ** (2026-12-07) | Dry run `47930456952` réussi en 38 min 45 s, rien publié. Voir « Résultats du premier dry run » ci-dessous. |
 | 0.8 | Non fait | Accord requis. |
-| Critère de fin | Non atteint | Il dépend de 0.7 : un passage à froid puis à chaud sur GitHub. |
+| Critère de fin | Partiellement atteint | Le passage à froid a réussi, mais en dry run. Restent un passage à chaud et une vraie publication (commit et push du robot), après le lot 1.6 et avec accord. |
 
 Détail de 0.3 (workflow) :
 - `publish` : `git pull --rebase`, 3 tentatives, jamais de force ; en cas de conflit, rebase annulé et rien poussé.
@@ -94,6 +98,47 @@ Détail de 0.4 (dépendances) :
 
 Tests du moteur : 87/87 (69 avant la reprise, plus 16 sur le workflow et 2 sur le garde-fou d'arbre propre). Procédures : `docs/data-operations.md`.
 
+#### Résultats du premier dry run (lot 0.7, run `47930456952`)
+
+Run lancé à la main le 2026-12-07 avec l'accord de l'utilisateur : `dry_run=true`, `backtest=false`, `main`@`d864d61`.
+- Durée : 22:06:52 → 22:45:37 UTC, conclusion **success**, 38 min 45 s.
+- Coût : environ 39 min facturées, soit environ 0,23 $. À confirmer sur la page Billing.
+- Procédure suivie :
+  1. réactivation ;
+  2. un seul lancement ;
+  3. désactivation dès que le run était en cours.
+
+  Le workflow n'a été actif que 12 s, de 22:06:48 à 22:07:00 UTC, et il est **toujours `disabled_manually`**.
+
+| Étape | Résultat |
+|---|---|
+| Installation et tests | Versions figées installées en 27 s ; 86 tests réussis, 1 sauté, en 11 s (premier passage sous Linux). |
+| `fetch` à froid | **36 min 25 s**, aucune erreur ni avertissement HTTP. FPL : 466 fiches. vaastav : 4 saisons. Understat : 30 046 tirs. football-data : 1 650 résultats. Photos : 639/679. **FotMob : 520/520 matchs**, environ 3,5 s par match. |
+| `build` | 65 s : 679 joueurs, GW15 à GW20, 20 000 simulations. |
+| `reference` | GW15 réimportée depuis le fichier versionné (cache vide). Une capture plus récente, faite avant la deadline, a été écrite dans le runner mais pas publiée. |
+| `export` | Les 3 blocs de backtest publiés sont conservés, et non remplacés par `null`. |
+| `check` | ok |
+| `publish --dry-run` | `would-publish` : 683 fichiers, 0 ajout, 0 suppression. |
+| Publication réelle et hook Vercel | **sautés** ; `main` reste à `d864d61`. |
+| Caches Actions | `engine-data-47930456952` (23 Mo) et cache pip (146 Mo). Ils expirent après 7 jours sans accès, vers le 2026-12-14 à 22:45 UTC. |
+
+Validé en conditions réelles :
+- 0.7 de bout en bout ;
+- accès à toutes les sources depuis GitHub (risque 6) ;
+- protection des backtests à froid (0.2) ;
+- réimport de la référence xP (0.5) ;
+- `check` et mode `dry_run` (0.3) ;
+- lancement unique sans armer le cron : désactiver le workflow n'annule pas le run en cours.
+
+Restant à traiter :
+- **lot 1.6 (builds reproductibles), prérequis avant toute activation quotidienne** : sans lui, chaque passage publierait environ 700 fichiers ;
+- passage à chaud avec vraie publication (critère de fin), puis 0.8 (Vercel), avec accord ;
+- corrections mineures :
+  - le journal « FotMob: N new matches (M HTTP requests) » compte toutes les requêtes de `fetch` ;
+  - la durée à froid est annoncée comme « plusieurs heures » dans la documentation, alors qu'elle est d'environ 37 min mesurées.
+
+Incident sans conséquence : le moniteur local s'est arrêté (`exit 4`) quand la session Claude a été interrompue. Le run n'a pas été affecté, et son état a été relu par l'API à la reprise.
+
 ### Lot 1 : moteur prédictif fiable
 - 1.1 **Calibration des points.**
   - Défaut à corriger : biais −0,32 et probabilité de haul sous-estimée (23,6 % prévus contre 30,3 % observés).
@@ -105,8 +150,9 @@ Tests du moteur : 87/87 (69 avant la reprise, plus 16 sur le workflow et 2 sur l
 - 1.3 **Minutes.** Mesurer l'erreur par type de joueur (rotation, retour de blessure, `chance_of_playing`) et corriger les plus gros ratés listés dans le backtest.
 - 1.4 **Matchups.** Ils restent désactivés tant que le backtest ne montre pas de gain. On ne les retravaille que si 1.1 à 1.3 sont terminés.
 - 1.5 **Garde-fou.** Un backtest mensuel (manuel ou planifié) ; échec si le MAE se dégrade de plus de 0,02 par rapport au backtest publié.
-- 1.6 **Builds reproductibles** (constat du lot 0).
+- 1.6 **Builds reproductibles** (constat du lot 0). **Prérequis avant toute activation quotidienne du workflow** : le workflow reste `disabled_manually` tant que ce point n'est pas réglé.
   - Constat : la graine Monte Carlo change chaque heure et les modèles sont ajustés à la date du jour. Deux builds sans nouvelle donnée diffèrent donc, et chaque passage du workflow commiterait environ 700 fichiers.
+  - Confirmé par le dry run du 2026-12-07 (run `47930456952`) : 683 fichiers auraient été publiés.
   - Piste : graine dérivée d'une empreinte des entrées, et pas de build si l'empreinte n'a pas changé.
   - Critère : deux builds successifs sans nouvelle donnée produisent `publish` → `unchanged`.
 
@@ -148,8 +194,10 @@ Tests du moteur : 87/87 (69 avant la reprise, plus 16 sur le workflow et 2 sur l
 
 ## Décisions qui vous reviennent
 1. ~~Suspendre le workflow~~ : fait le 2026-12-07.
-2. Push du lot 0 (commité le 2026-12-07 sur `main`, pas encore poussé).
+2. ~~Commit et push du lot 0~~ : faits le 2026-12-07 (`d864d61`).
 3. Réactivation du workflow pour 0.7 : un passage `dry_run=true` (collecte à froid, rien publié), puis un passage réel.
+   - ~~Dry run~~ : fait le 2026-12-07, run `47930456952`, success ; workflow de nouveau `disabled_manually`.
+   - Reste le passage réel, à chaud avec publication : après le lot 1.6 et avec accord.
 4. Où tournent les builds de référence : CI (après le lot 0) ou en local avant chaque deadline. Dans tous les cas, le xP FPL de la GW16 doit être capturé avant sa deadline.
 5. Moment du déploiement Vercel (0.8).
 6. Navigation du dashboard : sixième onglet ou remplacement.

@@ -1,6 +1,90 @@
 # FPL Edge : point de reprise
 
-## 0. Lot 0 de la phase 2 (2026-12-07, ~22h) : lire cette section en premier
+## 0. Premier dry run du workflow : lot 0.7 VALIDÉ (2026-12-08) — lire cette section en premier
+
+Règles en vigueur :
+- aucun commit, push, déploiement, collecte complète ni modification sur GitHub sans autorisation explicite ;
+- ne supprimer aucune donnée ni snapshot ;
+- ne pas réactiver « Refresh data » sans accord ;
+- respecter `docs/step0-report.md` et la direction « Floodlit ».
+
+La section 0-lot0 (lot 0, 2026-12-07) et les sections 0a, 0b, 1 à 5 restent comme historique. Détail point par point : `docs/phase-2-plan.md`, sections « État du lot 0 » et « Résultats du premier dry run ».
+
+**État au 2026-12-08, ~22h30 UTC**
+- **Workflow « Refresh data » : toujours `disabled_manually`.** Il n'a été réactivé que 12 s le 2026-12-07, de 22:06:48 à 22:07:00 UTC, le temps de lancer le dry run. Une seule exécution au total.
+- Dépôt : `origin/main` = `d864d61`. Le dry run n'a rien commité ni poussé.
+- Consignation du push du lot 0 et du dry run (`REPRISE.md` et `docs/phase-2-plan.md`) :
+  - commitée en local sur `main` le 2026-12-08, avec l'accord de l'utilisateur (« docs: record successful GitHub Actions dry run ») ;
+  - **non poussée** : `main` a 1 commit d'avance sur `origin/main`.
+- `engine/data/`, `web/data/` et `engine/reference/` en local : inchangés.
+- Caches Actions créés par le run : `engine-data-47930456952` (23 Mo) et le cache pip (146 Mo). GitHub les efface après 7 jours sans accès : sans nouveau run avant le 2026-12-14 vers 22:45 UTC, le suivant repartira à froid (environ 37 min de collecte).
+
+**Run `47930456952` : dry run manuel, `dry_run=true`, `backtest=false`, `main`@`d864d61`**
+- Lancé le 2026-12-07 à 22:06:52 UTC, terminé à 22:45:37 UTC : **success**, 38 min 45 s.
+- Coût : environ 39 min facturées, soit environ 0,23 $ (environ 2 % du forfait Free). L'API de mesure de GitHub renvoie 0 ms : chiffre à confirmer sur la page Billing.
+
+| Étape | Résultat | Durée |
+|---|---|---|
+| Préparation, checkout, Python 3.14.3 | success | 14 s |
+| Installation des versions figées | success | 27 s |
+| Restauration du cache | success (aucun cache : départ à froid) | 1 s |
+| Tests unitaires | success : 86 réussis, 1 sauté (premier passage sous Linux) | 11 s |
+| `fetch` à froid | success, aucune erreur ni avertissement HTTP | **36 min 25 s** (22:07:52 → 22:44:17) |
+| Backtest | sauté (`backtest=false`) | 0 s |
+| `build` | success : 679 joueurs, GW15 à GW20, 20 000 simulations | 65 s |
+| `reference` | success | 2 s |
+| `export` | success : les 3 blocs de backtest publiés sont conservés | 3 s |
+| `check` | ok | < 1 s |
+| Sauvegarde du cache | success | 1 s |
+| `publish --dry-run` | `would-publish` : 683 fichiers, 0 ajout, 0 suppression | 2 s |
+| Publication réelle et hook Vercel | **sautés** | 0 s |
+
+Détail de la collecte à froid :
+- FPL : 466 fiches joueurs, 6 447 lignes joueur-match.
+- vaastav : 4 saisons.
+- Understat : 30 046 tirs, 100 % reliés à FPL.
+- football-data : 1 650 résultats, 10 matchs à venir avec cotes.
+- Photos : 639/679 joueurs et 20/20 écussons, comme en local.
+- **FotMob : 520/520 matchs** (140 de 2026-27 et 380 de 2025-26), environ 3,5 s par match ; 13 416 tirs analysés.
+
+Référence xP : la GW15 a été réimportée depuis `engine/reference/` (cache vide). Le build a ensuite fait une capture plus récente, toujours avant la deadline (22:44 UTC), dans la copie de travail du runner. Comme c'est un dry run, elle n'a pas été publiée.
+
+**Validé en conditions réelles par ce run**
+- **0.7 : première exécution manuelle du workflow, de bout en bout. VALIDÉ.**
+- Accès aux sources depuis GitHub (risque 6 de l'audit) : FPL, vaastav, Understat, football-data, photos et FotMob répondent tous, sans erreur.
+- Collecte à froid : 36 min 25 s, contre « plusieurs heures » prévues ; la limite du job est de 300 min.
+- Lot 0.2 : à froid, les blocs de backtest publiés sont conservés, et non remplacés par `null`.
+- Lot 0.5 : la référence xP versionnée est réimportée dans un cache vide.
+- Lot 0.3 :
+  - `check` passe ;
+  - le mode `dry_run` ne publie rien ;
+  - la publication réelle et le hook Vercel sont sautés ;
+  - les caches sont sauvegardés.
+- Procédure de lancement unique : désactiver le workflow n'annule pas un run en cours. Il a continué jusqu'au bout, et le cron n'a jamais été armé plus de 12 s.
+
+**Restant à traiter**
+- **Lot 1.6 (builds reproductibles) : à traiter AVANT toute activation quotidienne.** Le dry run aurait publié 683 fichiers. La graine des simulations et l'ajustement des modèles changent à chaque build, donc chaque passage commiterait environ 700 fichiers.
+- **Critère de fin du lot 0 : partiellement atteint.** Le passage à froid est réussi, mais en dry run. Restent un passage à chaud et une vraie publication (commit et push du robot), après le lot 1.6 et avec accord.
+- 0.8 (déploiement Vercel) : accord requis.
+- Capture du xP de la GW16 : à faire entre la deadline de la GW15 (2026-12-12 13:30 UTC) et celle de la GW16.
+- À corriger avec le prochain changement de code ou de documentation :
+  - la ligne de journal « FotMob: N new matches (M HTTP requests) » compte toutes les requêtes de `fetch`, et pas seulement FotMob (1 016 pour 520 matchs) ;
+  - la durée à froid annoncée comme « plusieurs heures » dans le README, `docs/data-operations.md` et le commentaire du workflow (mesurée : environ 37 min).
+
+**Incident de surveillance, sans conséquence**
+- Le moniteur local du run s'est arrêté avec `exit 4` entre 22:37 et 22:46 UTC, sans signaler la fin du run.
+- Cause : l'interruption de la session Claude (veille ou redémarrage). Le script n'a pas de sortie 4, et ses erreurs `gh` sont interceptées.
+- Le run lui-même n'a pas été affecté.
+- Leçon : une surveillance en arrière-plan ne survit pas à une interruption de session. Après une reprise, relire l'état du run par l'API.
+
+**Prochaine étape exacte**
+1. Commit de ces mises à jour de `REPRISE.md` et du plan : fait le 2026-12-08, non poussé. Push avec accord (`git push origin main`). Le workflow suspendu ne se déclenchera pas, car il n'a aucun déclencheur sur push.
+2. Entre la deadline de la GW15 (2026-12-12 13:30 UTC) et celle de la GW16 : `fetch` incrémental puis `build` en local, pour enregistrer `gw16.json`.
+3. Lot 1.6 (builds reproductibles), puis, avec accord, un second run manuel cette fois à chaud et avec vraie publication. Cela complète le critère de fin du lot 0.
+4. Avec accord : déploiement Vercel (0.8), puis la suite du lot 1.
+5. D'ici là, le workflow reste `disabled_manually`.
+
+## 0-lot0. Lot 0 de la phase 2 (2026-12-07, ~22h) : historique (état et prochaines étapes à jour en section 0)
 
 Règles en vigueur :
 - aucun commit, push, déploiement ni collecte complète sans autorisation explicite ;
@@ -10,8 +94,8 @@ Règles en vigueur :
 
 Les sections 0a, 0b et 1 à 5 restent comme historique.
 
-**Résultat : tout ce qui se fait sans accord est terminé et vérifié. Commité, pas poussé.**
-- Dépôt : le lot 0 est commité sur `main` le 2026-12-07 au soir, à la demande de l'utilisateur. C'est le commit qui suit `5226534` (`git log -1`). **Non poussé** : `main` a 1 commit d'avance sur `origin/main`, qui reste à `5226534`.
+**Résultat : tout ce qui se fait sans accord est terminé et vérifié. Commité et poussé.**
+- Dépôt : le lot 0 est commité sur `main` (`d864d61`, 29 fichiers) et poussé le 2026-12-07 au soir, avec l'accord de l'utilisateur. `main` = `origin/main` = `d864d61`, soit 836 fichiers sur GitHub. Le push n'a déclenché aucun workflow.
 - Workflow : toujours `disabled_manually`, 0 exécution (revérifié par l'API GitHub).
 - Aucune collecte, aucun déploiement.
 - `web/data/`, `engine/data/` et `engine/reference/` intacts. Toutes les simulations tournent sur des copies et vérifient les empreintes avant et après.
@@ -76,7 +160,7 @@ Les sections 0a, 0b et 1 à 5 restent comme historique.
 - README Fedora toujours non testé sur une vraie machine Fedora.
 
 **Prochaine étape exacte**
-1. Commit du lot 0 : fait. Reste le push, avec l'accord de l'utilisateur (`git push origin main`). Le workflow suspendu ne se déclenchera pas.
+1. Commit et push du lot 0 : faits (`d864d61`). Cette mise à jour de REPRISE.md et du plan reste à commiter avec le prochain changement.
 2. Entre la deadline de la GW15 (2026-12-12 13:30 UTC) et celle de la GW16 : `fetch` incrémental puis `build` en local (ou workflow), pour enregistrer `gw16.json`. Un `build` juste avant la deadline GW15 rafraîchit aussi `gw15.json`.
 3. Avec accord : `gh workflow enable`, un passage `dry_run=true` (collecte à froid, rien publié), puis un passage réel. Cela valide 0.7 et le critère de fin.
 4. Avec accord : déploiement Vercel (0.8), puis lot 1, en commençant par 1.6 (builds reproductibles) si le workflow tourne chaque jour.

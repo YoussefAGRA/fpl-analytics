@@ -39,7 +39,8 @@ def _store(summary=None, planner=True):
     if summary is not None:
         raw[("backtest", "summary")] = summary
     if planner:
-        raw[("build", "planner")] = {"gws": [15, 16]}
+        raw[("build", "planner")] = {"gws": [15, 16], "wildcard": {"status": "optimal", "seconds": 1.25},
+                                     "free_hit": {"15": {"status": "optimal", "seconds": 0.07}}}
     return FakeStore(raw)
 
 
@@ -118,6 +119,17 @@ def test_timestamp_only_changes_are_not_changes():
     b = {"generated_at": "2026-12-08T06:17:00Z", "rows": [{"x": 1, "generated_at": "t2"}]}
     assert SN.same_content(a, b)
     assert not SN.same_content(a, {**b, "rows": [{"x": 2}]})
+
+
+def test_solver_times_are_not_changes():
+    """planner.json carries the wall time of every solve: it differs on every run, the plan does not."""
+    a = {"wildcard": {"status": "optimal", "seconds": 12.33, "total_xp": 321.27},
+         "free_hit": {"15": {"status": "optimal", "seconds": 0.07}}}
+    b = {"wildcard": {"status": "optimal", "seconds": 6.49, "total_xp": 321.27},
+         "free_hit": {"15": {"status": "optimal", "seconds": 0.12}}}
+    assert "seconds" in SN.VOLATILE_KEYS and SN.same_content(a, b)
+    assert not SN.same_content(a, {**b, "wildcard": {**b["wildcard"], "total_xp": 321.03}})
+    assert not SN.same_content(a, {**b, "wildcard": {**b["wildcard"], "status": "time_limit"}})
 
 
 # ---------------------------------------------------------------------------- validation

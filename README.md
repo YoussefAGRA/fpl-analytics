@@ -29,7 +29,7 @@ cd engine
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.lock && pip install --no-deps -e .   # versions exactes, celles du CI
-python -m pytest -q          # 87 tests ; celui marqué "network" est sauté sans cache local
+python -m pytest -q          # 102 tests ; celui marqué "network" est sauté sans cache local
 ```
 
 `pip install -e '.[dev]'` installe à la place les dernières versions compatibles (`requirements.txt`) ; pour mettre à jour le lock, voir `docs/data-operations.md`.
@@ -95,7 +95,7 @@ npm start
 `.github/workflows/refresh.yml` tourne chaque jour à 06:17 UTC, et à la demande depuis l'onglet Actions (cases à cocher : relancer aussi le backtest, ou tout faire sans rien publier). **Il est suspendu depuis le 2026-12-07** et ne sera réactivé qu'avec l'accord du propriétaire du dépôt.
 
 - Étapes : tests → `fetch` → (`backtest`) → `build` → `reference` → `export` → `check` → `publish`. Une étape en échec arrête tout : rien n'est publié.
-- `publish` (`engine/fpl_edge/publish.py`) ne committe que `web/data/` et `engine/reference/`. Il ne publie aucune suppression ni aucun commit où seuls les horodatages changent. Il revalide les snapshots, fait un `git pull --rebase` avant le push et ne force jamais.
+- `publish` (`engine/fpl_edge/publish.py`) ne committe que `web/data/` et `engine/reference/`. Il ne publie aucune suppression ni aucun commit où seuls les horodatages ou les temps de calcul du solveur changent. Il revalide les snapshots, fait un `git pull --rebase` avant le push et ne force jamais. Avec `--dry-run`, il détaille les fichiers et les champs qui seraient publiés. `tools/repro_check.py` produit le même rapport pour deux exports quelconques.
 - Le cache `engine/data` est conservé entre les exécutions (`actions/cache`), donc une exécution normale prend ~10 min. Après 7 jours sans exécution, GitHub purge le cache et le premier `fetch` repart de zéro (quelques heures). Les backtests publiés et la référence xP sont conservés.
 - Actions épinglées par SHA, Python 3.14.3 et dépendances exactes (`engine/requirements.lock`), permission `contents: write` seulement. Contrôle hors ligne : `python engine/tools/workflow_check.py`.
 - Avec l'intégration Git de Vercel, le push déclenche le redéploiement. Secret optionnel `VERCEL_DEPLOY_HOOK` : à créer seulement si le projet Vercel n'est pas relié au dépôt par Git.

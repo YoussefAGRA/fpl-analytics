@@ -155,6 +155,25 @@ Incident sans conséquence : le moniteur local s'est arrêté (`exit 4`) quand l
   - Confirmé par le dry run du 2026-12-07 (run `47930456952`) : 683 fichiers auraient été publiés.
   - Piste : graine dérivée d'une empreinte des entrées, et pas de build si l'empreinte n'a pas changé.
   - Critère : deux builds successifs sans nouvelle donnée produisent `publish` → `unchanged`.
+  - **Audit du 2026-12-09**, en lecture seule (mesures en mémoire sur une copie du store, sans build complet).
+    - Les 683 fichiers s'expliquent par l'horloge et la graine seules : 674 profils joueurs (tous sauf 5 joueurs au statut `u`), 8 fichiers agrégés (`meta`, `players`, `teams`, `fixtures`, `captain`, `matchups`, `value`, `planner`) et `gw15.json`. Les 20 fichiers `teams/*.json` sont identiques.
+    - Graine horaire : une autre graine change le xP de 502 des 508 joueurs qui ont des points simulés (écart médian 0,010 ; erreur Monte Carlo médiane 0,015).
+    - Coupure à `now` au lieu de la deadline, comme le fait pourtant le backtest : à données égales, les taux changent pour 644 joueurs en 1 h et pour 678 en 24 h ; 45 des 60 matchs à venir changent en 24 h.
+    - Planner : le temps de calcul `seconds` est publié, et le Wildcard atteignait sa limite de 12 s (6,5 à 12,3 s mesurés), donc son résultat dépendait de la machine.
+  - Plan en 8 étapes :
+    1. outil de diagnostic ;
+    2. planner ;
+    3. graines déterministes par (saison, GW, match, équipe) ;
+    4. coupure des modèles à la deadline ;
+    5. tri explicite des tirs ;
+    6. validation locale sur copie (accord requis) ;
+    7. deux runs CI, publication réelle puis `unchanged` (accord requis) ;
+    8. options : `own` hors des profils, prix gelés pour le prior, empreinte des entrées.
+  - **Étapes 1 et 2 faites le 2026-12-09** (commitées en local, non poussées) :
+    - **1** : `engine/fpl_edge/repro.py` (comparaison champ par champ) et `engine/tools/repro_check.py`. `publish --dry-run` journalise le rapport par groupe de fichiers et par champ.
+    - **2** : `seconds` ajouté à `snapshots.VOLATILE_KEYS`. Le Wildcard du `build` dispose de 120 s (`stages.PLANNER_TIME_LIMIT`), avec un avertissement s'il s'arrête avant l'optimum. `ilp.py`, ses valeurs par défaut et `web/api/_ilp.py` sont inchangés.
+    - Tests : 102/102 (15 nouveaux).
+  - Étapes 3 à 8 : non commencées, accord requis.
 
 ### Lot 2 : optimiseur de transferts
 - 2.1 **Performance.** Horizon 6 GW en moins de 10 s pour une vraie équipe (aujourd'hui environ 28 s, avec repli sur 3 GW). Pistes :

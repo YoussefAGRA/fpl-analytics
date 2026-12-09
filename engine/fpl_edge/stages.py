@@ -32,6 +32,11 @@ from .sources import fpl
 log = logging.getLogger(__name__)
 TEMPLATE_OWN = 20.0  # % owned: captaining him is the "safe" (template) choice
 DIFF_OWN = 7.5       # % owned: below this a captain is a differential
+# Time limit of the precomputed Wildcard draft (planner.json), in seconds. The solve must end on its optimality
+# gap, not on the clock: a draft cut by a time limit depends on the machine's speed and load, so two builds on
+# the same data could publish different squads. The Wildcard took 6.5 to 12.3 s locally (December 2026) and
+# hit the optimiser's 12 s default; the web API (/api/optimize) keeps that default for interactive requests.
+PLANNER_TIME_LIMIT = 120.0
 
 
 def run(command: str, http, store, force_backtest: bool = False) -> None:
@@ -374,15 +379,25 @@ def build(store, now: datetime | None = None, n_sims: int | None = None) -> dict
     return live
 
 
-def planner(index: list[dict], horizon: list[int], rules: dict, team_fx: dict) -> dict:
-    """Squad-independent planning: Wildcard draft, Free Hit XI per GW, and chip signals (doubles, blanks)."""
+def planner(index: list[dict], horizon: list[int], rules: dict, team_fx: dict,
+            time_limit: float = PLANNER_TIME_LIMIT) -> dict:
+    """Squad-independent planning: Wildcard draft, Free Hit XI per GW, and chip signals (doubles, blanks).
+    The Wildcard gets `time_limit` seconds (see PLANNER_TIME_LIMIT); a Free Hit XI is a one-week problem that
+    solves in a fraction of a second within the optimiser's default limit."""
     from . import optimize as O
 
     t0 = time.time()
     pool = [{"id": p["id"], "pos": p["pos"], "team": p["team"], "price": p["price"], "xp": p["xp"]}
             for p in index if p["xp"] and p["status"] != "u"]
-    out = {"gws": horizon, "budget": rules["budget"], "wildcard": O.solve(pool, horizon, rules=rules),
+    wildcard = O.solve(pool, horizon, rules=rules, time_limit=time_limit)
+    if wildcard.get("status") != "optimal":
+        log.warning("planner: Wildcard draft ended with status %s after %ss (limit %.0fs): it may differ between "
+                    "two builds on the same data", wildcard.get("status"), wildcard.get("seconds"), time_limit)
+    out = {"gws": horizon, "budget": rules["budget"], "wildcard": wildcard,
            "free_hit": {g: O.free_hit(pool, horizon, g, budget=rules["budget"], rules=rules) for g in horizon}}
+    for g, fh in out["free_hit"].items():
+        if fh.get("status") != "optimal":
+            log.warning("planner: Free Hit GW%s ended with status %s after %ss", g, fh.get("status"), fh.get("seconds"))
     teams = {p["team"] for p in index}
     signals = []
     for k, g in enumerate(horizon):
@@ -393,7 +408,8 @@ def planner(index: list[dict], horizon: list[int], rules: dict, team_fx: dict) -
                         "fixtures": int(sum(counts.values()) // 2), "top_captain": [{"id": p["id"], "xp": p["xp"][k]} for p in top],
                         "free_hit_xp": (out["free_hit"][g].get("plan") or [{}])[0].get("xp")})
     out["signals"] = signals
-    log.info("planner precomputed in %.1fs", time.time() - t0)
+    log.info("planner precomputed in %.1fs (Wildcard %s in %ss)", time.time() - t0, wildcard.get("status"),
+             wildcard.get("seconds"))
     return out
 
 

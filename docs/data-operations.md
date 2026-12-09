@@ -31,7 +31,12 @@ Le cache du workflow (cache GitHub Actions) et le cache local (`engine/data/`) s
 
 **`publish`** (`python -m fpl_edge publish [--dry-run]`, `engine/fpl_edge/publish.py`). Il ne publie que `web/data/` et `engine/reference/`, et il refuse ou s'arrête dans les cas suivants :
 - **Suppressions** : toute suppression d'un fichier publié est refusée.
-- **Horodatages seuls** : si seul `generated_at` a changé, les fichiers sont restaurés et rien n'est committé.
+- **Clés volatiles seules** : si seuls `generated_at` (horodatage) et `seconds` (temps de calcul du solveur dans `planner.json`) ont changé, les fichiers sont restaurés et rien n'est committé. La liste est `VOLATILE_KEYS` dans `engine/fpl_edge/snapshots.py`.
+- **Rapport du dry run** : avec `--dry-run`, rien n'est committé. Le journal donne :
+  - le nombre de fichiers modifiés par groupe, par exemple `web/data/players/*.json` ;
+  - les champs qui changent dans le plus de fichiers, par exemple `projection[].xp`, avec le nombre de valeurs touchées et le plus grand écart.
+
+  C'est le même rapport que `tools/repro_check.py` (section 9).
 - **Arbre non propre** : refus si des fichiers suivis par git sont modifiés en dehors de ces deux dossiers. `git pull --rebase` exige un arbre propre, et ces fichiers n'ont rien à faire dans un commit de données. En local, avec du travail en cours, `publish` refuse donc : c'est voulu.
 - **Validation** : `check` est rejoué avant tout commit.
 - **Envoi** : un commit, puis `git pull --rebase` et push, avec 3 tentatives. En cas de conflit, le rebase est annulé, rien n'est poussé et l'étape échoue. **Jamais de push forcé.**
@@ -160,14 +165,30 @@ python tools/workflow_check.py
 ## 9. Contrôles après toute modification du moteur
 
 ```bash
-python -m pytest -q                  # 87 tests
+python -m pytest -q                  # 102 tests
 python tools/workflow_check.py       # workflow valide
 python tools/simulate_cache.py       # protections de l'export sur des copies (~3 min)
 python -m fpl_edge check             # snapshots publiables
 ```
 
+Pour comparer deux exports champ par champ, en lecture seule :
+
+```bash
+python tools/repro_check.py ANCIEN_DOSSIER NOUVEAU_DOSSIER [--top N] [--json]
+```
+
+- Code de sortie 0 : mêmes données, clés volatiles mises à part.
+- Code de sortie 1 : les exports diffèrent.
+- Code de sortie 2 : arguments invalides.
+
+Usage typique : deux exports faits sur une copie des données (`FPL_EDGE_OUT` pointé ailleurs). C'est l'outil de mesure du lot 1.6 (builds reproductibles).
+
 ## 10. Limite connue
 
-Le build tire ses simulations avec une graine qui change chaque heure, et il ajuste les modèles à la date du jour. Deux builds successifs diffèrent donc légèrement même sans nouvelle donnée.
+Le build tire ses simulations avec une graine qui change chaque heure, et il ajuste les modèles à la date du jour. Deux builds successifs diffèrent donc légèrement même sans nouvelle donnée. Le diagnostic complet est dans `docs/phase-2-plan.md`, lot 1.6.
+
+Ce qui est déjà réglé :
+- le temps de calcul du solveur n'est plus une différence ;
+- le Wildcard précalculé dispose de 120 s au lieu de 12 s, pour s'arrêter sur son écart d'optimalité et non sur l'horloge.
 
 En saison, chaque passage du workflow publiera un commit d'environ 700 fichiers. Ce n'est pas faux, mais l'historique grossit. Piste prévue au lot 1 : graine déterministe dérivée d'une empreinte des données d'entrée, et pas de build si cette empreinte n'a pas changé.

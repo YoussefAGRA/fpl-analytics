@@ -6,7 +6,7 @@ Rules enforced here:
 - a backtest summary that covers less than the published one (fewer seasons or fewer forecasts) never
   replaces it unless explicitly forced;
 - snapshots are validated before they are published;
-- two snapshots that differ only by generation timestamps are considered identical.
+- two snapshots that differ only by volatile keys (generation timestamps, solver times) are considered identical.
 """
 from __future__ import annotations
 
@@ -16,8 +16,9 @@ from pathlib import Path
 
 log = logging.getLogger(__name__)
 
-# Keys whose value changes on every run without the data changing.
-VOLATILE_KEYS = frozenset({"generated_at"})
+# Keys whose value changes on every run without the data changing: generation timestamps (meta.json,
+# backtest.json) and solver wall times (planner.json: wildcard.seconds, free_hit.<gw>.seconds).
+VOLATILE_KEYS = frozenset({"generated_at", "seconds"})
 
 # Files the site imports at build time (web/src/lib/data.ts). All must exist and parse.
 REQUIRED = ("meta.json", "players.json", "teams.json", "fixtures.json", "captain.json", "matchups.json",

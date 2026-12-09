@@ -4,12 +4,16 @@
 
 1. list the changes under the published paths (web/data and engine/reference);
 2. refuse any deletion: published data is only ever added or updated;
-3. if every change is timestamp-only (`generated_at`), restore the files and stop: no commit;
+3. if every change is in volatile keys only (snapshots.VOLATILE_KEYS: `generated_at`, solver `seconds`),
+   restore the files and stop: no commit;
 4. refuse when tracked files outside the published paths are modified or staged (they would either end up in
    the data commit or make `git pull --rebase` fail after the commit), then validate the snapshots
    (snapshots.validate) before committing;
 5. commit, then `git pull --rebase` and push, retried a few times. A rebase conflict aborts the rebase and
    fails: nothing is ever force-pushed, and a commit made by someone else is never overwritten.
+
+With --dry-run nothing is committed: the result says what would be published, and a field-by-field report
+(fpl_edge.repro: files per group, fields that changed in most files) is logged.
 """
 from __future__ import annotations
 
@@ -21,6 +25,7 @@ import time
 from pathlib import Path
 
 from . import config
+from . import repro as RP
 from . import snapshots as SN
 
 log = logging.getLogger(__name__)
@@ -125,6 +130,21 @@ def dirty_outside(repo: Path, paths=PATHS) -> list[str]:
     return out
 
 
+def change_report(repo: Path, files: list[str]) -> dict:
+    """Field-by-field report (fpl_edge.repro) of `files` (repo-relative) in the working tree against HEAD."""
+    files = sorted(files)
+    before = _head_blobs(repo, files)
+
+    def pairs():
+        for p in files:
+            old = RP.ABSENT if before[p] is None else RP.parse(p, before[p])
+            path = repo / p
+            new = RP.parse(p, path.read_bytes()) if path.is_file() else RP.ABSENT
+            yield p, old, new
+
+    return RP.compare(pairs())
+
+
 def _gameweek(out_dir: Path):
     meta = SN.read_json(out_dir / "meta.json") or {}
     return (meta.get("state") or {}).get("next")
@@ -155,7 +175,9 @@ def publish(repo: Path | None = None, paths=PATHS, remote: str = "origin", branc
         raise PublishError("invalid snapshots, nothing published:\n  " + "\n  ".join(errors))
     files = len(ch["meaningful"]) + len(ch["cosmetic"])
     if dry_run:
-        return {"status": "would-publish", "files": files, "added": len(ch["added"])}
+        report = change_report(repo, ch["meaningful"] + ch["cosmetic"])
+        log.info("dry run, %d files would be published:\n%s", files, RP.format_report(report))
+        return {"status": "would-publish", "files": files, "added": len(ch["added"]), "groups": RP.group_counts(report)}
 
     present = [p for p in paths if (repo / p).exists()]
     _git(repo, "add", "--", *present)

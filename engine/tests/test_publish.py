@@ -1,6 +1,7 @@
 """Safe publication of refreshed data, on real temporary git repositories:
 a bare "GitHub" remote, a shallow clone for the bot (as actions/checkout does) and a clone for the user."""
 import json
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -74,8 +75,10 @@ def test_timestamp_only_change_publishes_nothing_and_restores_files(repos):
     head = remote_head(remote)
     edit_json(bot / "web/data/meta.json", lambda m: m.update(generated_at="2026-12-08T06:17:00Z"))
     edit_json(bot / "web/data/backtest.json", lambda b: b.update(generated_at="2026-12-08T06:17:00Z"))
+    edit_json(bot / "web/data/planner.json", lambda p: (p["wildcard"].update(seconds=9.81),
+                                                         p["free_hit"]["15"].update(seconds=0.11)))
     res = run(bot)
-    assert res["status"] == "unchanged" and res["cosmetic"] == 2
+    assert res["status"] == "unchanged" and res["cosmetic"] == 3
     assert git(bot, "status", "--porcelain") == ""
     assert remote_head(remote) == head
 
@@ -171,3 +174,34 @@ def test_dry_run_changes_nothing(repos):
     assert res["status"] == "would-publish"
     assert remote_head(remote) == head and git(bot, "log", "-1", "--format=%s") == "initial"
     assert "fixtures.json" in git(bot, "status", "--porcelain")
+
+
+def test_dry_run_reports_files_and_fields(repos, caplog):
+    remote, bot, _ = repos
+    head = remote_head(remote)
+    status_before = git(bot, "status", "--porcelain")
+    edit_json(bot / "web/data/meta.json", lambda m: m.update(generated_at="2026-12-08T06:17:00Z"))
+    edit_json(bot / "web/data/planner.json", lambda p: p["wildcard"].update(seconds=11.9))
+    edit_json(bot / "web/data/fixtures.json", lambda f: f[0].update(id=2))
+    for pid in (1, 2):
+        edit_json(bot / f"web/data/players/{pid}.json", lambda p: p.update(own=12.5))
+    ref = bot / "engine/reference/fpl_ep/2026-27/gw15.json"
+    ref.parent.mkdir(parents=True)
+    ref.write_text('{"gw": 15, "ep": {"15": 5.0}}\n', encoding="utf-8")
+    with caplog.at_level("INFO", logger="fpl_edge.publish"):
+        res = run(bot, dry_run=True)
+    assert res["status"] == "would-publish" and res["files"] == 6 and res["added"] == 1
+    assert res["groups"] == {"engine/reference/fpl_ep/2026-27/gw15.json": {"added": 1},
+                             "web/data/fixtures.json": {"changed": 1},
+                             "web/data/meta.json": {"timestamp_only": 1},
+                             "web/data/planner.json": {"timestamp_only": 1},
+                             "web/data/players/*.json": {"changed": 2}}
+    text = caplog.text
+    assert "dry run, 6 files would be published" in text
+    assert "files: 3 changed, 2 timestamp-only, 1 added" in text
+    assert re.search(r"web/data/players/\*\.json :: own +2 files, 2 values  \(added 2\)", text)
+    assert re.search(r"web/data/fixtures\.json :: \[\]\.id +1 file, 1 value  max \|delta\| 1  "
+                     r"e\.g\. web/data/fixtures\.json: 1 -> 2", text)
+    # the report reads the working tree and HEAD only: nothing staged, committed or pushed
+    assert remote_head(remote) == head and git(bot, "log", "-1", "--format=%s") == "initial"
+    assert git(bot, "diff", "--cached", "--name-only") == "" and status_before == ""

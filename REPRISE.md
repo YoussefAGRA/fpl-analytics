@@ -1,6 +1,29 @@
 # FPL Edge : point de reprise
 
-## 0. Premier dry run du workflow : lot 0.7 VALIDÉ (2026-12-08) — lire cette section en premier
+## 00. Lot 1.6 (builds reproductibles), 2026-12-09 — lire cette section en premier, puis la section 0
+
+**Audit fait**, en lecture seule. Diagnostic et plan en 8 étapes : `docs/phase-2-plan.md`, lot 1.6. Les 683 fichiers du dry run s'expliquent par deux causes artificielles, la graine horaire et la coupure des modèles à `now`.
+
+**Étapes 1 et 2 faites et commitées en local le 2026-12-09, avec l'accord de l'utilisateur (« feat: add reproducibility diagnostics and stabilize planner snapshots »). Non poussées : `main` a 2 commits d'avance sur `origin/main` (`d864d61`).**
+- Étape 1 :
+  - `engine/fpl_edge/repro.py` (nouveau) : comparaison champ par champ de deux exports ;
+  - `engine/tools/repro_check.py` (nouveau) : commande `python tools/repro_check.py ANCIEN NOUVEAU`, codes de sortie 0, 1 et 2 ;
+  - `publish --dry-run` journalise le rapport par groupe de fichiers et par champ (`publish.change_report`).
+- Étape 2 :
+  - `seconds` ajouté à `snapshots.VOLATILE_KEYS` ;
+  - `stages.PLANNER_TIME_LIMIT = 120` s pour le Wildcard du `build` seulement, avec un avertissement s'il n'est pas optimal ;
+  - `ilp.py`, ses valeurs par défaut et `web/api/_ilp.py` sont inchangés.
+- Tests :
+  - `test_repro.py` (9) et `test_planner.py` (4) sont nouveaux ;
+  - `test_publish.py` gagne un test (rapport du dry run) et un test étendu (temps du solveur ignorés) ;
+  - `test_snapshots.py` gagne un test (`seconds` volatile) ;
+  - total : 102/102, `workflow_check` valide, `check` ok.
+- Docs : `README.md`, `docs/data-operations.md` et le plan.
+- Données réelles (`web/data`, `engine/data`, `engine/reference`) : empreintes identiques avant et après. Aucun build complet lancé.
+
+**Prochaine étape** : l'utilisateur décide du push, puis des étapes 3 à 8. Chacune demande son accord, et les étapes 6 et 7 lancent des builds.
+
+## 0. Premier dry run du workflow : lot 0.7 VALIDÉ (2026-12-08)
 
 Règles en vigueur :
 - aucun commit, push, déploiement, collecte complète ni modification sur GitHub sans autorisation explicite ;

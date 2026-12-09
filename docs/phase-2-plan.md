@@ -183,7 +183,17 @@ Incident sans conséquence : le moniteur local s'est arrêté (`exit 4`) quand l
       - l'écart avec l'ancien tirage reste dans l'erreur Monte Carlo (0,29 % des joueurs à |z| > 3) ;
       - pas de ralentissement (environ 8,9 s par GW à 20 000 tirages).
     - Tests : `test_simulate.py` (10 nouveaux), 112/112.
-  - Étapes 4 à 8 : non commencées, accord requis.
+  - **Étape 4 faite le 2026-12-09** (commitée en local, non poussée) : coupure des modèles à la deadline.
+    - `stages.model_cutoff(ev, gw, now)` renvoie la deadline de la GW projetée. `stages.fit_models` regroupe les six ajustements qui en dépendent : Dixon-Coles, facteurs de ligue, états des joueurs, profils d'équipes et de joueurs, valeur cachée. `build` les utilise. C'est la coupure du backtest (`walkforward.run`), qui n'est pas modifié.
+    - L'heure réelle (`now`) ne sert plus qu'à quatre choses : l'état de la GW, la disponibilité des joueurs, la capture du xP FPL et `generated_at`. `model_cutoff` avertit si la deadline est déjà passée (bootstrap périmé).
+    - Capture du xP : `reference.capture_fpl_ep` refuse toute capture à la deadline ou après, et ne la met ni dans le store (que lit le backtest) ni dans les fichiers. Elle date la capture de `now`, l'heure même qui a été comparée à la deadline, et non plus de la fin du build. Dans le store, la seule capture existante (GW15, 7 décembre) est antérieure à sa deadline.
+    - Mesures sur une copie du store (GW15, 679 joueurs) :
+      - aucune donnée entre l'heure du build et la deadline ;
+      - `fit_models` donne exactement les mêmes modèles que les appels d'avant, à coupure égale ;
+      - mercredi 13:00 et samedi 11:05 donnent des modèles identiques ;
+      - le passage de `now` à la deadline change le xP du GW15 d'un écart médian de 0,005 (maximum 0,042), sous l'erreur Monte Carlo médiane de 0,013.
+    - Tests : `test_cutoff.py` (5, sur une saison synthétique) et 6 dans `test_reference.py` ; 123/123.
+  - Étapes 5 à 8 : non commencées, accord requis.
 
 ### Lot 2 : optimiseur de transferts
 - 2.1 **Performance.** Horizon 6 GW en moins de 10 s pour une vraie équipe (aujourd'hui environ 28 s, avec repli sur 3 GW). Pistes :

@@ -92,3 +92,45 @@ def test_malformed_reference_file_is_an_error(tmp_store, tmp_path):
     bad.write_text('{"season": "2026-27"}', encoding="utf-8")
     with pytest.raises(ValueError):
         REF.load_fpl_ep(tmp_store, tmp_path)
+
+
+# ---------------------------------------------------------------------------- capture by the build
+def at(s: str) -> datetime:
+    return datetime.fromisoformat(s.replace("Z", "+00:00"))
+
+
+def test_build_capture_before_the_deadline_is_stored_at_its_time(tmp_store, tmp_path):
+    assert REF.capture_fpl_ep(tmp_store, "2026-27", 15, {"5": 4.5, "12": 2}, deadline=DEADLINE,
+                              now=at("2026-12-09T06:17:00Z"), ref_dir=tmp_path)
+    [(key, season, fetched_at, ep)] = list(tmp_store.iter_raw_meta("fpl_ep"))
+    assert (key, season, ep) == ("2026-27:15", "2026-27", {"5": 4.5, "12": 2.0})
+    assert fetched_at == ts("2026-12-09T06:17:00Z")  # the time checked against the deadline, not the wall clock
+    obj = REF.read(REF.path_for("2026-27", 15, tmp_path))
+    assert obj["captured_at"] == "2026-12-09T06:17:00Z" and obj["deadline"] == DEADLINE
+
+
+@pytest.mark.parametrize("now", ["2026-12-12T13:30:00Z", "2026-12-12T13:30:01Z", "2026-12-13T09:00:00Z"])
+def test_build_capture_at_or_after_the_deadline_is_rejected(tmp_store, tmp_path, caplog, now):
+    assert not REF.capture_fpl_ep(tmp_store, "2026-27", 15, {"5": 4.5}, deadline=DEADLINE, now=at(now), ref_dir=tmp_path)
+    assert list(tmp_store.iter_raw_meta("fpl_ep")) == []  # the backtest reads the store: nothing there either
+    assert not REF.path_for("2026-27", 15, tmp_path).exists()
+    assert "not captured" in caplog.text
+
+
+def test_build_capture_without_a_deadline_is_rejected(tmp_store, tmp_path):
+    assert not REF.capture_fpl_ep(tmp_store, "2026-27", 15, {"5": 4.5}, deadline=None,
+                                  now=at("2026-12-09T06:17:00Z"), ref_dir=tmp_path)
+    assert list(tmp_store.iter_raw_meta("fpl_ep")) == []
+
+
+def test_late_build_keeps_the_last_pre_deadline_capture(tmp_store, tmp_path):
+    """Monday's capture stands; a build after the deadline (FPL already shows other numbers) changes nothing."""
+    assert REF.capture_fpl_ep(tmp_store, "2026-27", 15, {"5": 4.5}, deadline=DEADLINE,
+                              now=at("2026-12-07T06:17:00Z"), ref_dir=tmp_path)
+    path = REF.path_for("2026-27", 15, tmp_path)
+    before = path.read_bytes()
+    assert not REF.capture_fpl_ep(tmp_store, "2026-27", 15, {"5": 9.9}, deadline=DEADLINE,
+                                  now=at("2026-12-12T15:00:00Z"), ref_dir=tmp_path)
+    [(_, _, fetched_at, ep)] = list(tmp_store.iter_raw_meta("fpl_ep"))
+    assert ep == {"5": 4.5} and fetched_at == ts("2026-12-07T06:17:00Z")
+    assert path.read_bytes() == before

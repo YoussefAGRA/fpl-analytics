@@ -11,6 +11,7 @@ from __future__ import annotations
 import logging
 import math
 import time
+from dataclasses import dataclass
 from datetime import datetime, timezone
 
 import numpy as np
@@ -95,6 +96,47 @@ def _buckets(values: np.ndarray, x: float, reverse: bool = False) -> int:
 
 
 # ====================================================================== build
+def model_cutoff(ev: pd.DataFrame, gw: int, now: datetime) -> pd.Timestamp:
+    """Reference time of every statistical fit of the build: the deadline of the gameweek being projected.
+
+    Every fit uses matches strictly before it, with time-decay weights and sliding windows measured from it.
+    A build at any hour before that deadline sees the same finished matches (a gameweek in progress is dropped
+    by _drop_unfinished), so it fits the same models; the clock (`now`) no longer moves the weights. It is also
+    the cutoff the walk-forward backtest uses for each gameweek (walkforward.run), so live and backtest agree.
+    `now` only serves to warn about a stale bootstrap (next gameweek whose deadline has already passed)."""
+    cutoff = pd.Timestamp(ev.loc[gw, "deadline"])
+    if pd.Timestamp(now) >= cutoff:
+        log.warning("GW%d deadline %s has passed (now %s): the bootstrap is stale, models are fitted on matches "
+                    "before that deadline", gw, cutoff, now)
+    return cutoff
+
+
+@dataclass
+class Models:
+    """What the build fits on past matches, all as of one reference time (`cutoff`)."""
+    cutoff: pd.Timestamp
+    dc: DC.DCModel
+    lf: P.LeagueFactors
+    states: pd.DataFrame          # one row per player: minutes model, per-90 rates, penalty share
+    team_profiles: dict           # defensive vulnerability per team (matchups)
+    player_profiles: pd.DataFrame  # attacking style per player (matchups)
+    hidden_value: pd.DataFrame    # luck vs process per player, indexed by code
+
+
+def fit_models(pm: pd.DataFrame, shots: pd.DataFrame, tm: pd.DataFrame, cutoff: pd.Timestamp,
+               players: pd.DataFrame, teams: list[int], promoted: set[int], rules: S.Rules, season: str) -> Models:
+    """Every fit of the build that depends on time, at `cutoff` (model_cutoff).
+    players: code, pos, team_code, value, pen_order of the current FPL players."""
+    dc = DC.fit(tm, cutoff, teams, promoted)
+    lf = P.league_factors(pm, shots, tm, cutoff)
+    states = P.build_states(pm, shots, cutoff, players[["code", "pos", "team_code", "value", "pen_order"]])
+    profiles = V.team_profiles(shots, pm, cutoff, teams)
+    pprof = V.player_profiles(shots, cutoff, list(states["code"].astype(int).to_numpy()))
+    hv = HV.evaluate(pm, cutoff, players[["code", "pos"]], season, lf.goal_factor, lf.assist_factor,
+                     rules.goal).set_index("code")
+    return Models(cutoff, dc, lf, states, profiles, pprof, hv)
+
+
 def simulate_horizon(states: pd.DataFrame, fx_by_gw: dict[int, pd.DataFrame], season: str, dc, lf, rules,
                      n_sims: int, avail: np.ndarray, matchup: dict | None = None):
     """Simulate every gameweek of the horizon (the keys of fx_by_gw, in order; avail has one column each).
@@ -132,7 +174,9 @@ def build(store, now: datetime | None = None, n_sims: int | None = None) -> dict
     ev = d.events[d.events["season"] == season].set_index("event").sort_index()
     horizon = [int(g) for g in ev.index if nxt <= g < nxt + config.HORIZON]
     deadlines = [ev.loc[g, "deadline"] for g in horizon]
-    cutoff = pd.Timestamp(now)
+    # statistics as of the deadline of the first projected GW (the one the FPL xP is captured for), not the
+    # clock; `now` keeps the live state, availability, the FPL xP capture and generated_at
+    cutoff = model_cutoff(ev, horizon[0], now)
     pm, shots, tm = _drop_unfinished(d)
     fx_season = d.fixtures[d.fixtures["season"] == season]
     ev_of = d.fixtures.set_index(["season", "fixture"])["event"]
@@ -143,10 +187,10 @@ def build(store, now: datetime | None = None, n_sims: int | None = None) -> dict
     pl["value"] = pl["price"]
     teams = sorted(int(c) for c in d.teams["code"])
     promoted = DC.promoted_teams(tm, season, order, teams)
-    dc = DC.fit(tm, cutoff, teams, promoted)
-    lf = P.league_factors(pm, shots, tm, cutoff)
     rules = S.Rules.from_scoring(fpl.scoring_rules(bs))
-    states = P.build_states(pm, shots, cutoff, pl[["code", "pos", "team_code", "value", "pen_order"]])
+    models = fit_models(pm, shots, tm, cutoff, pl, teams, promoted, rules, season)
+    dc, lf, states = models.dc, models.lf, models.states
+    profiles, pprof, hv = models.team_profiles, models.player_profiles, models.hidden_value
     codes = states["code"].astype(int).to_numpy()
     plc = pl.set_index("code")
     avail = np.array([P.availability(plc.at[c, "status"], plc.at[c, "chance_next"], plc.at[c, "news"], deadlines, now)
@@ -161,8 +205,6 @@ def build(store, now: datetime | None = None, n_sims: int | None = None) -> dict
             h, a = int(f.home_code), int(f.away_code)
             team_fx[g].setdefault(h, []).append((a, True, f.fixture))
             team_fx[g].setdefault(a, []).append((h, False, f.fixture))
-    profiles = V.team_profiles(shots, pm, cutoff, teams)
-    pprof = V.player_profiles(shots, cutoff, list(codes))
     mu, why = {}, {}
     for c, t in zip(codes, states["team_code"].astype(int)):
         for o in {o for g in horizon for (o, _, _) in team_fx[g].get(t, [])}:
@@ -230,9 +272,6 @@ def build(store, now: datetime | None = None, n_sims: int | None = None) -> dict
                    "ga": int(r.ag if r.home_code == t else r.hg), "xgf": r.hxg if r.home_code == t else r.axg,
                    "xga": r.axg if r.home_code == t else r.hxg} for r in made.itertuples()]
         team_details[t] = {"code": t, "conceded": PR.shot_arrays(conceded, season), "matches": series}
-
-    # ------------------------------------------------------------ hidden value
-    hv = HV.evaluate(pm, cutoff, pl[["code", "pos"]], season, lf.goal_factor, lf.assist_factor, rules.goal).set_index("code")
 
     # ------------------------------------------------------------ players
     pm_sorted = pm.sort_values("kickoff", ascending=False)
@@ -376,10 +415,10 @@ def build(store, now: datetime | None = None, n_sims: int | None = None) -> dict
                      "shots": shots.groupby(["season", "source"]).size().unstack(fill_value=0).to_dict("index"),
                      "players": len(pl), "seasons": order},
     }
-    # FPL's own pre-deadline xP, kept per GW so that future backtests have an honest FPL baseline
-    if pd.Timestamp(now) < ev.loc[g0, "deadline"]:
-        store.put_raw("fpl_ep", f"{season}:{g0}", {str(int(c)): float(e) for c, e in zip(pl["code"], pl["ep_next"])}, season)
-        REF.save_fpl_ep(store, deadlines={f"{season}:{g0}": ev.loc[g0, "deadline"]})
+    # FPL's own pre-deadline xP, kept per GW so that future backtests have an honest FPL baseline. Real time
+    # (`now`) decides, against the same deadline as the models: nothing is captured at or after it.
+    REF.capture_fpl_ep(store, season, g0, {str(int(c)): float(e) for c, e in zip(pl["code"], pl["ep_next"])},
+                       deadline=cutoff, now=now)
 
     store.put_raw("build", "planner", jsonio.clean(planner(index, horizon, fpl.squad_rules(bs), team_fx)), season)
     live = jsonio.clean({"meta": meta, "players": index, "profiles": profiles_out, "teams": teams_out,

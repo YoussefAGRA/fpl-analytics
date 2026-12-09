@@ -165,7 +165,7 @@ python tools/workflow_check.py
 ## 9. Contrôles après toute modification du moteur
 
 ```bash
-python -m pytest -q                  # 112 tests
+python -m pytest -q                  # 123 tests
 python tools/workflow_check.py       # workflow valide
 python tools/simulate_cache.py       # protections de l'export sur des copies (~3 min)
 python -m fpl_edge check             # snapshots publiables
@@ -185,11 +185,18 @@ Usage typique : deux exports faits sur une copie des données (`FPL_EDGE_OUT` po
 
 ## 10. Limite connue
 
-Le build ajuste les modèles à la date du jour. Deux builds successifs diffèrent donc légèrement même sans nouvelle donnée. Le diagnostic complet est dans `docs/phase-2-plan.md`, lot 1.6.
+Jusqu'au lot 1.6, deux builds successifs différaient même sans nouvelle donnée : la graine des simulations changeait chaque heure, et les modèles étaient ajustés à l'heure du build. Le diagnostic complet est dans `docs/phase-2-plan.md`, lot 1.6.
 
 Ce qui est déjà réglé :
 - le temps de calcul du solveur n'est plus une différence ;
 - le Wildcard précalculé dispose de 120 s au lieu de 12 s, pour s'arrêter sur son écart d'optimalité et non sur l'horloge ;
-- les simulations ne dépendent plus de l'heure. Chaque match et chaque équipe a son propre flux aléatoire, tiré de (saison, GW, match, équipe) : `MatchSeeds` dans `engine/fpl_edge/models/simulate.py`. À données égales, deux builds simulent donc les mêmes points. Le backtest garde son générateur (graine 7) et reste reproductible à l'identique.
+- les simulations ne dépendent plus de l'heure. Chaque match et chaque équipe a son propre flux aléatoire, tiré de (saison, GW, match, équipe) : `MatchSeeds` dans `engine/fpl_edge/models/simulate.py`. À données égales, deux builds simulent donc les mêmes points. Le backtest garde son générateur (graine 7) et reste reproductible à l'identique ;
+- les modèles sont ajustés à la deadline de la prochaine GW, et non plus à l'heure du build (`stages.model_cutoff`). C'est aussi la coupure du backtest pour chaque GW. L'heure réelle ne sert plus qu'à quatre choses :
+  - l'état de la GW ;
+  - la disponibilité des joueurs ;
+  - la capture du xP FPL, refusée à la deadline ou après (`reference.capture_fpl_ep`) ;
+  - `generated_at`.
 
-En saison, chaque passage du workflow publiera un commit d'environ 700 fichiers. Ce n'est pas faux, mais l'historique grossit. Piste prévue au lot 1 : graine déterministe dérivée d'une empreinte des données d'entrée, et pas de build si cette empreinte n'a pas changé.
+Ce qui reste :
+- **À vérifier** : à données égales, deux builds de la même GW doivent maintenant publier les mêmes valeurs. Ce sera vérifié sur deux builds réels (lot 1.6, étapes 6 et 7, avec accord).
+- **Données FPL** : la propriété (`own`), les prix et les blessures changent plusieurs fois par jour. Ce sont de vraies données, et elles figurent dans chaque profil joueur. Un passage quotidien publiera donc encore beaucoup de fichiers, tant que l'option 8 du lot 1.6 (sortir `own` des profils) n'est pas tranchée.

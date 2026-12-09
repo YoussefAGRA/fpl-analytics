@@ -8,7 +8,8 @@ JSON files tracked by git:
     engine/reference/fpl_ep/<season>/gw<NN>.json
 
 Rules:
-- a value captured at or after the deadline is never saved (it could already reflect the gameweek);
+- a value captured at or after the deadline is never saved (it could already reflect the gameweek), neither in
+  the store, which the backtest reads, nor in the files (capture_fpl_ep, save_fpl_ep);
 - an entry is never deleted;
 - for one gameweek, the latest capture made before the deadline wins (closest to what FPL showed at the
   deadline); identical values never rewrite a file, so the files only change when the data does;
@@ -73,6 +74,23 @@ def _write(path: Path, obj: dict) -> None:
     # newline="\n": the same bytes on Windows and on the Linux runner (no CRLF churn in git).
     tmp.write_text(json.dumps(obj, indent=1, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
     os.replace(tmp, path)
+
+
+def capture_fpl_ep(store, season: str, gw: int, ep: dict, deadline, now, ref_dir: Path | None = None) -> bool:
+    """Record FPL's ep_next for `gw` as seen at `now` (the build's real time), then mirror it into the files.
+
+    Refused, with nothing stored, when `now` is at or after the deadline (or the deadline is unknown): after
+    it, ep_next may already describe the gameweek being played, and the backtest would score FPL against
+    numbers it published too late. The capture time recorded is `now`, the very time checked here, so a
+    stored capture is always before its deadline, however long the build takes."""
+    key = f"{season}:{int(gw)}"
+    captured, dl = _utc(now), _utc(deadline)
+    if dl is None or captured >= dl:
+        log.warning("fpl_ep %s at %s, at or after the deadline %s: not captured", key, _iso(captured), _iso(dl))
+        return False
+    store.put_raw(KIND, key, {str(k): float(v) for k, v in ep.items()}, season, fetched_at=captured.timestamp())
+    save_fpl_ep(store, ref_dir, deadlines={key: dl})
+    return True
 
 
 def save_fpl_ep(store, ref_dir: Path | None = None, deadlines: dict | None = None) -> dict:

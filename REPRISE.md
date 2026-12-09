@@ -33,7 +33,20 @@
 - Résultats : 112/112 tests. Vérification sur une copie du store, sans build : voir le plan, lot 1.6.
 - Données réelles : empreintes identiques.
 
-**Prochaine étape** : l'utilisateur décide du push des 3 commits locaux. Viennent ensuite les étapes 4 à 8, chacune avec son accord ; les étapes 6 et 7 lancent des builds.
+**Étape 4 faite et commitée en local le 2026-12-09, avec l'accord de l'utilisateur (« feat: stabilize model cutoff at gameweek deadline »). Non poussée : `main` a 4 commits d'avance sur `origin/main` (`d864d61`).**
+- Coupure des modèles à la deadline de la prochaine GW :
+  - `stages.model_cutoff` et `stages.fit_models`, utilisés par `build` ;
+  - `now` ne sert plus qu'à l'état de la GW, à la disponibilité, à la capture du xP et à `generated_at` ;
+  - le backtest n'est pas modifié.
+- Capture du xP : `reference.capture_fpl_ep` refuse toute capture à la deadline ou après (ni store, ni fichier). La capture est datée de `now`.
+- Fichiers :
+  - `engine/fpl_edge/stages.py` et `engine/fpl_edge/reference.py` ;
+  - `engine/tests/test_cutoff.py` (nouveau, 5 tests) et `engine/tests/test_reference.py` (6 tests de plus) ;
+  - docs : `README.md`, `docs/data-operations.md`, `docs/phase-2-plan.md`.
+- Résultats : 123/123 tests. Vérification sur une copie du store, sans build : voir le plan, lot 1.6.
+- Données réelles : empreintes identiques.
+
+**Prochaine étape** : l'utilisateur décide du push des 4 commits locaux. Viennent ensuite les étapes 5 à 8, chacune avec son accord ; les étapes 6 et 7 lancent des builds.
 
 ## 0. Premier dry run du workflow : lot 0.7 VALIDÉ (2026-12-08)
 

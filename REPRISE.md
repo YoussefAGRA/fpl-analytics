@@ -21,7 +21,19 @@
 - Docs : `README.md`, `docs/data-operations.md` et le plan.
 - Données réelles (`web/data`, `engine/data`, `engine/reference`) : empreintes identiques avant et après. Aucun build complet lancé.
 
-**Prochaine étape** : l'utilisateur décide du push, puis des étapes 3 à 8. Chacune demande son accord, et les étapes 6 et 7 lancent des builds.
+**Étape 3 faite et commitée en local le 2026-12-09, avec l'accord de l'utilisateur (« feat: make Monte Carlo simulations reproducible per gameweek »). Non poussée : `main` a 3 commits d'avance sur `origin/main` (`d864d61`).**
+- Graines Monte Carlo déterministes :
+  - `simulate.MatchSeeds(saison, GW)` donne un flux aléatoire par match et par équipe ;
+  - `stages.simulate_horizon` remplace la graine horaire de `build` ;
+  - le backtest garde sa graine 7, avec des tirages identiques bit pour bit.
+- Fichiers :
+  - `engine/fpl_edge/models/simulate.py` et `engine/fpl_edge/stages.py` (modifiés) ;
+  - `engine/tests/test_simulate.py` (nouveau, 10 tests) ;
+  - docs : `README.md`, `docs/data-operations.md`, `docs/phase-2-plan.md`.
+- Résultats : 112/112 tests. Vérification sur une copie du store, sans build : voir le plan, lot 1.6.
+- Données réelles : empreintes identiques.
+
+**Prochaine étape** : l'utilisateur décide du push des 3 commits locaux. Viennent ensuite les étapes 4 à 8, chacune avec son accord ; les étapes 6 et 7 lancent des builds.
 
 ## 0. Premier dry run du workflow : lot 0.7 VALIDÉ (2026-12-08)
 

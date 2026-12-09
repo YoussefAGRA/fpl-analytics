@@ -1,0 +1,159 @@
+"""Monte Carlo seeding (lot 1.6, step 3), on a small synthetic gameweek: 4 teams, 2 matches, 6 players a side.
+
+The build keys its random streams by what is simulated (season, gameweek, match, side: simulate.MatchSeeds), so
+two builds on the same inputs draw the same points whatever the hour. The backtest still passes one generator per
+gameweek (walkforward.run, seed 7), and that path must stay bit for bit what it was: the published backtest is
+reproduced from it."""
+import numpy as np
+import pandas as pd
+import pytest
+
+from fpl_edge import stages
+from fpl_edge.models import simulate as S
+from fpl_edge.models.dixon_coles import DCModel
+from fpl_edge.models.players import LeagueFactors
+
+TEAMS = (1, 3, 7, 14)
+FIXTURES = [(1, 3), (7, 14)]
+SEASON, GW = "2026-27", 15
+SQUAD = ("GKP", "DEF", "DEF", "MID", "MID", "FWD")
+#            npxg90 xa90  saves90 defcon90 yc90
+PER_POS = {"GKP": (0.0, 0.02, 3.0, 1.0, 0.04),
+           "DEF": (0.05, 0.08, 0.0, 9.0, 0.12),
+           "MID": (0.18, 0.15, 0.0, 7.0, 0.15),
+           "FWD": (0.42, 0.10, 0.0, 3.0, 0.10)}
+DC_MODEL = DCModel(att={1: 0.2, 3: 0.1, 7: -0.1, 14: 0.0}, dfn={1: -0.1, 3: 0.0, 7: 0.15, 14: 0.05},
+                   mu=0.25, home=0.2, rho=-0.05, n_matches=100)
+LF = LeagueFactors(assist_factor=0.8, goal_factor=1.0, pen_rate=0.12, pen_conv=0.78, league_lambda=1.4,
+                   bonus_cum=np.tile(np.cumsum([0.82, 0.08, 0.06, 0.04]), (192, 1)),
+                   defcon_r={"GKP": 6.0, "DEF": 5.0, "MID": 4.0, "FWD": 3.0})
+RULES = S.Rules.historical("2025-26")
+
+# Points per player, summed over the 2000 draws of the shared-generator path with default_rng(7), as computed by
+# the code before lot 1.6 (commit 2585c52). Integers, so they do not depend on floating-point summation order.
+LEGACY_TOTALS = [6006, 6821, 6272, 6010, 5669, 6637, 5104, 5244, 4849, 5397, 4695, 5307,
+                 5886, 6276, 5973, 5902, 5825, 6657, 6100, 6475, 5981, 6026, 5430, 6229]
+
+
+def make_states(teams=TEAMS) -> pd.DataFrame:
+    rows = []
+    for t in teams:
+        for i, pos in enumerate(SQUAD):
+            npxg, xa, saves, defcon, yc = PER_POS[pos]
+            rows.append({"code": 1000 * t + i, "team_code": t, "pos": pos, "p_start": 0.95 - 0.08 * i, "p60": 0.85,
+                         "p_sub": 0.5, "frac60": 0.95, "frac_early": 0.4, "frac_sub": 0.2,
+                         "npxg90": npxg * (1 + 0.1 * i), "pen_share": 0.8 if pos == "FWD" else 0.0, "xa90": xa,
+                         "saves90": saves, "defcon90": defcon, "yc90": yc})
+    return pd.DataFrame(rows)
+
+
+def sim(rng, states=None, fixtures=FIXTURES, n=2000, **kw) -> dict:
+    states = make_states() if states is None else states
+    return S.simulate_gw(states, fixtures, DC_MODEL, LF, RULES, n, rng, keep_draws=True, **kw)
+
+
+def by_code(out: dict, states: pd.DataFrame) -> dict[int, np.ndarray]:
+    return dict(zip(states["code"].astype(int), out["points"]))
+
+
+# ---------------------------------------------------------------------------- backtest path, unchanged
+def test_shared_generator_path_is_unchanged():
+    """walkforward.run passes default_rng(seed_gw): the same draws as before lot 1.6, so the published backtest
+    is still reproduced exactly. If this fails, the backtest would no longer match backtest.json."""
+    out = sim(np.random.default_rng(7))
+    assert out["points"].sum(1).tolist() == LEGACY_TOTALS
+
+
+# ---------------------------------------------------------------------------- keyed streams
+def test_season_number():
+    assert S.season_number("2026-27") == 2026 and S.season_number("2019-20") == 2019
+
+
+def test_streams_differ_by_season_gameweek_match_and_team():
+    key = S.MatchSeeds(SEASON, GW)
+
+    def first(g: np.random.Generator) -> tuple:
+        return tuple(g.random(4))
+
+    ref = first(key.stream(1, 3))
+    assert first(S.MatchSeeds(SEASON, GW).stream(1, 3)) == ref  # same key, same stream, on every call
+    others = {
+        "other season": S.MatchSeeds("2025-26", GW).stream(1, 3),
+        "other gameweek": S.MatchSeeds(SEASON, GW + 1).stream(1, 3),
+        "reverse fixture": key.stream(3, 1),
+        "other match": key.stream(7, 14),
+        "home side": key.stream(1, 3, side=1),
+        "away side": key.stream(1, 3, side=3),
+        "other base seed": S.MatchSeeds(SEASON, GW, base=S.MC_SEED + 1).stream(1, 3),
+    }
+    seen = {"scoreline": ref, **{k: first(g) for k, g in others.items()}}
+    assert len(set(seen.values())) == len(seen), seen
+
+
+def test_same_key_gives_exactly_the_same_simulation():
+    a, b = sim(S.MatchSeeds(SEASON, GW)), sim(S.MatchSeeds(SEASON, GW))
+    assert np.array_equal(a["points"], b["points"])
+    pd.testing.assert_frame_equal(a["summary"], b["summary"], check_exact=True)
+    assert not np.array_equal(a["points"], sim(S.MatchSeeds(SEASON, GW + 1))["points"])
+
+
+def test_draws_do_not_depend_on_fixture_order_or_on_the_other_matches():
+    states = make_states()
+    full = by_code(sim(S.MatchSeeds(SEASON, GW)), states)
+    reordered = by_code(sim(S.MatchSeeds(SEASON, GW), fixtures=FIXTURES[::-1]), states)
+    alone = by_code(sim(S.MatchSeeds(SEASON, GW), fixtures=FIXTURES[:1]), states)
+    assert all(np.array_equal(full[c], reordered[c]) for c in full)
+    assert all(np.array_equal(full[c], alone[c]) for c in full if c // 1000 in FIXTURES[0])
+
+
+def test_a_change_in_one_team_only_redraws_that_team():
+    """A new player in team 1 (inserted mid-table) leaves its opponent and the other match untouched: the
+    scoreline and each side have their own stream. With one shared generator everything after it moved."""
+    states = make_states()
+    new = states.iloc[[0]].assign(code=1999, p_start=0.3)
+    changed = pd.concat([states.iloc[:2], new, states.iloc[2:]], ignore_index=True)
+    before = by_code(sim(S.MatchSeeds(SEASON, GW), states), states)
+    after = by_code(sim(S.MatchSeeds(SEASON, GW), changed), changed)
+    assert all(np.array_equal(before[c], after[c]) for c in before if c // 1000 != 1)
+    assert any(not np.array_equal(before[c], after[c]) for c in before if c // 1000 == 1)
+    legacy_before = by_code(sim(np.random.default_rng(7), states), states)
+    legacy_after = by_code(sim(np.random.default_rng(7), changed), changed)
+    assert any(not np.array_equal(legacy_before[c], legacy_after[c]) for c in before if c // 1000 == 14)
+
+
+def test_keyed_streams_estimate_the_same_expectations():
+    """Only the draws change, not the model: both paths agree within Monte Carlo error."""
+    n = 20000
+    a = sim(np.random.default_rng(7), n=n)["summary"]
+    b = sim(S.MatchSeeds(SEASON, GW), n=n)["summary"]
+    se = np.sqrt((a["sd"] ** 2 + b["sd"] ** 2) / n)
+    assert ((a["xpts"] - b["xpts"]).abs() <= 5 * se + 1e-9).all()
+    assert (a["n_fixtures"] == b["n_fixtures"]).all()
+
+
+# ---------------------------------------------------------------------------- build
+def _gameweeks():
+    fx = {15: FIXTURES, 16: [(3, 7), (14, 1)]}
+    return {g: pd.DataFrame(f, columns=["home_code", "away_code"]) for g, f in fx.items()}
+
+
+def test_build_simulation_is_keyed_by_season_and_gameweek():
+    """stages.simulate_horizon takes no clock: two runs are identical, and GW16 is simulated the same whether it
+    is the first gameweek of the horizon or the second (next week's build redraws nothing)."""
+    states, fx = make_states(), _gameweeks()
+    avail = np.ones((len(states), 2))
+    a_sims, a_draws = stages.simulate_horizon(states, fx, SEASON, DC_MODEL, LF, RULES, 3000, avail)
+    b_sims, b_draws = stages.simulate_horizon(states, fx, SEASON, DC_MODEL, LF, RULES, 3000, avail)
+    assert list(a_sims) == [15, 16] and np.array_equal(a_draws, b_draws)
+    for g in a_sims:
+        pd.testing.assert_frame_equal(a_sims[g], b_sims[g], check_exact=True)
+    later, later_draws = stages.simulate_horizon(states, {16: fx[16]}, SEASON, DC_MODEL, LF, RULES, 3000, avail[:, 1:])
+    pd.testing.assert_frame_equal(later[16], a_sims[16], check_exact=True)
+    direct = sim(S.MatchSeeds(SEASON, 16), fixtures=[(3, 7), (14, 1)], n=3000, avail=avail[:, 1])
+    assert np.array_equal(later_draws, direct["points"])
+
+
+@pytest.mark.parametrize("bad", [None, 7])
+def test_a_generator_or_match_seeds_is_required(bad):
+    with pytest.raises(TypeError):
+        sim(bad)

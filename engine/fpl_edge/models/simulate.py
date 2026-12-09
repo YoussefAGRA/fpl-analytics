@@ -5,6 +5,11 @@ binomial thinning of his team's goals (share = his expected goals / team lambda)
 the remaining team goals, clean sheets and goals conceded come from the same draw, so haul
 probabilities respect the match context. Minutes, saves, defensive contributions, cards and
 bonus are sampled per player. Expected points are the simulation means.
+
+Random streams: the build passes MatchSeeds, so every match scoreline and every side's players get their own
+generator, keyed by (season, gameweek, match, side). The draws then depend on what is simulated, not on when nor
+on the order of the fixtures. The backtest passes one numpy Generator per gameweek that every fixture shares, as
+it always has, so the published backtest stays reproducible.
 """
 from __future__ import annotations
 
@@ -17,6 +22,34 @@ from .dixon_coles import MAX_GOALS, DCModel
 from .players import POSITIONS, LeagueFactors, bonus_cell
 
 COMPONENTS = ["appearance", "goals", "assists", "clean_sheet", "conceded", "saves", "defcon", "bonus", "cards"]
+MC_SEED = 7  # base entropy of the build's simulations: changing it re-draws every simulated point
+_SCORELINE, _SIDE = 0, 1
+
+
+def season_number(season: str) -> int:
+    """'2026-27' -> 2026."""
+    return int(season[:4])
+
+
+@dataclass(frozen=True)
+class MatchSeeds:
+    """Random streams of one gameweek, keyed by what is simulated rather than by when.
+
+    stream(home, away) draws the scoreline of that match, and stream(home, away, side) draws the players of the
+    team `side` in it. Each stream is derived from (base, season, gameweek, home, away, kind, side) through
+    numpy's SeedSequence, so:
+    - two runs on the same inputs draw exactly the same points, at any hour;
+    - the order of the fixtures and the other matches of the gameweek do not matter;
+    - a change in one team's players (a new signing, an injury) only re-draws that team.
+    """
+    season: str
+    gw: int
+    base: int = MC_SEED
+
+    def stream(self, home: int, away: int, side: int | None = None) -> np.random.Generator:
+        kind, who = (_SCORELINE, 0) if side is None else (_SIDE, int(side))
+        return np.random.default_rng([self.base, season_number(self.season), int(self.gw), int(home), int(away),
+                                      kind, who])
 
 
 @dataclass
@@ -54,12 +87,14 @@ def _fixture_draws(dc: DCModel, h: int, a: int, n: int, rng: np.random.Generator
 
 
 def simulate_gw(states: pd.DataFrame, fixtures: list[tuple[int, int]], dc: DCModel, lf: LeagueFactors,
-                rules: Rules, n: int, rng: np.random.Generator, avail: np.ndarray | None = None,
+                rules: Rules, n: int, rng: np.random.Generator | MatchSeeds, avail: np.ndarray | None = None,
                 matchup: dict | None = None, keep_draws: bool = False) -> dict:
     """Simulate one gameweek.
 
     states   : output of players.build_states (one row per player)
     fixtures : list of (home_code, away_code) in this GW (doubles appear twice for a team)
+    rng      : MatchSeeds (one stream per match and side: the build) or one Generator that every fixture
+               draws from in turn (the backtest; its draws are unchanged since before MatchSeeds)
     avail    : per-player availability probability for this GW (default 1)
     matchup  : optional {(code, opp_code): multiplier on attacking output}
     returns  : {"points": [players, n] int16 (if keep_draws), "summary": DataFrame}
@@ -82,14 +117,18 @@ def simulate_gw(states: pd.DataFrame, fixtures: list[tuple[int, int]], dc: DCMod
     dc_thr = np.array([rules.defcon_threshold.get(p, 999) for p in pos])
     dc_r = np.array([lf.defcon_r.get(p, 6.0) for p in pos])
     codes = states["code"].to_numpy()
+    keyed = isinstance(rng, MatchSeeds)
+    if not keyed and not isinstance(rng, np.random.Generator):
+        raise TypeError(f"rng must be a numpy Generator or MatchSeeds, not {type(rng).__name__}")
 
     for h, a in fixtures:
-        hg, ag = _fixture_draws(dc, h, a, n, rng)
+        hg, ag = _fixture_draws(dc, h, a, n, rng.stream(h, a) if keyed else rng)
         lh, la = dc.lambdas(h, a)
         for side, opp, T, C, lam, lam_opp in ((h, a, hg, ag, lh, la), (a, h, ag, hg, la, lh)):
             idx = np.where(team == side)[0]
             if idx.size == 0:
                 continue
+            rs = rng.stream(h, a, side) if keyed else rng  # this side's stream
             s = states.iloc[idx]
             m = len(idx)
             n_fix[idx] += 1
@@ -98,7 +137,7 @@ def simulate_gw(states: pd.DataFrame, fixtures: list[tuple[int, int]], dc: DCMod
             ps = av * s["p_start"].to_numpy()[:, None]
             p60 = s["p60"].to_numpy()[:, None]
             psub = av * (1 - s["p_start"].to_numpy()[:, None]) * s["p_sub"].to_numpy()[:, None]
-            u = rng.random((m, n))
+            u = rs.random((m, n))
             st60 = u < ps * p60
             early = (u >= ps * p60) & (u < ps)
             sub = (u >= ps) & (u < ps + psub)
@@ -117,24 +156,24 @@ def simulate_gw(states: pd.DataFrame, fixtures: list[tuple[int, int]], dc: DCMod
             a90 = s["xa90"].to_numpy() * lf.assist_factor * scale * np.sqrt(mult)
             share_g = np.clip(g90 / max(lam, 1e-6), 0, 0.9)[:, None]
             share_a = np.clip(a90 / np.maximum(lam - g90, 0.05), 0, 0.9)[:, None]
-            G = rng.binomial(np.broadcast_to(T, (m, n)), np.clip(share_g * f, 0, 1))
-            A = rng.binomial(np.broadcast_to(T, (m, n)) - G, np.clip(share_a * f, 0, 1))
+            G = rs.binomial(np.broadcast_to(T, (m, n)), np.clip(share_g * f, 0, 1))
+            A = rs.binomial(np.broadcast_to(T, (m, n)) - G, np.clip(share_a * f, 0, 1))
             # ---- defence
             cs = (C == 0)[None, :] & st60
-            conceded = rng.binomial(np.broadcast_to(C, (m, n)), np.clip(f, 0, 1))
+            conceded = rs.binomial(np.broadcast_to(C, (m, n)), np.clip(f, 0, 1))
             gc = (conceded // 2) * gc_pts[idx][:, None]
             opp_base = dc.baseline(opp)
             sv_mean = s["saves90"].to_numpy()[:, None] * f * (lam_opp / max(opp_base, 1e-6))
-            saves = rng.poisson(sv_mean) // 3
+            saves = rs.poisson(sv_mean) // 3
             dmean = np.maximum(s["defcon90"].to_numpy()[:, None] * f, 1e-6)
             r = dc_r[idx][:, None]
-            dcount = rng.negative_binomial(r, r / (r + dmean))
+            dcount = rs.negative_binomial(r, r / (r + dmean))
             dcp = np.where(played & (dcount >= dc_thr[idx][:, None]), dc_pts[idx][:, None], 0)
-            yc = (rng.random((m, n)) < s["yc90"].to_numpy()[:, None] * f).astype(np.int16)
+            yc = (rs.random((m, n)) < s["yc90"].to_numpy()[:, None] * f).astype(np.int16)
             # ---- bonus from the empirical conditional distribution
             cell = bonus_cell(pos_idx[idx][:, None], G, A, cs.astype(int), st60.astype(int))
             cum = lf.bonus_cum[cell]
-            bonus = (rng.random((m, n))[..., None] > cum[..., :3]).sum(-1) * played
+            bonus = (rs.random((m, n))[..., None] > cum[..., :3]).sum(-1) * played
             # ---- total
             app = played.astype(np.int16) + st60.astype(np.int16)
             pts = (app + G * goal_pts[idx][:, None] + A * rules.assist + cs * cs_pts[idx][:, None] + gc

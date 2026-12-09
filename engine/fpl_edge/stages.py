@@ -95,6 +95,26 @@ def _buckets(values: np.ndarray, x: float, reverse: bool = False) -> int:
 
 
 # ====================================================================== build
+def simulate_horizon(states: pd.DataFrame, fx_by_gw: dict[int, pd.DataFrame], season: str, dc, lf, rules,
+                     n_sims: int, avail: np.ndarray, matchup: dict | None = None):
+    """Simulate every gameweek of the horizon (the keys of fx_by_gw, in order; avail has one column each).
+
+    Each gameweek draws from S.MatchSeeds(season, gw): one random stream per match and side, keyed by what is
+    simulated and not by the clock. Two builds on the same inputs give the same points, and a gameweek is drawn
+    the same way whether it is first in the horizon or further out.
+    Returns ({gw: summary indexed by code}, the first gameweek's draws [players, n_sims])."""
+    sims: dict[int, pd.DataFrame] = {}
+    draws0 = None
+    for k, (g, fx) in enumerate(fx_by_gw.items()):
+        fixtures = list(zip(fx["home_code"].astype(int), fx["away_code"].astype(int)))
+        out = S.simulate_gw(states, fixtures, dc, lf, rules, n_sims, S.MatchSeeds(season, int(g)), avail=avail[:, k],
+                            matchup=matchup, keep_draws=(k == 0))
+        sims[g] = out["summary"].set_index("code")
+        if k == 0:
+            draws0 = out["points"]
+    return sims, draws0
+
+
 def build(store, now: datetime | None = None, n_sims: int | None = None) -> dict:
     now = now or datetime.now(timezone.utc)
     n_sims = n_sims or config.N_SIMS
@@ -151,17 +171,8 @@ def build(store, now: datetime | None = None, n_sims: int | None = None) -> dict
     use_mu = _use_matchup(store)
 
     # ------------------------------------------------------------ simulation
-    rng = np.random.default_rng(int(now.timestamp()) // 3600)
-    sims: dict[int, pd.DataFrame] = {}
-    draws0 = None
-    for k, g in enumerate(horizon):
-        fx = fx_by_gw[g]
-        fixtures = list(zip(fx["home_code"].astype(int), fx["away_code"].astype(int)))
-        out = S.simulate_gw(states, fixtures, dc, lf, rules, n_sims, rng, avail=avail[:, k],
-                            matchup=mu if use_mu else None, keep_draws=(k == 0))
-        sims[g] = out["summary"].set_index("code")
-        if k == 0:
-            draws0 = out["points"]
+    sims, draws0 = simulate_horizon(states, fx_by_gw, season, dc, lf, rules, n_sims, avail,
+                                    matchup=mu if use_mu else None)
     log.info("simulated %d GWs x %d draws in %.1fs", len(horizon), n_sims, time.time() - t0)
     row_of = {c: i for i, c in enumerate(codes)}
     g0 = horizon[0]

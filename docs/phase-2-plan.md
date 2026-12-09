@@ -173,7 +173,17 @@ Incident sans conséquence : le moniteur local s'est arrêté (`exit 4`) quand l
     - **1** : `engine/fpl_edge/repro.py` (comparaison champ par champ) et `engine/tools/repro_check.py`. `publish --dry-run` journalise le rapport par groupe de fichiers et par champ.
     - **2** : `seconds` ajouté à `snapshots.VOLATILE_KEYS`. Le Wildcard du `build` dispose de 120 s (`stages.PLANNER_TIME_LIMIT`), avec un avertissement s'il s'arrête avant l'optimum. `ilp.py`, ses valeurs par défaut et `web/api/_ilp.py` sont inchangés.
     - Tests : 102/102 (15 nouveaux).
-  - Étapes 3 à 8 : non commencées, accord requis.
+  - **Étape 3 faite le 2026-12-09** (commitée en local, non poussée) : graines Monte Carlo déterministes.
+    - `simulate.MatchSeeds(season, gw)` : un générateur pour le score de chaque match et un pour les joueurs de chaque équipe, tirés par `SeedSequence` de (graine de base 7, saison, GW, domicile, extérieur, équipe). `simulate_gw` accepte ces graines, ou un générateur unique comme avant.
+    - `build` passe par `stages.simulate_horizon`, sans horloge. La graine horaire a disparu. Une GW est tirée de la même façon qu'elle soit la première de l'horizon ou plus loin. L'ordre des coups d'envoi et les autres matchs n'ont plus d'effet. Si une équipe change, seuls ses propres tirages changent.
+    - Le backtest n'est pas modifié : il garde la graine 7 et un générateur par GW. Ses tirages sont identiques bit pour bit (test de référence, plus une comparaison ancien/nouveau code sur le GW15 réel).
+    - Mesures sur une copie du store (GW15, 679 joueurs) :
+      - deux exécutions sont identiques ;
+      - avant le changement, le xP de 596 joueurs changeait d'une heure à l'autre ;
+      - l'écart avec l'ancien tirage reste dans l'erreur Monte Carlo (0,29 % des joueurs à |z| > 3) ;
+      - pas de ralentissement (environ 8,9 s par GW à 20 000 tirages).
+    - Tests : `test_simulate.py` (10 nouveaux), 112/112.
+  - Étapes 4 à 8 : non commencées, accord requis.
 
 ### Lot 2 : optimiseur de transferts
 - 2.1 **Performance.** Horizon 6 GW en moins de 10 s pour une vraie équipe (aujourd'hui environ 28 s, avec repli sur 3 GW). Pistes :

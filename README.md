@@ -29,7 +29,7 @@ cd engine
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.lock && pip install --no-deps -e .   # versions exactes, celles du CI
-python -m pytest -q          # 102 tests ; celui marqué "network" est sauté sans cache local
+python -m pytest -q          # 112 tests ; celui marqué "network" est sauté sans cache local
 ```
 
 `pip install -e '.[dev]'` installe à la place les dernières versions compatibles (`requirements.txt`) ; pour mettre à jour le lock, voir `docs/data-operations.md`.

@@ -31,6 +31,19 @@ ZONE_LABEL = {"six": "Six-yard box", "box_c": "Central box", "box_r": "Box, righ
               "edge": "Edge of the box", "outside": "Long range"}
 SET_PIECE = {"corner", "set_piece", "direct_fk"}
 
+# Order of the unified shots: chronological, then every column that can tell two shots apart. The columns left
+# out follow from these: opp_code and is_home from fixture and team_code, on_target from outcome, zone and
+# in_box from x and y. The sources arrive in no guaranteed order (FotMob matches as SQLite iterates them, the
+# rows of the Understat file), yet the order reaches the published shot lists and the floating-point sums.
+SHOT_ORDER = ["season", "kickoff", "fixture", "source", "minute", "team_code", "code", "x", "y", "xg", "xgot",
+              "body", "situation", "outcome", "player_name", "last_action"]
+
+
+def sort_shots(shots: pd.DataFrame) -> pd.DataFrame:
+    """The same shots always in the same order (SHOT_ORDER, missing values last), whatever order they were read
+    in. Nothing is dropped or changed. Rows that tie on every key are identical, so their order cannot matter."""
+    return shots.sort_values(SHOT_ORDER, na_position="last", kind="stable").reset_index(drop=True)
+
 
 def zone_of(x: np.ndarray, y: np.ndarray) -> np.ndarray:
     dy = np.abs(y - 0.5)
@@ -183,7 +196,7 @@ def _unified_shots(store: Store, fixtures: pd.DataFrame) -> pd.DataFrame:
     shots["on_target"] = shots["outcome"].isin(["goal", "saved"])
     shots["zone"] = zone_of(shots["x"].to_numpy(float), shots["y"].to_numpy(float))
     shots["in_box"] = shots["zone"].isin(["six", "box_c", "box_r", "box_l"])
-    return shots.reset_index(drop=True)
+    return sort_shots(shots)
 
 
 def _shot_aggregates(shots: pd.DataFrame) -> pd.DataFrame:

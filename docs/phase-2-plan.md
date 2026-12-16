@@ -193,7 +193,22 @@ Incident sans conséquence : le moniteur local s'est arrêté (`exit 4`) quand l
       - mercredi 13:00 et samedi 11:05 donnent des modèles identiques ;
       - le passage de `now` à la deadline change le xP du GW15 d'un écart médian de 0,005 (maximum 0,042), sous l'erreur Monte Carlo médiane de 0,013.
     - Tests : `test_cutoff.py` (5, sur une saison synthétique) et 6 dans `test_reference.py` ; 123/123.
-  - Étapes 5 à 8 : non commencées, accord requis.
+  - **Étape 5 faite le 2026-12-09** (commitée en local le 2026-12-16) : ordre explicite des tirs.
+    - Constat :
+      - les tirs FotMob suivent l'ordre dans lequel SQLite rend les matchs (`iter_raw`, sans `ORDER BY` ; c'est aujourd'hui l'ordre de l'index, donc des clés) ;
+      - les tirs Understat suivent l'ordre du fichier publié par la source ;
+      - rien ne garantit que ces ordres restent les mêmes d'une collecte à l'autre.
+    - Effet mesuré sur une copie du store, en mélangeant les tirs sans changer leur contenu :
+      - les listes de tirs publiées changent dans 20 fiches équipes sur 20 et dans 497 fiches joueurs sur 571 ;
+      - les taux de 616 joueurs changent au dernier bit (3e-17) ;
+      - Dixon-Coles et les profils d'équipes ne changent pas.
+    - Correction : `data.sort_shots` trie les tirs unifiés selon `data.SHOT_ORDER` : saison, coup d'envoi, match, source, minute, puis toutes les colonnes qui distinguent deux tirs (valeurs manquantes à la fin). Les autres colonnes s'en déduisent : adversaire, domicile, cadré, zone. Aucune ligne n'est retirée ni modifiée. `_unified_shots` l'applique, donc le build et le backtest aussi.
+    - Mesures sur une copie du store (43 462 tirs, sans build) :
+      - avec le tri, des tirs mélangés donnent exactement les mêmes données, les mêmes modèles, la même simulation du GW15 et les mêmes listes exportées ;
+      - par rapport à l'ancien ordre : mêmes tirs, mêmes sommes, mêmes modèles et même xP du GW15, au bit près ;
+      - seul l'ordre des listes de tirs exportées change, avec le même contenu : 20 listes d'équipes sur 20 et 118 listes de joueurs sur 571. Le site trie lui-même les tirs par xG avant de les dessiner.
+    - Tests : `test_shot_order.py` (5 tests) ; 128/128.
+  - Étapes 6 à 8 : non commencées, accord requis.
 
 ### Lot 2 : optimiseur de transferts
 - 2.1 **Performance.** Horizon 6 GW en moins de 10 s pour une vraie équipe (aujourd'hui environ 28 s, avec repli sur 3 GW). Pistes :

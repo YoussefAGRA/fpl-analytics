@@ -46,7 +46,17 @@
 - Résultats : 123/123 tests. Vérification sur une copie du store, sans build : voir le plan, lot 1.6.
 - Données réelles : empreintes identiques.
 
-**Prochaine étape** : l'utilisateur décide du push des 4 commits locaux. Viennent ensuite les étapes 5 à 8, chacune avec son accord ; les étapes 6 et 7 lancent des builds.
+**Étape 5 faite le 2026-12-09 et commitée en local le 2026-12-16, avec l'accord de l'utilisateur (« feat: sort shots deterministically »).**
+- Ordre explicite des tirs : `data.sort_shots` et `data.SHOT_ORDER`, appliqués par `_unified_shots`. Aucun calcul statistique n'est modifié.
+- Fichiers :
+  - `engine/fpl_edge/models/data.py` ;
+  - `engine/tests/test_shot_order.py` (nouveau, 5 tests) ;
+  - docs : `README.md`, `docs/data-operations.md`, `docs/phase-2-plan.md`.
+- Résultats : 128/128 tests. Vérification sur une copie du store, sans build : voir le plan, lot 1.6.
+- Effet attendu au prochain build : l'ordre des listes de tirs change une fois dans les fiches équipes et dans 118 fiches joueurs. Le contenu et les valeurs ne changent pas.
+- Données réelles : empreintes identiques.
+
+**Prochaine étape** : étape 6 (deux builds sur une copie), puis push des commits locaux (autorisé par l'utilisateur le 2026-12-16).
 
 ## 0. Premier dry run du workflow : lot 0.7 VALIDÉ (2026-12-08)
 

@@ -165,7 +165,7 @@ python tools/workflow_check.py
 ## 9. Contrôles après toute modification du moteur
 
 ```bash
-python -m pytest -q                  # 123 tests
+python -m pytest -q                  # 128 tests
 python tools/workflow_check.py       # workflow valide
 python tools/simulate_cache.py       # protections de l'export sur des copies (~3 min)
 python -m fpl_edge check             # snapshots publiables
@@ -195,7 +195,8 @@ Ce qui est déjà réglé :
   - l'état de la GW ;
   - la disponibilité des joueurs ;
   - la capture du xP FPL, refusée à la deadline ou après (`reference.capture_fpl_ep`) ;
-  - `generated_at`.
+  - `generated_at` ;
+- les tirs sont toujours dans le même ordre, quel que soit l'ordre de lecture des sources (`data.sort_shots`) : par match, dans l'ordre chronologique, puis par minute et par contenu. Cet ordre se retrouvait dans les listes de tirs publiées et dans les sommes en virgule flottante.
 
 Ce qui reste :
 - **À vérifier** : à données égales, deux builds de la même GW doivent maintenant publier les mêmes valeurs. Ce sera vérifié sur deux builds réels (lot 1.6, étapes 6 et 7, avec accord).

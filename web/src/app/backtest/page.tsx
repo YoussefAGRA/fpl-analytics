@@ -136,7 +136,7 @@ export default function BacktestPage() {
       </Section>
 
       <Section title="Are the haul odds honest?" sub="Every forecast of an 8+ point haul, grouped by its predicted chance." id="calibration">
-        <div className="grid items-center gap-4 rounded-lg bg-stand p-4 md:grid-cols-[minmax(0,26rem)_1fr]">
+        <div className="grid items-center gap-4 rounded-lg bg-stand p-4 lg:grid-cols-[minmax(0,26rem)_1fr]">
           <Calibration rows={b.calibration} label="Predicted against observed chance of 8 or more points" />
           <div className="space-y-2 text-[0.88rem] text-chalk-2">
             <p>
@@ -176,7 +176,7 @@ export default function BacktestPage() {
 
       {b.misses && (
         <Section title="Biggest misses" sub="Where the forecast was furthest from what happened. Red cards, hat-tricks and surprise benchings live here." id="misses">
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid gap-4 lg:grid-cols-2">
             {(["under", "over"] as const).map((k) => (
               <div key={k} className="rounded-lg bg-stand p-4">
                 <h3 className="mb-2 text-[0.9rem] text-chalk">{k === "under" ? "Scored far more than forecast" : "Scored far less than forecast"}</h3>
@@ -270,7 +270,7 @@ function TeamModel({ t }: { t: NonNullable<BacktestData["team_model"]> }) {
       sub={`Home, draw and away odds for ${t.matches.toLocaleString("en-GB")} past matches (${t.with_market.toLocaleString("en-GB")} with bookmaker prices). Lower is better on both scores.`}
       id="team-model"
     >
-      <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <div className="rounded-lg bg-stand p-4">
           <table className="w-full text-[0.85rem] tab">
             <thead className="text-micro text-chalk-3">

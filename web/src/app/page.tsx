@@ -34,9 +34,9 @@ export default function Home() {
 
       {/* Captain call: the one decision every manager makes each week */}
       <section aria-labelledby="cap-h" className="turf relative overflow-hidden rounded-xl">
-        <div className="grid gap-x-6 gap-y-4 p-4 md:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] md:p-7">
+        <div className="grid gap-x-6 gap-y-4 p-4 md:p-7 xl:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
           <div className="flex min-w-0 gap-5">
-            <PlayerPhoto src={topP.photo} name={topP.name} glow={topTeam?.colors.glow} size={160} priority className="-mb-7 self-end max-md:hidden" />
+            <PlayerPhoto src={topP.photo} name={topP.name} glow={topTeam?.colors.glow} size={160} priority className="self-end max-md:hidden xl:-mb-7" />
             <div className="min-w-0 flex-1 self-center">
               <div className="flex items-end gap-3">
                 <div className="min-w-0 flex-1">

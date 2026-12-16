@@ -33,7 +33,7 @@ export default function CaptainPage() {
         sub={`Each option is played out ${meta.model.n_sims.toLocaleString("en-GB")} times: minutes, goals, assists, clean sheets and bonus. Points shown are doubled for the armband.`}
       />
 
-      <ol className="grid gap-3 md:grid-cols-3">
+      <ol className="grid gap-3 lg:grid-cols-3">
         {podium.map((c, i) => {
           const p = players.get(c.id)!;
           const team = teams.get(p.team);

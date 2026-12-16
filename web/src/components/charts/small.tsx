@@ -22,7 +22,7 @@ export function Sparkline({
   const y = (val: number) => height - 3 - ((val - min) / (max - min || 1)) * (height - 6);
   const d = v.map((val, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(val).toFixed(1)}`).join(" ");
   return (
-    <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} role="img" aria-label={label} className="block overflow-visible">
+    <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} role="img" aria-label={label} className="block h-auto max-w-full overflow-visible">
       <path d={d} fill="none" stroke={color} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
       <circle cx={x(v.length - 1)} cy={y(v[v.length - 1])} r={4} fill={color} stroke="#13233a" strokeWidth={2} />
     </svg>
@@ -46,6 +46,20 @@ export function XpColumns({ items, height = 72 }: { items: { gw: number; xp: num
       ))}
     </ol>
   );
+}
+
+/**
+ * A radar label that would spill past the drawing's edge (e.g. "Goals prevented" on the right-hand axis)
+ * goes on two lines, moved in just enough to fit. Width is estimated at 5.4 units a character (11px text).
+ */
+function radarLabel(text: string, x: number, size: number) {
+  const width = (s: string) => s.length * 5.4;
+  const room = 2 * Math.min(x, size - x) + 16;
+  const cut = text.lastIndexOf(" ");
+  if (width(text) <= room || cut < 0) return { lines: [text], x };
+  const lines = [text.slice(0, cut), text.slice(cut + 1)];
+  const half = Math.max(...lines.map(width)) / 2;
+  return { lines, x: Math.min(Math.max(x, half + 1), size - half - 1) };
 }
 
 /** Percentile radar against same-position players; the dashed ring is not used, the median sits at 50%. */
@@ -82,15 +96,19 @@ export function Radar({
       {axes.map((a, i) => {
         const [x, y] = pt(i, R * Math.max(0.03, a.pct ?? 0));
         const [lx, ly] = pt(i, R + 18);
+        const lab = radarLabel(AXIS_LABEL[a.axis] ?? a.axis, lx, size);
+        const dy = (lab.lines.length - 1) * 6;
         return (
           <g key={a.axis}>
             <circle cx={x} cy={y} r={4} fill={color} stroke="#13233a" strokeWidth={2}>
               <title>{`${AXIS_LABEL[a.axis] ?? a.axis}: ${num(a.value, 2)} per 90, ${pct(a.pct)} percentile`}</title>
             </circle>
-            <text x={lx} y={ly} textAnchor="middle" dominantBaseline="middle" fill="#b4bfcc" fontSize={11}>
-              {AXIS_LABEL[a.axis] ?? a.axis}
-            </text>
-            <text x={lx} y={ly + 12} textAnchor="middle" dominantBaseline="middle" fill="#f1f3ea" fontSize={10.5} className="tab">
+            {lab.lines.map((line, k) => (
+              <text key={k} x={lab.x} y={ly - dy + k * 12} textAnchor="middle" dominantBaseline="middle" fill="#b4bfcc" fontSize={11}>
+                {line}
+              </text>
+            ))}
+            <text x={lab.x} y={ly + dy + 12} textAnchor="middle" dominantBaseline="middle" fill="#f1f3ea" fontSize={10.5} className="tab">
               {a.pct == null ? "–" : Math.round(a.pct * 100)}
             </text>
           </g>

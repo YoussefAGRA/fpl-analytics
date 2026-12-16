@@ -173,7 +173,7 @@ export default async function PlayerPage({ params }: PageProps<"/players/[id]">)
           </div>
           <div className="space-y-4 rounded-lg bg-stand p-4">
             <div>
-              <div className="mb-2 flex items-center justify-between text-[0.8rem] text-chalk-2">
+              <div className="mb-2 flex flex-wrap items-center justify-between gap-x-2 text-[0.8rem] text-chalk-2">
                 <span>Points, last {recentPts.length} matches</span>
                 <span className="tab text-chalk">{recentPts.join(" ")}</span>
               </div>
@@ -215,7 +215,7 @@ export default async function PlayerPage({ params }: PageProps<"/players/[id]">)
           sub={`Percentile among ${p.radar.peers} ${POS_LABEL[p.pos].toLowerCase()}s with ${p.radar.min_minutes}+ minutes this season, per 90. 50 is the median.`}
           id="radar"
         >
-          <div className="grid items-center gap-4 rounded-lg bg-stand p-4 md:grid-cols-[minmax(0,20rem)_1fr]">
+          <div className="grid items-center gap-4 rounded-lg bg-stand p-4 lg:grid-cols-[minmax(0,20rem)_1fr]">
             <Radar axes={p.radar.axes} label={`${p.name} percentiles`} />
             <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
               {p.radar.axes.map((a) => (

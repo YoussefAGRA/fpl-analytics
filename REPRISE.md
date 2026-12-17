@@ -2,7 +2,7 @@
 
 ## 00. Lot 1.6 (builds reproductibles), du 2026-12-09 au 2026-12-17 — lire cette section en premier, puis la section 0
 
-**État au 2026-12-17 (soir)** : lot 1.6 terminé, étape 7 comprise. Les données de la GW16 sont publiées sur `main` (`c7cbe67`, par le robot), et le second passage n'a rien publié. Le workflow « Refresh data » est **actif** depuis le 2026-12-17 à 17:35 UTC, avec l'accord de l'utilisateur (« Oui, active-le ») : cron quotidien à 06:17 UTC, premier passage planifié le 18. Avant cela, 4 runs, tous lancés à la main. Le dépôt n'est pas encore relié à Vercel : l'utilisateur doit d'abord se connecter à Vercel (README, « Déploiement Vercel »). Les détails suivent, étape par étape ; les mentions « non poussée » ci-dessous datent du 2026-12-09.
+**État au 2026-12-17 (soir)** : lot 1.6 terminé, étape 7 comprise. Les données de la GW16 sont publiées sur `main` (`c7cbe67`, par le robot), et le second passage n'a rien publié. Le workflow « Refresh data » est **actif** depuis le 2026-12-17 à 17:35 UTC, avec l'accord de l'utilisateur (« Oui, active-le ») : cron quotidien à 06:17 UTC, premier passage planifié le 18. Avant cela, 4 runs, tous lancés à la main. Le site est en ligne sur https://fpl-analytics-web.vercel.app (import fait par l'utilisateur le 17, vérifié en production ; chaque push sur `main` redéploie). Les détails suivent, étape par étape ; les mentions « non poussée » ci-dessous datent du 2026-12-09.
 
 **Audit fait**, en lecture seule. Diagnostic et plan en 8 étapes : `docs/phase-2-plan.md`, lot 1.6. Les 683 fichiers du dry run s'expliquent par deux causes artificielles, la graine horaire et la coupure des modèles à `now`.
 
@@ -77,7 +77,7 @@
 - `main` local resynchronisé en avance rapide sur `c7cbe67`.
 
 **Prochaines étapes (toutes sur accord ou action de l'utilisateur)** :
-1. Vercel : l'utilisateur se connecte à Vercel. Ensuite, import du dépôt (Root Directory `web`) et vérification en production de `/api/entry/[id]` et `/api/optimize`.
+1. ~~Vercel~~ : import fait par l'utilisateur le 2026-12-17 (projet `fpl-analytics-web`), vérifié en production. Seul correctif : `21f4f52`, la note des plans arrêtés à la limite de temps ne promet plus un écart de 0,5 %. Détails dans le README, « Déploiement Vercel ».
 2. ~~Activation quotidienne~~ : faite le 2026-12-17 à 17:35 UTC. À surveiller : le passage du 2026-12-18 à 06:17 UTC (attendu : quelques dizaines de profils publiés, ceux dont la propriété, le prix ou les blessures ont changé). Le xP FPL du GW17 sera capturé par les passages entre le 19 et le 26 décembre.
 
 ## 0. Premier dry run du workflow : lot 0.7 VALIDÉ (2026-12-08)

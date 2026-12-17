@@ -58,7 +58,7 @@ gh workflow disable "Refresh data" -R YoussefAGRA/fpl-analytics
   - Root Directory `web` ;
   - vérification en production de `/api/entry/[id]` et `/api/optimize` ;
   - choix de la version Python de la fonction (le code passe la syntaxe 3.11 et 3.12). **Tranché le 2026-12-16** : Python 3.14 (`web/.python-version`), la version des tests du moteur. Vercel accepte 3.12 (défaut), 3.13, 3.14 et 3.15, et les wheels des trois dépendances existent pour 3.12, 3.13 et 3.14 (glibc 2.34) ;
-  - **import du dépôt : fait par l'utilisateur lui-même** (choix du 2026-12-16). Procédure et vérifications dans le README, section « Déploiement Vercel ».
+  - **import du dépôt : fait par l'utilisateur lui-même** le 2026-12-17 (projet `fpl-analytics-web`, https://fpl-analytics-web.vercel.app). Vérifications en production faites le même jour : README, section « Déploiement Vercel ».
 
 Critère de fin : un passage du workflow à froid puis un passage à chaud réussissent, sans perte de backtest publié ni push rejeté.
 
@@ -74,7 +74,7 @@ Critère de fin : un passage du workflow à froid puis un passage à chaud réus
 | Portabilité Linux | Faite | Index git entièrement LF ; `.gitattributes` (`* text=auto`) ajouté, sans effet sur le contenu existant (renormalisation testée sur un clone : 0 fichier modifié). Aucune collision de casse ; 128 imports TypeScript résolus avec la casse exacte ; aucune API propre à Windows ; syntaxe Python 3.12 valide (moteur et `web/api`). |
 | 0.6 | Documenté | `docs/data-operations.md` §7. La règle s'applique dès que le workflow est réactivé. |
 | 0.7 | **VALIDÉ** (2026-12-07) | Dry run `47930456952` réussi en 38 min 45 s, rien publié. Voir « Résultats du premier dry run » ci-dessous. |
-| 0.8 | Non fait | Accord requis. |
+| 0.8 | **Fait** (2026-12-17) | En ligne sur https://fpl-analytics-web.vercel.app. Pages, `/api/entry/[id]` et `/api/optimize` vérifiés en production ; redéploiement automatique à chaque push. |
 | Critère de fin | Partiellement atteint | Le passage à froid a réussi, mais en dry run. Restent un passage à chaud et une vraie publication (commit et push du robot), après le lot 1.6 et avec accord. |
 
 Détail de 0.3 (workflow) :
@@ -290,6 +290,6 @@ Incident sans conséquence : le moniteur local s'est arrêté (`exit 4`) quand l
    - ~~Passage réel~~ : fait le 2026-12-17 (lot 1.6, étape 7). Run `50111977321` publié (`c7cbe67`), run `50114044257` sans rien à publier. Workflow de nouveau `disabled_manually`.
    - ~~Activation quotidienne~~ : faite le 2026-12-17 à 17:35 UTC, avec l'accord de l'utilisateur. Cron à 06:17 UTC.
 4. Où tournent les builds de référence : CI (après le lot 0) ou en local avant chaque deadline. Le xP FPL de la GW16 a été capturé en CI le 2026-12-17. Celui de la GW17 doit l'être avant le 2026-12-26 à 11:00 UTC.
-5. Moment du déploiement Vercel (0.8). Le 2026-12-16, l'utilisateur a choisi d'importer lui-même le dépôt dans Vercel. Ensuite : vérification en production de `/api/entry/[id]` et `/api/optimize`.
+5. ~~Déploiement Vercel (0.8)~~ : fait le 2026-12-17 par l'utilisateur (import), vérifié en production le même jour.
 6. Navigation du dashboard : sixième onglet ou remplacement.
 7. Utilisation des cotes des bookmakers comme entrée du modèle (lot 1.2).

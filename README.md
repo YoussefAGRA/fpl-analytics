@@ -86,10 +86,10 @@ npm start
 
 ## Déploiement Vercel
 
-Le dépôt n'est pas encore relié à Vercel. C'est le propriétaire du compte qui fait l'import :
+**En ligne depuis le 2026-12-17 : https://fpl-analytics-web.vercel.app** (projet Vercel `fpl-analytics-web`, importé par le propriétaire du dépôt). Procédure suivie, à refaire pour un nouveau projet :
 
 1. Sur vercel.com : **Add New… → Project**, puis importer le dépôt GitHub `fpl-analytics`. Si Vercel ne le voit pas, autoriser son application GitHub sur ce dépôt privé.
-2. **Root Directory = `web`**. Le framework Next.js est détecté ; garder les commandes proposées (installation depuis `package-lock.json`, build `next build`).
+2. **Root Directory = `web`**. Vercel détecte deux applications (`engine` et `web`) et propose le mode « Services » : choisir **Import single project** sur `web` (Next.js), et ne pas ajouter le `vercel.json` qu'il suggère à la racine. Garder les commandes proposées (installation depuis `package-lock.json`, build `next build`).
 3. Aucune variable d'environnement : toutes les données sont dans `web/data/`.
 4. **Deploy**. Le build génère environ 715 pages en 1 à 2 min.
 
@@ -102,10 +102,12 @@ Ce qui est déployé :
   - durée maximale 60 s ;
   - fichiers `data/players.json` et `data/meta.json` inclus par `web/vercel.json`.
 
-À vérifier après le premier déploiement :
-- les pages `/`, `/captain`, `/planner` et une fiche joueur ;
-- `GET /api/entry/1` renvoie 200 et une équipe de 15 joueurs ;
-- `POST /api/optimize` avec cette équipe renvoie 200 et un plan (en local : environ 5 s sur 6 GW). Une erreur 500 « The optimiser failed on this squad » viendrait d'un fichier `data/*.json` absent de la fonction. La documentation Vercel ne garantit pas `includeFiles` dans un projet Next.js : c'est donc le premier point à contrôler.
+Vérifié en production le 2026-12-17 :
+- pages `/`, `/captain`, `/scout`, `/planner`, `/teams`, `/backtest`, une fiche joueur et une fiche équipe : 200, aucun `NaN`, `undefined` ni `null` dans le texte affiché ; adresses inconnues et fiche joueur inconnue : 404 ;
+- `GET /api/entry/1` : 200 et 15 joueurs ; `abc` : 400 ; `999999999` : 404 ;
+- `POST /api/optimize` : 200. Les fichiers `data/*.json` sont donc bien inclus dans la fonction. Plan sur 3 GW optimal en 2,3 s. Sur 6 GW, l'équipe 1 atteint la limite de 20 s : 261,3 ou 261,22 points selon l'appel, pour un optimum de 261,3 (prouvé en 16 s en local). Le site l'indique (« Best plan found within the time limit ») ; un horizon plus court se résout plus vite. Équipe de 14 joueurs : 400 ;
+- parcours complet dans le navigateur (« Load my team », puis « Plan transfers » avec comparaison des chips) : plan, chips, Wildcard et Free Hit affichés, aucune erreur dans la console ;
+- un push sur `main` (`21f4f52`) a redéployé le site seul, en moins d'une minute.
 
 Ensuite, chaque push sur `main` redéploie le site, y compris ceux du robot (intégration Git de Vercel). Le secret `VERCEL_DEPLOY_HOOK` n'est donc pas nécessaire.
 

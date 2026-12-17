@@ -58,7 +58,7 @@ python -m fpl_edge check       # doit afficher "snapshot check: ok"
 
 ## 4. Le workflow « Refresh data »
 
-État au 2026-12-07 : **suspendu** (`disabled_manually`), jamais exécuté. Le réactiver demande l'accord du propriétaire du dépôt.
+État au 2026-12-17 : **suspendu** (`disabled_manually`). Il a tourné quatre fois, toujours lancé à la main avec l'accord du propriétaire : le dry run du 7 décembre, puis trois lancements le 17 décembre (un échec aux tests corrigé par `056bbfe`, la première publication réelle `c7cbe67`, un passage sans rien à publier). L'activation quotidienne demande l'accord du propriétaire du dépôt.
 
 ```bash
 gh workflow enable  "Refresh data" -R YoussefAGRA/fpl-analytics
@@ -200,7 +200,10 @@ Ce qui est déjà réglé :
 
 Vérifié le 2026-12-16 (lot 1.6, étape 6) : deux builds réels successifs sur une copie des données ne diffèrent que par les horodatages (`repro_check` : 2 fichiers horodatage seul, 706 identiques).
 
+Vérifié en CI le 2026-12-17 (étape 7) :
+- le premier passage publié (`c7cbe67`) a changé une fois 713 fichiers par rapport à la publication du 7 décembre (nouvelles graines, coupure à la deadline, ordre des tirs, 4 nouveaux joueurs) ;
+- le passage suivant, dix minutes plus tard, n'a rien publié (« no data change »).
+
 Ce qui reste :
-- **Premier passage publié** : il change une fois environ 707 fichiers par rapport à la publication du 7 décembre (nouvelles graines, coupure à la deadline, ordre des tirs). C'est attendu.
 - **Données FPL** : la propriété (`own`), les prix et les blessures changent chaque jour. Ce sont de vraies données, présentes dans chaque profil joueur : un passage quotidien publie donc les profils réellement touchés. Les mesures du 7 décembre donnent environ 48 joueurs par jour pour `own` et 17 changements de prix. Sortir `own` des profils (option 8 du lot 1.6) a été écarté le 2026-12-16 : le gain serait faible.
-- **Contrôle en CI** : deux lancements manuels avec publication réelle (lot 1.6, étape 7). Ils attendent l'accord du propriétaire du dépôt.
+- **Activation quotidienne** du workflow : elle attend l'accord du propriétaire du dépôt.

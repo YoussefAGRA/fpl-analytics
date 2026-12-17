@@ -4,7 +4,7 @@ Analyse Fantasy Premier League à partir de données réelles uniquement : proje
 
 - `engine/` : moteur Python (collecte, modèles, simulation Monte Carlo, backtest, optimiseur, export JSON).
 - `web/` : application Next.js (App Router, TypeScript, Tailwind, Recharts), pages générées statiquement depuis les snapshots `web/data/*.json`. Une fonction Python Vercel (`web/api/optimize.py`) fait tourner l'optimiseur pour n'importe quel ID FPL.
-- `.github/workflows/refresh.yml` : rafraîchissement quotidien (moteur → snapshots vérifiés → commit sûr → redéploiement). **Suspendu** depuis le 2026-12-07.
+- `.github/workflows/refresh.yml` : rafraîchissement quotidien (moteur → snapshots vérifiés → commit sûr → redéploiement). **Suspendu** depuis le 2026-12-07 ; lancé à la main le 2026-12-17 pour la première publication réelle (GW16).
 - `engine/reference/` : xP FPL relevé avant chaque deadline, versionné (voir son README).
 - `docs/step0-report.md` : sources, architecture validée et direction artistique « Floodlit ».
 - `docs/data-operations.md` : mise à jour, récupération et restauration des données, règles de travail avec le robot.
@@ -111,7 +111,7 @@ Ensuite, chaque push sur `main` redéploie le site, y compris ceux du robot (int
 
 ## Rafraîchissement automatique
 
-`.github/workflows/refresh.yml` tourne chaque jour à 06:17 UTC, et à la demande depuis l'onglet Actions (cases à cocher : relancer aussi le backtest, ou tout faire sans rien publier). **Il est suspendu depuis le 2026-12-07** et ne sera réactivé qu'avec l'accord du propriétaire du dépôt.
+`.github/workflows/refresh.yml` tourne chaque jour à 06:17 UTC, et à la demande depuis l'onglet Actions (cases à cocher : relancer aussi le backtest, ou tout faire sans rien publier). **Il est suspendu depuis le 2026-12-07** et ne sera réactivé qu'avec l'accord du propriétaire du dépôt. Le 2026-12-17, il a été lancé deux fois à la main (premier passage publié, puis un second sans rien à publier), puis suspendu de nouveau.
 
 - Étapes : tests → `fetch` → (`backtest`) → `build` → `reference` → `export` → `check` → `publish`. Une étape en échec arrête tout : rien n'est publié.
 - `publish` (`engine/fpl_edge/publish.py`) ne committe que `web/data/` et `engine/reference/`. Il ne publie aucune suppression ni aucun commit où seuls les horodatages ou les temps de calcul du solveur changent. Il revalide les snapshots, fait un `git pull --rebase` avant le push et ne force jamais. Avec `--dry-run`, il détaille les fichiers et les champs qui seraient publiés. `tools/repro_check.py` produit le même rapport pour deux exports quelconques.

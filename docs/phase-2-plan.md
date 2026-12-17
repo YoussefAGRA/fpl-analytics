@@ -221,11 +221,14 @@ Incident sans conséquence : le moniteur local s'est arrêté (`exit 4`) quand l
     - environ 17 changements de prix par jour, et 202 joueurs ont une information (`news`) ;
     - sortir `own` des profils n'éviterait donc qu'environ 48 fichiers par jour, alors que les prix et les blessures changent de toute façon les projections. Prix gelés et empreinte des entrées : inutiles, puisque les données FPL changent chaque jour.
     - Conséquence : un passage quotidien publiera les profils dont les données ont réellement changé, et seulement eux.
-  - **Étape 7 : en attente de l'accord de l'utilisateur** (réactivation du workflow, deux lancements manuels avec publication réelle).
-    - Premier passage : publication unique d'environ 707 fichiers (voir l'étape 6), plus la capture du xP FPL du GW16 s'il tourne avant la deadline du 2026-12-19 à 11:00 UTC.
-    - Second passage, juste après : attendu `unchanged`, à quelques profils près si FPL a mis à jour la propriété ou les prix entre les deux. Le rapport de `publish` indique les champs en cause.
-    - Caches Actions : toujours listés le 16 décembre (dernier accès le 7). GitHub peut les purger à tout moment, donc il faut prévoir un passage à froid (environ 37 min mesurées le 7 décembre).
-  - Commits du lot 1.6 poussés le 2026-12-16 (`d864d61..4550365`), avec l'accord de l'utilisateur.
+  - **Étape 7 faite le 2026-12-17** (accord du 2026-12-17) : lancements manuels avec publication réelle.
+    - Pour chaque lancement, le workflow est réactivé le temps du `workflow_dispatch` (10 à 13 s), puis remis en `disabled_manually`. Le run lancé continue seul ; le cron de 06:17 ne peut pas partir.
+    - Run `50108795055` (17:03 UTC) : échec aux tests unitaires, en 1 min. Rien n'a été collecté ni publié. `test_repro` lance `tools/repro_check.py` comme script, et l'outil n'importait pas `fpl_edge` en CI, qui n'installe que `requirements.lock`. En local, le moteur est installé en mode éditable, ce qui masquait le défaut. Corrigé dans `056bbfe` : l'outil ajoute lui-même le dossier du moteur au chemin d'import. Vérifié dans un venv construit comme le CI (128/128), puis poussé.
+    - Run `50111977321` (17:18 UTC, sur `056bbfe`) : succès en 8 min, le cache ayant été restauré (fetch 5 min 36 s, build 58 s). Publication `c7cbe67` par le robot : 713 fichiers, dont 708 modifiés et 5 ajoutés (4 nouveaux joueurs FPL et la référence du GW16). Aucune suppression. Le changement ponctuel annoncé à l'étape 6 a donc eu lieu.
+    - Références du xP FPL : GW16 capturé le 2026-12-17 à 17:25 UTC, avant la deadline du 19 à 11:00. GW15 remplacé par la capture du dry run (2026-12-07 à 22:45 UTC), plus proche de sa deadline du 12 que celle de 13:40 ; c'est la règle de `save_fpl_ep`.
+    - Run `50114044257` (17:28 UTC, sur `c7cbe67`) : succès en 2 min 30 s. `publish` : « no data change (2 timestamp-only files restored): nothing to publish ». **Critère de fin du lot 1.6 atteint en CI** : un second passage sans nouvelle donnée ne publie rien.
+  - Commits du lot 1.6 poussés le 2026-12-16 (`d864d61..4550365`), puis `62cb961` et le correctif `056bbfe` le 2026-12-17, avec l'accord de l'utilisateur.
+  - **Lot 1.6 terminé.**
 
 #### Contrôle du site du 2026-12-16
 
@@ -284,8 +287,9 @@ Incident sans conséquence : le moniteur local s'est arrêté (`exit 4`) quand l
 3. Réactivation du workflow pour 0.7 : un passage `dry_run=true` (collecte à froid, rien publié), puis un passage réel.
    - ~~Dry run~~ : fait le 2026-12-07, run `47930456952`, success ; workflow de nouveau `disabled_manually`.
    - Reste le passage réel, à chaud avec publication : après le lot 1.6 et avec accord.
-   - Au 2026-12-16 : lot 1.6 terminé et poussé, sauf l'étape 7, qui est ce passage réel (deux lancements). Elle attend l'accord, de même que l'activation quotidienne.
-4. Où tournent les builds de référence : CI (après le lot 0) ou en local avant chaque deadline. Dans tous les cas, le xP FPL de la GW16 doit être capturé avant sa deadline (2026-12-19 à 11:00 UTC).
+   - ~~Passage réel~~ : fait le 2026-12-17 (lot 1.6, étape 7). Run `50111977321` publié (`c7cbe67`), run `50114044257` sans rien à publier. Workflow de nouveau `disabled_manually`.
+   - Reste l'activation quotidienne, sur accord.
+4. Où tournent les builds de référence : CI (après le lot 0) ou en local avant chaque deadline. Le xP FPL de la GW16 a été capturé en CI le 2026-12-17. Celui de la GW17 doit l'être avant le 2026-12-26 à 11:00 UTC.
 5. Moment du déploiement Vercel (0.8). Le 2026-12-16, l'utilisateur a choisi d'importer lui-même le dépôt dans Vercel. Ensuite : vérification en production de `/api/entry/[id]` et `/api/optimize`.
 6. Navigation du dashboard : sixième onglet ou remplacement.
 7. Utilisation des cotes des bookmakers comme entrée du modèle (lot 1.2).

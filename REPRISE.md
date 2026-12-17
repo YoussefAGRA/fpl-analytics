@@ -1,8 +1,8 @@
 # FPL Edge : point de reprise
 
-## 00. Lot 1.6 (builds reproductibles), du 2026-12-09 au 2026-12-16 — lire cette section en premier, puis la section 0
+## 00. Lot 1.6 (builds reproductibles), du 2026-12-09 au 2026-12-17 — lire cette section en premier, puis la section 0
 
-**État au 2026-12-17 (fin de session)** : lot 1.6 terminé, sauf l'étape 7 (deux runs CI avec publication réelle), qui attend l'accord de l'utilisateur. Tous les commits sont poussés sur `origin/main` : `d864d61..4550365`, puis le commit de documentation « docs: record lot 1.6 validation and Vercel setup ». Le workflow « Refresh data » est toujours `disabled_manually`, avec un seul run au total (le dry run du 7 décembre). Le dépôt n'est pas encore relié à Vercel : l'utilisateur fera l'import lui-même (README, « Déploiement Vercel »). Les détails suivent, étape par étape ; les mentions « non poussée » ci-dessous datent du 2026-12-09.
+**État au 2026-12-17 (soir)** : lot 1.6 terminé, étape 7 comprise. Les données de la GW16 sont publiées sur `main` (`c7cbe67`, par le robot), et le second passage n'a rien publié. Le workflow « Refresh data » est de nouveau `disabled_manually` (4 runs au total) : l'activation quotidienne attend l'accord de l'utilisateur. Le dépôt n'est pas encore relié à Vercel : l'utilisateur doit d'abord se connecter à Vercel (README, « Déploiement Vercel »). Les détails suivent, étape par étape ; les mentions « non poussée » ci-dessous datent du 2026-12-09.
 
 **Audit fait**, en lecture seule. Diagnostic et plan en 8 étapes : `docs/phase-2-plan.md`, lot 1.6. Les 683 fichiers du dry run s'expliquent par deux causes artificielles, la graine horaire et la coupure des modèles à `now`.
 
@@ -67,10 +67,18 @@
 - **Vercel** : `web/.python-version` = 3.14, la version des tests du moteur. Wheels vérifiées pour 3.12, 3.13 et 3.14. Optimiseur testé en local sur l'export de l'étape 6. Procédure et vérifications de production dans le README. Point à contrôler en premier : la documentation Vercel ne garantit pas `includeFiles` dans un projet Next.js.
 - Données réelles (`web/data`, `engine/data`, `engine/reference`) : empreintes identiques. Aucun `fetch`, aucune publication.
 
+**2026-12-17 : étape 7.** Accord de l'utilisateur : « Je te donne mon accord pour lancer l'etape 7 avant le samedi et aussi de d'importer dans vercel ».
+- Pour chaque lancement, le workflow est réactivé le temps du `workflow_dispatch` (10 à 13 s), puis remis en `disabled_manually`. Le run lancé continue seul ; le cron de 06:17 ne peut pas partir.
+- Run `50108795055` (17:03 UTC) : échec aux tests unitaires, en 1 min. Rien n'a été collecté ni publié. `test_repro` lance `tools/repro_check.py` comme script, et l'outil n'importait pas `fpl_edge` en CI, qui n'installe que `requirements.lock`. En local, le moteur est installé en mode éditable, ce qui masquait le défaut. Corrigé dans `056bbfe` : l'outil ajoute lui-même le dossier du moteur au chemin d'import. Vérifié dans un venv construit comme le CI (128/128), puis poussé.
+- Run `50111977321` (17:18 UTC, sur `056bbfe`) : succès en 8 min, le cache ayant été restauré (fetch 5 min 36 s, build 58 s). Publication `c7cbe67` par le robot : 713 fichiers, dont 708 modifiés et 5 ajoutés (4 nouveaux joueurs FPL et la référence du GW16). Aucune suppression. Le changement ponctuel annoncé à l'étape 6 a donc eu lieu.
+- Références du xP FPL : GW16 capturé le 2026-12-17 à 17:25 UTC, avant la deadline du 19 à 11:00. GW15 remplacé par la capture du dry run (2026-12-07 à 22:45 UTC), plus proche de sa deadline du 12 que celle de 13:40 ; c'est la règle de `save_fpl_ep`.
+- Run `50114044257` (17:28 UTC, sur `c7cbe67`) : succès en 2 min 30 s. `publish` : « no data change (2 timestamp-only files restored): nothing to publish ». **Critère de fin du lot 1.6 atteint en CI** : un second passage sans nouvelle donnée ne publie rien.
+- Site construit sur `c7cbe67`, sur une copie : 718 pages, `tsc` propre.
+- `main` local resynchronisé en avance rapide sur `c7cbe67`.
+
 **Prochaines étapes (toutes sur accord ou action de l'utilisateur)** :
-1. Import du dépôt dans Vercel par l'utilisateur (Root Directory `web`), puis vérification en production de `/api/entry/[id]` et `/api/optimize`.
-2. Étape 7 : réactiver le workflow pour deux lancements manuels avec publication réelle. Le premier doit tourner avant le 2026-12-19 à 11:00 UTC pour capturer le xP FPL du GW16. Caches Actions : prévoir un passage à froid (environ 37 min).
-3. Activation quotidienne (cron 06:17 UTC), seulement après l'étape 7.
+1. Vercel : l'utilisateur se connecte à Vercel. Ensuite, import du dépôt (Root Directory `web`) et vérification en production de `/api/entry/[id]` et `/api/optimize`.
+2. Activation quotidienne (cron 06:17 UTC). Sans elle, le xP FPL du GW17 (deadline du 2026-12-26 à 11:00 UTC) ne sera capturé que par un lancement manuel.
 
 ## 0. Premier dry run du workflow : lot 0.7 VALIDÉ (2026-12-08)
 

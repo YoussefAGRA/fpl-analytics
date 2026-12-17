@@ -288,7 +288,7 @@ Incident sans conséquence : le moniteur local s'est arrêté (`exit 4`) quand l
    - ~~Dry run~~ : fait le 2026-12-07, run `47930456952`, success ; workflow de nouveau `disabled_manually`.
    - Reste le passage réel, à chaud avec publication : après le lot 1.6 et avec accord.
    - ~~Passage réel~~ : fait le 2026-12-17 (lot 1.6, étape 7). Run `50111977321` publié (`c7cbe67`), run `50114044257` sans rien à publier. Workflow de nouveau `disabled_manually`.
-   - Reste l'activation quotidienne, sur accord.
+   - ~~Activation quotidienne~~ : faite le 2026-12-17 à 17:35 UTC, avec l'accord de l'utilisateur. Cron à 06:17 UTC.
 4. Où tournent les builds de référence : CI (après le lot 0) ou en local avant chaque deadline. Le xP FPL de la GW16 a été capturé en CI le 2026-12-17. Celui de la GW17 doit l'être avant le 2026-12-26 à 11:00 UTC.
 5. Moment du déploiement Vercel (0.8). Le 2026-12-16, l'utilisateur a choisi d'importer lui-même le dépôt dans Vercel. Ensuite : vérification en production de `/api/entry/[id]` et `/api/optimize`.
 6. Navigation du dashboard : sixième onglet ou remplacement.

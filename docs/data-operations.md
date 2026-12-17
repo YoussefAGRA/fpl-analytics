@@ -58,7 +58,7 @@ python -m fpl_edge check       # doit afficher "snapshot check: ok"
 
 ## 4. Le workflow « Refresh data »
 
-État au 2026-12-17 : **suspendu** (`disabled_manually`). Il a tourné quatre fois, toujours lancé à la main avec l'accord du propriétaire : le dry run du 7 décembre, puis trois lancements le 17 décembre (un échec aux tests corrigé par `056bbfe`, la première publication réelle `c7cbe67`, un passage sans rien à publier). L'activation quotidienne demande l'accord du propriétaire du dépôt.
+État au 2026-12-17 : **actif** (cron quotidien à 06:17 UTC), avec l'accord du propriétaire du dépôt. Suspendu du 7 au 17 décembre. Avant l'activation, il a tourné quatre fois, lancé à la main : le dry run du 7 décembre, puis trois lancements le 17 décembre (un échec aux tests corrigé par `056bbfe`, la première publication réelle `c7cbe67`, un passage sans rien à publier). Pour le suspendre : onglet Actions, « Refresh data », « Disable workflow ».
 
 ```bash
 gh workflow enable  "Refresh data" -R YoussefAGRA/fpl-analytics
@@ -206,4 +206,4 @@ Vérifié en CI le 2026-12-17 (étape 7) :
 
 Ce qui reste :
 - **Données FPL** : la propriété (`own`), les prix et les blessures changent chaque jour. Ce sont de vraies données, présentes dans chaque profil joueur : un passage quotidien publie donc les profils réellement touchés. Les mesures du 7 décembre donnent environ 48 joueurs par jour pour `own` et 17 changements de prix. Sortir `own` des profils (option 8 du lot 1.6) a été écarté le 2026-12-16 : le gain serait faible.
-- **Activation quotidienne** du workflow : elle attend l'accord du propriétaire du dépôt.
+- **Activation quotidienne** : faite le 2026-12-17 à 17:35 UTC, avec l'accord du propriétaire du dépôt. Premier passage planifié le 2026-12-18 à 06:17 UTC.

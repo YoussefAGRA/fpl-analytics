@@ -204,7 +204,7 @@ export function MyTeam({ teams }: { teams: TeamLook }) {
       {plan && busy !== "plan" && (
         <div className="space-y-4">
           {plan.note && <p className="text-[0.85rem] text-armband">{plan.note}</p>}
-          {plan.status !== "optimal" && <p className="text-[0.8rem] text-chalk-3">Best plan found within the time limit (within {((plan.gap ?? 0.005) * 100).toFixed(1)}% of the optimum).</p>}
+          {plan.status !== "optimal" && <p className="text-[0.8rem] text-chalk-3">Best plan found within the time limit: the solver stopped before proving it optimal, so a slightly better plan may exist. A shorter horizon solves faster.</p>}
           <PlanView plan={plan} people={plan.people} teams={teams} gws={plan.gws} />
           {plan.chips && Object.keys(plan.chips).length > 0 && (
             <div className="rounded-lg bg-stand p-4">

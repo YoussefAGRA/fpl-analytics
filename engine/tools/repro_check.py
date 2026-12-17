@@ -18,7 +18,11 @@ import json
 import sys
 from pathlib import Path
 
-from fpl_edge import repro
+# Run as a script, Python puts tools/ on the path, not the engine: without this the tool only worked where the
+# engine is pip-installed (local venv), not in CI, which installs requirements.lock only.
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from fpl_edge import repro  # noqa: E402
 
 
 def main(argv: list[str] | None = None) -> int:

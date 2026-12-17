@@ -145,10 +145,10 @@ python tools/deps.py wheels requirements.lock --python 3.14 --glibc 2.39     # r
 python -m pytest -q
 ```
 
-**Fonction Vercel** (`web/requirements.txt`, mêmes versions que le lock)
+**Fonction Vercel** (`web/requirements.txt`, mêmes versions que le lock ; Python 3.14 imposé par `web/.python-version`)
 
 ```bash
-python tools/deps.py wheels ../web/requirements.txt --python 3.12 --glibc 2.34   # Amazon Linux 2023
+python tools/deps.py wheels ../web/requirements.txt --python 3.14 --glibc 2.34   # Amazon Linux 2023
 ```
 
 **Node** (`web/`)
@@ -198,6 +198,9 @@ Ce qui est déjà réglé :
   - `generated_at` ;
 - les tirs sont toujours dans le même ordre, quel que soit l'ordre de lecture des sources (`data.sort_shots`) : par match, dans l'ordre chronologique, puis par minute et par contenu. Cet ordre se retrouvait dans les listes de tirs publiées et dans les sommes en virgule flottante.
 
+Vérifié le 2026-12-16 (lot 1.6, étape 6) : deux builds réels successifs sur une copie des données ne diffèrent que par les horodatages (`repro_check` : 2 fichiers horodatage seul, 706 identiques).
+
 Ce qui reste :
-- **À vérifier** : à données égales, deux builds de la même GW doivent maintenant publier les mêmes valeurs. Ce sera vérifié sur deux builds réels (lot 1.6, étapes 6 et 7, avec accord).
-- **Données FPL** : la propriété (`own`), les prix et les blessures changent plusieurs fois par jour. Ce sont de vraies données, et elles figurent dans chaque profil joueur. Un passage quotidien publiera donc encore beaucoup de fichiers, tant que l'option 8 du lot 1.6 (sortir `own` des profils) n'est pas tranchée.
+- **Premier passage publié** : il change une fois environ 707 fichiers par rapport à la publication du 7 décembre (nouvelles graines, coupure à la deadline, ordre des tirs). C'est attendu.
+- **Données FPL** : la propriété (`own`), les prix et les blessures changent chaque jour. Ce sont de vraies données, présentes dans chaque profil joueur : un passage quotidien publie donc les profils réellement touchés. Les mesures du 7 décembre donnent environ 48 joueurs par jour pour `own` et 17 changements de prix. Sortir `own` des profils (option 8 du lot 1.6) a été écarté le 2026-12-16 : le gain serait faible.
+- **Contrôle en CI** : deux lancements manuels avec publication réelle (lot 1.6, étape 7). Ils attendent l'accord du propriétaire du dépôt.

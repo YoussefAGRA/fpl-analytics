@@ -1,6 +1,8 @@
 # FPL Edge : point de reprise
 
-## 00. Lot 1.6 (builds reproductibles), 2026-12-09 — lire cette section en premier, puis la section 0
+## 00. Lot 1.6 (builds reproductibles), du 2026-12-09 au 2026-12-16 — lire cette section en premier, puis la section 0
+
+**État au 2026-12-17 (fin de session)** : lot 1.6 terminé, sauf l'étape 7 (deux runs CI avec publication réelle), qui attend l'accord de l'utilisateur. Tous les commits sont poussés sur `origin/main` : `d864d61..4550365`, puis le commit de documentation « docs: record lot 1.6 validation and Vercel setup ». Le workflow « Refresh data » est toujours `disabled_manually`, avec un seul run au total (le dry run du 7 décembre). Le dépôt n'est pas encore relié à Vercel : l'utilisateur fera l'import lui-même (README, « Déploiement Vercel »). Les détails suivent, étape par étape ; les mentions « non poussée » ci-dessous datent du 2026-12-09.
 
 **Audit fait**, en lecture seule. Diagnostic et plan en 8 étapes : `docs/phase-2-plan.md`, lot 1.6. Les 683 fichiers du dry run s'expliquent par deux causes artificielles, la graine horaire et la coupure des modèles à `now`.
 
@@ -56,7 +58,19 @@
 - Effet attendu au prochain build : l'ordre des listes de tirs change une fois dans les fiches équipes et dans 118 fiches joueurs. Le contenu et les valeurs ne changent pas.
 - Données réelles : empreintes identiques.
 
-**Prochaine étape** : étape 6 (deux builds sur une copie), puis push des commits locaux (autorisé par l'utilisateur le 2026-12-16).
+**2026-12-16 : environnement, étapes 6 et 8, site, push, préparation Vercel.** Accord de l'utilisateur : « termine ce que tu faisais ». Il a choisi de livrer l'app actuelle (pas les lots 2 à 6), de n'autoriser sur GitHub que le push, d'importer lui-même le dépôt dans Vercel, et de laisser trancher l'option 8 sur mesures.
+- `engine/.venv` avait disparu. Il a été recréé : `py -3.14 -m venv .venv`, `pip install -r requirements.lock`, puis `pip install --no-deps -e .`. Les paquets installés sont identiques au lock (25). Tests : 128/128.
+- **Étape 6 (critère atteint)** : deux `build` + `export` sur une copie complète des données, dans le dossier temporaire de la session. `repro_check` : 2 fichiers horodatage seul, 706 identiques. Contre `web/data` : 707 fichiers changent une seule fois, à cause des étapes 3 à 5. Détails dans le plan, lot 1.6.
+- **Étape 8 : aucun changement**, d'après les mesures (environ 48 `own` et 17 prix par jour). Détails dans le plan.
+- **Site** : build, `tsc`, `eslint` et 60 pages contrôlés sur l'export de l'étape 6. Audit des largeurs 768 à 1180 px, que la QA d'origine (390 et 1280 px) ne couvrait pas. Commit `4550365` (« fix: tidy tablet layouts and unclip the radar label ») : blocs à deux colonnes à partir de `lg` ou `xl` au lieu de `md`, courbe de forme qui rétrécit avec son cadre, libellé « Goals prevented » du radar sur deux lignes. Mise en page identique à 390, 1280 et 1440 px, hormis ce libellé (géométrie comparée sur 23 pages).
+- **Push** : `git push origin main`, en avance rapide (`d864d61..4550365`). Avant le push : tests 128/128, `workflow_check` valide, `check` ok, empreintes des données identiques, aucun secret dans le diff.
+- **Vercel** : `web/.python-version` = 3.14, la version des tests du moteur. Wheels vérifiées pour 3.12, 3.13 et 3.14. Optimiseur testé en local sur l'export de l'étape 6. Procédure et vérifications de production dans le README. Point à contrôler en premier : la documentation Vercel ne garantit pas `includeFiles` dans un projet Next.js.
+- Données réelles (`web/data`, `engine/data`, `engine/reference`) : empreintes identiques. Aucun `fetch`, aucune publication.
+
+**Prochaines étapes (toutes sur accord ou action de l'utilisateur)** :
+1. Import du dépôt dans Vercel par l'utilisateur (Root Directory `web`), puis vérification en production de `/api/entry/[id]` et `/api/optimize`.
+2. Étape 7 : réactiver le workflow pour deux lancements manuels avec publication réelle. Le premier doit tourner avant le 2026-12-19 à 11:00 UTC pour capturer le xP FPL du GW16. Caches Actions : prévoir un passage à froid (environ 37 min).
+3. Activation quotidienne (cron 06:17 UTC), seulement après l'étape 7.
 
 ## 0. Premier dry run du workflow : lot 0.7 VALIDÉ (2026-12-08)
 

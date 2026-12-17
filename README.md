@@ -86,9 +86,28 @@ npm start
 
 ## Déploiement Vercel
 
-1. Importer le dépôt dans Vercel avec **Root Directory = `web`** (framework Next.js détecté automatiquement).
-2. `web/api/optimize.py` devient une fonction Python (dépendances dans `web/requirements.txt`, durée max 60 s et fichiers `data/players.json` et `data/meta.json` inclus, voir `web/vercel.json`).
-3. Aucune variable d'environnement n'est requise : toutes les données sont dans `web/data/`.
+Le dépôt n'est pas encore relié à Vercel. C'est le propriétaire du compte qui fait l'import :
+
+1. Sur vercel.com : **Add New… → Project**, puis importer le dépôt GitHub `fpl-analytics`. Si Vercel ne le voit pas, autoriser son application GitHub sur ce dépôt privé.
+2. **Root Directory = `web`**. Le framework Next.js est détecté ; garder les commandes proposées (installation depuis `package-lock.json`, build `next build`).
+3. Aucune variable d'environnement : toutes les données sont dans `web/data/`.
+4. **Deploy**. Le build génère environ 715 pages en 1 à 2 min.
+
+Ce qui est déployé :
+- le site Next.js. Version de Node : champ `engines` de `web/package.json` (≥ 20.9) ; Vercel prend alors la dernière version majeure disponible et l'indique par un avertissement sans gravité. En local, `.nvmrc` = 24.
+- la route `/api/entry/[id]` (Next.js), qui lit une équipe sur l'API publique FPL ;
+- la fonction Python `/api/optimize` (`web/api/optimize.py`) :
+  - Python 3.14, imposé par `web/.python-version` : c'est la version des tests du moteur, dont `web/api/_ilp.py` est une copie identique ;
+  - dépendances `web/requirements.txt`, avec des wheels Linux vérifiées pour glibc 2.34 ;
+  - durée maximale 60 s ;
+  - fichiers `data/players.json` et `data/meta.json` inclus par `web/vercel.json`.
+
+À vérifier après le premier déploiement :
+- les pages `/`, `/captain`, `/planner` et une fiche joueur ;
+- `GET /api/entry/1` renvoie 200 et une équipe de 15 joueurs ;
+- `POST /api/optimize` avec cette équipe renvoie 200 et un plan (en local : environ 5 s sur 6 GW). Une erreur 500 « The optimiser failed on this squad » viendrait d'un fichier `data/*.json` absent de la fonction. La documentation Vercel ne garantit pas `includeFiles` dans un projet Next.js : c'est donc le premier point à contrôler.
+
+Ensuite, chaque push sur `main` redéploie le site, y compris ceux du robot (intégration Git de Vercel). Le secret `VERCEL_DEPLOY_HOOK` n'est donc pas nécessaire.
 
 ## Rafraîchissement automatique
 

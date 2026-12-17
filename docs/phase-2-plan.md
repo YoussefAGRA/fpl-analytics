@@ -57,7 +57,8 @@ gh workflow disable "Refresh data" -R YoussefAGRA/fpl-analytics
 - 0.8 Déploiement Vercel (accord requis) :
   - Root Directory `web` ;
   - vérification en production de `/api/entry/[id]` et `/api/optimize` ;
-  - choix de la version Python de la fonction (le code passe la syntaxe 3.11 et 3.12).
+  - choix de la version Python de la fonction (le code passe la syntaxe 3.11 et 3.12). **Tranché le 2026-12-16** : Python 3.14 (`web/.python-version`), la version des tests du moteur. Vercel accepte 3.12 (défaut), 3.13, 3.14 et 3.15, et les wheels des trois dépendances existent pour 3.12, 3.13 et 3.14 (glibc 2.34) ;
+  - **import du dépôt : fait par l'utilisateur lui-même** (choix du 2026-12-16). Procédure et vérifications dans le README, section « Déploiement Vercel ».
 
 Critère de fin : un passage du workflow à froid puis un passage à chaud réussissent, sans perte de backtest publié ni push rejeté.
 
@@ -208,7 +209,38 @@ Incident sans conséquence : le moniteur local s'est arrêté (`exit 4`) quand l
       - par rapport à l'ancien ordre : mêmes tirs, mêmes sommes, mêmes modèles et même xP du GW15, au bit près ;
       - seul l'ordre des listes de tirs exportées change, avec le même contenu : 20 listes d'équipes sur 20 et 118 listes de joueurs sur 571. Le site trie lui-même les tirs par xG avant de les dessiner.
     - Tests : `test_shot_order.py` (5 tests) ; 128/128.
-  - Étapes 6 à 8 : non commencées, accord requis.
+  - **Étape 6 faite le 2026-12-16** (accord du 2026-12-16 : « termine ce que tu faisais ») : deux builds réels sur une copie.
+    - Copie complète du store, des tables, de `engine/reference` et de `web/data` dans un dossier temporaire. Les vrais fichiers ne sont pas touchés : `FPL_EDGE_DATA`, `FPL_EDGE_REFERENCE` et `FPL_EDGE_OUT` pointent vers la copie. `build` puis `export`, deux fois de suite, sans `fetch` (aucun appel réseau).
+    - Durée : 136 à 139 s par build. Wildcard optimal en 9,25 s et 8,44 s, loin de la limite de 120 s.
+    - Avertissements attendus : bootstrap périmé (deadline du GW15 passée, données du 7 décembre) et capture du xP FPL refusée (après la deadline).
+    - **Critère atteint** : `repro_check out1 out2` donne « 2 timestamp-only, 706 identical », code 0. Deux builds sans nouvelle donnée publient donc les mêmes valeurs.
+    - Contre la publication actuelle (`web/data` du 7 décembre) : 707 fichiers changent, 1 est identique. C'est un changement unique, dû aux étapes 3 à 5 : nouvelles graines, coupure déplacée du 7 décembre à la deadline du 12 décembre, ordre des tirs. Champs touchés : projections (xp, sd, minutes…), taux, fenêtres de valeur, histogrammes.
+    - Le site a été construit sur cet export (714 pages, `tsc` et `eslint` propres) et contrôlé page par page. Voir « Contrôle du site du 2026-12-16 » ci-dessous.
+  - **Étape 8 tranchée le 2026-12-16 : aucun changement.** Mesures sur le vrai bootstrap du 7 décembre (11 391 215 équipes, 2,1 jours après la deadline du GW14) :
+    - `own` (arrondi à 0,1) changerait pour environ 48 joueurs par jour, et 75 joueurs bougent d'au moins 0,05 % par jour ;
+    - environ 17 changements de prix par jour, et 202 joueurs ont une information (`news`) ;
+    - sortir `own` des profils n'éviterait donc qu'environ 48 fichiers par jour, alors que les prix et les blessures changent de toute façon les projections. Prix gelés et empreinte des entrées : inutiles, puisque les données FPL changent chaque jour.
+    - Conséquence : un passage quotidien publiera les profils dont les données ont réellement changé, et seulement eux.
+  - **Étape 7 : en attente de l'accord de l'utilisateur** (réactivation du workflow, deux lancements manuels avec publication réelle).
+    - Premier passage : publication unique d'environ 707 fichiers (voir l'étape 6), plus la capture du xP FPL du GW16 s'il tourne avant la deadline du 2026-12-19 à 11:00 UTC.
+    - Second passage, juste après : attendu `unchanged`, à quelques profils près si FPL a mis à jour la propriété ou les prix entre les deux. Le rapport de `publish` indique les champs en cause.
+    - Caches Actions : toujours listés le 16 décembre (dernier accès le 7). GitHub peut les purger à tout moment, donc il faut prévoir un passage à froid (environ 37 min mesurées le 7 décembre).
+  - Commits du lot 1.6 poussés le 2026-12-16 (`d864d61..4550365`), avec l'accord de l'utilisateur.
+
+#### Contrôle du site du 2026-12-16
+
+- Build de production sur l'export de l'étape 6 : 714 pages. `tsc` et `eslint` propres. 60 pages contrôlées (code 200, aucun `NaN`, `undefined` ni erreur affichés).
+- La QA d'origine ne couvrait que 390 et 1280 px. Un audit automatique de 23 pages entre 768 et 1180 px a trouvé, entre 768 et 1279 px, des blocs à deux colonnes qui écrasaient leur texte :
+  - bandeau Capitaine de l'accueil : nom tronqué en « H… » à 1024 px, texte superposé à l'histogramme à 768 px ;
+  - cartes de la page Capitaine ;
+  - profil « against peers » ;
+  - calibration, plus gros écarts et résultats de matchs du Backtest.
+- Deux défauts touchaient aussi les largeurs de référence :
+  - la courbe de forme débordait de son cadre (défilement horizontal de la page à 1024 px, débordement à 375 px) ;
+  - le libellé « Goals prevented » du radar des gardiens était coupé à toutes les largeurs.
+- Corrigé dans `4550365`. Mise en page identique à 390, 1280 et 1440 px (géométrie de tous les éléments comparée sur 23 pages), hormis ce libellé, et à 375 px la courbe, qui ne déborde plus.
+- Optimiseur (`web/api/optimize.py`, Python 3.14) testé en local sur cet export : plan sur 6 GW optimal en 4,6 s pour une équipe de test, 3 GW avec comparaison des chips en 2,2 s, refus d'une équipe invalide (400). `/api/entry/[id]` : 200, 400 ou 404 selon le cas.
+- Limite connue, inchangée : une fiche joueur ou équipe d'identifiant inconnu affiche la page 404 avec `noindex`, mais avec le code HTTP 200. C'est le rendu en flux de Next (`cacheComponents`). Les autres adresses inconnues renvoient bien 404.
 
 ### Lot 2 : optimiseur de transferts
 - 2.1 **Performance.** Horizon 6 GW en moins de 10 s pour une vraie équipe (aujourd'hui environ 28 s, avec repli sur 3 GW). Pistes :
@@ -252,7 +284,8 @@ Incident sans conséquence : le moniteur local s'est arrêté (`exit 4`) quand l
 3. Réactivation du workflow pour 0.7 : un passage `dry_run=true` (collecte à froid, rien publié), puis un passage réel.
    - ~~Dry run~~ : fait le 2026-12-07, run `47930456952`, success ; workflow de nouveau `disabled_manually`.
    - Reste le passage réel, à chaud avec publication : après le lot 1.6 et avec accord.
-4. Où tournent les builds de référence : CI (après le lot 0) ou en local avant chaque deadline. Dans tous les cas, le xP FPL de la GW16 doit être capturé avant sa deadline.
-5. Moment du déploiement Vercel (0.8).
+   - Au 2026-12-16 : lot 1.6 terminé et poussé, sauf l'étape 7, qui est ce passage réel (deux lancements). Elle attend l'accord, de même que l'activation quotidienne.
+4. Où tournent les builds de référence : CI (après le lot 0) ou en local avant chaque deadline. Dans tous les cas, le xP FPL de la GW16 doit être capturé avant sa deadline (2026-12-19 à 11:00 UTC).
+5. Moment du déploiement Vercel (0.8). Le 2026-12-16, l'utilisateur a choisi d'importer lui-même le dépôt dans Vercel. Ensuite : vérification en production de `/api/entry/[id]` et `/api/optimize`.
 6. Navigation du dashboard : sixième onglet ou remplacement.
 7. Utilisation des cotes des bookmakers comme entrée du modèle (lot 1.2).

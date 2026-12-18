@@ -425,6 +425,7 @@ export type PlanWeek = {
 export type PlanResult = {
   status: string;
   gap?: number;
+  proven_gap?: number | null;
   gws: number[];
   plan: PlanWeek[];
   total_xp: number;

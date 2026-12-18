@@ -194,7 +194,7 @@ export function MyTeam({ teams }: { teams: TeamLook }) {
 
       {busy === "plan" && (
         <div className="rounded-lg bg-stand p-4" aria-live="polite">
-          <p className="text-[0.9rem] text-chalk">Searching every legal squad for the best transfers. This can take up to half a minute.</p>
+          <p className="text-[0.9rem] text-chalk">Searching every legal squad for the best transfers. This takes a few seconds.</p>
           <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-stand-2">
             <div className="h-full w-1/3 animate-[slide_1.4s_ease-in-out_infinite] rounded-full bg-armband" />
           </div>
@@ -204,7 +204,13 @@ export function MyTeam({ teams }: { teams: TeamLook }) {
       {plan && busy !== "plan" && (
         <div className="space-y-4">
           {plan.note && <p className="text-[0.85rem] text-armband">{plan.note}</p>}
-          {plan.status !== "optimal" && <p className="text-[0.8rem] text-chalk-3">Best plan found within the time limit: the solver stopped before proving it optimal, so a slightly better plan may exist. A shorter horizon solves faster.</p>}
+          {plan.status !== "optimal" && (
+            <p className="text-[0.8rem] text-chalk-3">
+              {plan.proven_gap != null
+                ? `Best plan found within the time limit: no plan can beat it by more than ${(plan.proven_gap * 100).toFixed(1)}%. A shorter horizon solves faster.`
+                : "Best plan found within the time limit: the solver stopped before proving it optimal, so a slightly better plan may exist. A shorter horizon solves faster."}
+            </p>
+          )}
           <PlanView plan={plan} people={plan.people} teams={teams} gws={plan.gws} />
           {plan.chips && Object.keys(plan.chips).length > 0 && (
             <div className="rounded-lg bg-stand p-4">

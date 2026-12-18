@@ -75,9 +75,11 @@ def test_best_xi_and_captain_are_optimal_for_the_squad(players, fresh):
 
 def test_free_transfers_and_hits(players, fresh):
     by = {p["id"]: p for p in players}
-    squad = fresh["plan"][0]["squad"]
-    # make three squad players worthless: replacing them is worth far more than a hit
-    weak = [p for p in squad if by[p]["pos"] == "MID"][:3]
+    squad, xi = fresh["plan"][0]["squad"], fresh["plan"][0]["xi"]
+    # make the three best starting midfielders worthless: replacing them is worth far more than a hit (a bench
+    # player made worthless may rightly stay, when keeping the free transfer is worth more)
+    weak = sorted((p for p in xi if by[p]["pos"] == "MID"), key=lambda p: -by[p]["xp"][0])[:3]
+    assert len(weak) == 3
     pool = [dict(p, xp=[0.0] * len(GWS)) if p["id"] in weak else p for p in players]
     r = solve(pool, GWS, squad=squad, bank=0.0, ft=1, rules=RULES, max_hits=2, decay=1.0)
     first = r["plan"][0]

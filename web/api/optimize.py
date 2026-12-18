@@ -16,6 +16,10 @@ import _ilp  # noqa: E402
 
 DATA = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data")
 CHIPS = ("wildcard", "freehit", "bboost", "3xc")
+# Seconds for the transfer plan, then for the Wildcard comparison of the chip report. A solve cut short still
+# returns a good plan (at worst the quick RENS plan, typically within 1-2% of the best) and its proven gap.
+PLAN_SECONDS = 7.0
+WILDCARD_SECONDS = 3.0
 _cache: dict = {}
 
 
@@ -57,19 +61,21 @@ def plan(body: dict) -> dict:
     kw = dict(squad=squad, bank=bank, ft=ft, sell=sell, chips=chips, rules=rules,
               max_hits=max(0, min(3, int(body.get("max_hits", 2)))),
               locked=set(_ids(body.get("locked"))) or None, banned=set(_ids(body.get("banned"))) or None)
-    res = _ilp.solve(pool, gws, time_limit=20.0 if len(gws) > 3 else 10.0, **kw)
+    res = _ilp.solve(pool, gws, time_limit=PLAN_SECONDS, **kw)
     if not res.get("plan") and len(gws) > 3:
-        # long horizons can run out of time on a busy machine: a three-week plan solves in a couple of seconds
+        # no plan at all in time (a very busy machine): a three-week plan solves in a couple of seconds
+        asked = len(gws)
         gws = gws[:3]
         pool = [{**p, "xp": p["xp"][:3]} for p in pool]
-        res = _ilp.solve(pool, gws, time_limit=10.0, **kw)
-        res["note"] = "The six-week plan took too long, so this one covers three gameweeks."
+        res = _ilp.solve(pool, gws, time_limit=PLAN_SECONDS, **kw)
+        res["note"] = f"The {asked}-gameweek plan took too long, so this one covers three gameweeks."
     if not res.get("plan"):
         raise TimeoutError(res.get("status") or "not solved")
     if body.get("compare_chips") and res.get("plan"):
         avail = {c for c in (body.get("chips_available") or []) if c in CHIPS}
         if avail:
-            res["chips"] = _ilp.chip_report(pool, gws, res, bank=bank, available=avail, rules=rules, sell=sell)
+            res["chips"] = _ilp.chip_report(pool, gws, res, bank=bank, available=avail, rules=rules, sell=sell,
+                                            time_limit=WILDCARD_SECONDS)
     ids = set(squad)
     for w in res.get("plan", []):
         ids |= set(w["squad"])

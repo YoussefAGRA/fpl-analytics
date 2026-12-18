@@ -246,12 +246,17 @@ Incident sans conséquence : le moniteur local s'est arrêté (`exit 4`) quand l
 - Limite connue, inchangée : une fiche joueur ou équipe d'identifiant inconnu affiche la page 404 avec `noindex`, mais avec le code HTTP 200. C'est le rendu en flux de Next (`cacheComponents`). Les autres adresses inconnues renvoient bien 404.
 
 ### Lot 2 : optimiseur de transferts
-- 2.1 **Performance.** Horizon 6 GW en moins de 10 s pour une vraie équipe (aujourd'hui environ 28 s, avec repli sur 3 GW). Pistes :
-  - réduire le vivier par dominance (prix contre xP par poste) ;
-  - partir d'une solution gloutonne ;
-  - réglage de HiGHS (écart relatif 0,5 %).
+- 2.1 **Performance.** Horizon 6 GW en moins de 10 s pour une vraie équipe (aujourd'hui environ 28 s, avec repli sur 3 GW). **Fait le 2026-12-18 sur la branche `lot-2.1-optimizer-speed` (`b06da57`), en attente de l'accord pour fusionner dans `main`.**
+  - Mesures de départ, 13 vraies équipes publiques, 6 GW, 1 hit, un seul cœur : médiane 11 s, maximum 38 s. Pire : un calcul coupé par la limite de temps rendait des plans de 10 à 65 points sous l'optimum, et la production coupait à 20 s.
+  - Trois changements dans `ilp.py` (détails dans son en-tête) :
+    - titulaires et capitaine en variables continues : à effectif entier, leur choix est un flot, donc entier, et le XI publié est recalculé exactement ;
+    - transferts gratuits en une seule inégalité au lieu d'un interrupteur big-M. Chaque plan est revérifié avec la vraie règle FPL ; si un hit a « acheté » un transfert gratuit (ce que la FPL interdit), l'interrupteur exact est ajouté et le modèle résolu à nouveau ;
+    - départ depuis un bon plan : relaxation LP (borne supérieure), puis RENS (on garde les choix entiers de la LP, petit MIP), puis une branche sur le choix fractionnaire qui engage le plus d'argent (garder ou vendre un joueur cher). Un plan à moins de 0,5 % de la borne est prouvé sans MIP complet.
+  - Chaque résultat donne `proven_gap`, l'écart maximal prouvé avec le meilleur plan possible. Le site l'affiche quand la limite de temps arrête la recherche. L'API donne 7 s au plan et 3 s à la comparaison Wildcard.
+  - Résultat, appel complet de l'API (plan et chips) sur un cœur : médiane 6,2 s, maximum 8,9 s, tous les plans à moins de 1,3 % du meilleur (prouvé), 8 sur 13 optimaux à 0,5 % près.
+  - Pistes écartées après mesure : vivier plus petit (pas plus rapide), départ par vivier réduit, plongée LP, relax-and-fix, fenêtres de deux semaines, réglages de HiGHS (gains noyés dans les variations du processeur), CBC (bien plus lent).
 - 2.2 **Contraintes utilisateur.** Joueurs verrouillés ou exclus, banque cible, nombre maximal de hits, prise en compte de l'incertitude des points.
-- 2.3 **Tests de propriétés sur des équipes aléatoires.** Toujours 15 joueurs, budget, 3 par club, formation valide, FT et hits cohérents. La copie `web/api/_ilp.py` reste testée contre le moteur.
+- 2.3 **Tests de propriétés sur des équipes aléatoires.** Toujours 15 joueurs, budget, 3 par club, formation valide, FT et hits cohérents. La copie `web/api/_ilp.py` reste testée contre le moteur. **Fait avec le lot 2.1** : `engine/tests/test_optimizer_properties.py`, 14 tests. Équipes, banques, transferts gratuits, limites de hits, chips, verrous et exclusions tirés au hasard ; chaque plan est vérifié par un code indépendant du solveur (meilleur XI par force brute). S'y ajoutent un piège à transfert gratuit acheté et un calcul coupé par la limite de temps. 142/142 en local et dans un venv construit depuis `requirements.lock` seul.
 
 ### Lot 3 : gestion des chips sur la saison
 - 3.1 Calendrier des chips selon les règles de `meta.rules.squad.chips` (chips par moitié de saison), avec détection des doubles et des blank GW à partir des fixtures.

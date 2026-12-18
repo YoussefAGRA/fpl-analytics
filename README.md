@@ -99,7 +99,7 @@ Ce qui est déployé :
 - la fonction Python `/api/optimize` (`web/api/optimize.py`) :
   - Python 3.14, imposé par `web/.python-version` : c'est la version des tests du moteur, dont `web/api/_ilp.py` est une copie identique ;
   - dépendances `web/requirements.txt`, avec des wheels Linux vérifiées pour glibc 2.34 ;
-  - durée maximale 60 s ;
+  - durée maximale 60 s. L'optimiseur s'arrête bien avant : 7 s pour le plan, 3 s pour la comparaison avec un Wildcard (constantes `PLAN_SECONDS` et `WILDCARD_SECONDS`). Coupé par la limite, il rend son meilleur plan avec l'écart prouvé au meilleur plan possible (`proven_gap`), et le site l'affiche ;
   - fichiers `data/players.json` et `data/meta.json` inclus par `web/vercel.json`.
 
 Vérifié en production le 2026-12-17 :

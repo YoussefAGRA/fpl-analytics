@@ -1,5 +1,23 @@
 # FPL Edge : point de reprise
 
+## 000. Phase 2, depuis le 2026-12-18 — lire cette section en premier
+
+**Décisions de l'utilisateur (2026-12-18)** : lancer la phase 2 ; d'abord le lot 2.1 (optimiseur), puis le lot 1 (calibration), puis les lots 3 à 6 ; **une branche par lot**, poussée sur GitHub pour un aperçu privé Vercel, **fusion dans `main` seulement avec son accord**.
+
+**Workflow** : le premier passage planifié du 18 n'a pas démarré. Remplacé, avec accord, par un passage manuel (run `50294292212`, publication `3f6c623`, 642 fichiers, environ 0,9 Mo d'historique). Détails : `docs/data-operations.md` §10. À surveiller : le passage planifié du 2026-12-19 à 06:17 UTC. S'il ne démarre pas non plus, le signaler, sans relancer ni modifier le workflow sans accord.
+
+**Lot 2.1 (et 2.3) : fait sur la branche `lot-2.1-optimizer-speed`, poussée, non fusionnée.**
+- Commit `b06da57` (rebasé sur `3f6c623`). Aperçu Vercel construit (statut « success »), protégé par la connexion Vercel : https://fpl-analytics-web-git-lot-21-opt-d0e68a-agras-projects-412d01dc.vercel.app
+- Code : `engine/fpl_edge/optimize/ilp.py` et sa copie identique `web/api/_ilp.py`, `web/api/optimize.py` (7 s pour le plan, 3 s pour le Wildcard), `my-team.tsx` et `types.ts` (affichage de `proven_gap`). Méthode et mesures : `docs/phase-2-plan.md`, lot 2.1.
+- Tests : `engine/tests/test_optimizer_properties.py` (14 nouveaux). Dans `test_optimizer.py`, le test des hits vise désormais les meilleurs milieux titulaires : un remplaçant rendu inutile peut légitimement rester, si garder le transfert gratuit rapporte plus. 142/142 en local et dans un venv `requirements.lock` seul ; `tsc`, `eslint` et `next build` propres (sur une copie).
+- Mesure, un cœur, 13 vraies équipes, 6 GW, appel complet de l'API : médiane 6,2 s, maximum 8,9 s (avant : solveur seul, médiane 11 s, maximum 38 s).
+- Après la fusion, le prochain build du robot publiera `planner.json` avec le champ `proven_gap` en plus (une fois).
+
+**Prochaines étapes** :
+1. Vérifier l'aperçu (connexion Vercel de l'utilisateur dans le navigateur intégré) : `/api/optimize` sur 6 GW, temps réels sur Vercel, parcours « Mon équipe ».
+2. Demander l'accord pour fusionner `lot-2.1-optimizer-speed` dans `main`.
+3. Lot 1 (1.1 calibration ; 1.2 cotes = décision 7 de l'utilisateur ; 1.3 minutes ; 1.5 garde-fou), sur sa propre branche.
+
 ## 00. Lot 1.6 (builds reproductibles), du 2026-12-09 au 2026-12-17 — lire cette section en premier, puis la section 0
 
 **État au 2026-12-17 (soir)** : lot 1.6 terminé, étape 7 comprise. Les données de la GW16 sont publiées sur `main` (`c7cbe67`, par le robot), et le second passage n'a rien publié. Le workflow « Refresh data » est **actif** depuis le 2026-12-17 à 17:35 UTC, avec l'accord de l'utilisateur (« Oui, active-le ») : cron quotidien à 06:17 UTC, premier passage planifié le 18. Avant cela, 4 runs, tous lancés à la main. Le site est en ligne sur https://fpl-analytics-web.vercel.app (import fait par l'utilisateur le 17, vérifié en production ; chaque push sur `main` redéploie). Les détails suivent, étape par étape ; les mentions « non poussée » ci-dessous datent du 2026-12-09.

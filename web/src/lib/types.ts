@@ -40,6 +40,9 @@ export type Meta = {
     assist_factor_pos?: Record<string, number>;
     goal_factor_pos?: Record<string, number>;
     pen_conv: number;
+    /** weight of the bookmakers' pre-deadline odds in a match's expected goals, and how many upcoming matches had odds */
+    market_weight?: number;
+    market_matches?: number;
   };
   coverage: {
     fotmob_matches: Record<string, number>;
@@ -385,6 +388,8 @@ export type BacktestData = {
   reference: string[];
   n_sims?: number;
   seasons?: string[];
+  /** weight of the bookmakers' odds in each season, chosen on the seasons before it */
+  market_weights?: Record<string, number>;
   overall: Record<string, Record<string, Agg>>;
   paired: Record<string, Record<string, { gws: number; model: Agg; baseline: Agg; win_mae: number; win_rho: number }>>;
   by_season: Record<string, Record<string, Agg>>;
@@ -395,8 +400,8 @@ export type BacktestData = {
   team_model?: {
     matches: number;
     with_market: number;
-    logloss: Record<"model" | "market" | "base_rates", number>;
-    brier: Record<"model" | "market" | "base_rates", number>;
+    logloss: Record<"model" | "market" | "base_rates", number> & Partial<Record<"dc" | "market_pre", number>>;
+    brier: Record<"model" | "market" | "base_rates", number> & Partial<Record<"dc" | "market_pre", number>>;
     cs_calibration: { p: number; hit: number; n: number }[];
   };
   flags?: { by_flag: FlagStat[]; by_confidence: FlagStat[]; horizon_gws: number };

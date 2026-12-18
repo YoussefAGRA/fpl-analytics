@@ -1,4 +1,12 @@
-"""football-data.co.uk: results and bookmaker odds (used to validate team-goal models vs the market)."""
+"""football-data.co.uk: results and bookmaker odds.
+
+Two sets of odds per match:
+* ``p_*``: the sharpest available, closing odds first. Only a benchmark for the team model (backtest page):
+  closing odds are taken at kick-off, after the FPL deadline.
+* ``q_*``: pre-closing odds only. football-data collects them on Friday afternoon for weekend matches and on
+  Tuesday afternoon for midweek ones, so before the FPL deadline: these are the ones the model may use
+  (models/market.py). ``fixtures.csv`` (upcoming matches) only has pre-closing odds.
+"""
 from __future__ import annotations
 
 import io
@@ -22,7 +30,7 @@ def season_code(season: str) -> str:  # "2025-26" -> "2526"
 
 
 def _pick(df: pd.DataFrame, groups: list[tuple[str, str, str]]) -> pd.DataFrame:
-    """First available odds triple per row (closing Pinnacle > closing average > average > Bet365)."""
+    """First available odds triple per row, in the order of ``groups``."""
     out = pd.DataFrame(np.nan, index=df.index, columns=["o1", "ox", "o2"])
     for h, d, a in groups:
         if {h, d, a} <= set(df.columns):
@@ -35,18 +43,28 @@ def _pick(df: pd.DataFrame, groups: list[tuple[str, str, str]]) -> pd.DataFrame:
 
 ODDS_1X2 = [("PSCH", "PSCD", "PSCA"), ("AvgCH", "AvgCD", "AvgCA"), ("AvgH", "AvgD", "AvgA"), ("B365H", "B365D", "B365A")]
 ODDS_OU = [("AvgC>2.5", "AvgC<2.5"), ("Avg>2.5", "Avg<2.5"), ("B365>2.5", "B365<2.5")]
+PRE_1X2 = [("AvgH", "AvgD", "AvgA"), ("B365H", "B365D", "B365A"), ("PSH", "PSD", "PSA")]
+PRE_OU = [("Avg>2.5", "Avg<2.5"), ("B365>2.5", "B365<2.5"), ("P>2.5", "P<2.5")]
+
+
+def _probs(df: pd.DataFrame, groups: list[tuple[str, str, str]]) -> pd.DataFrame:
+    inv = 1 / _pick(df, groups)
+    return inv.div(inv.sum(axis=1), axis=0)  # remove the bookmaker margin
+
+
+def _over(df: pd.DataFrame, groups: list[tuple[str, str]]) -> pd.Series:
+    over = pd.Series(np.nan, index=df.index)
+    for o, u in groups:
+        if {o, u} <= set(df.columns):
+            io_, iu = 1 / pd.to_numeric(df[o], errors="coerce"), 1 / pd.to_numeric(df[u], errors="coerce")
+            over = over.fillna(io_ / (io_ + iu))
+    return over
 
 
 def normalise(df: pd.DataFrame, season: str | None) -> pd.DataFrame:
     df = df[df["HomeTeam"].notna()].copy()
-    odds = _pick(df, ODDS_1X2)
-    inv = 1 / odds
-    probs = inv.div(inv.sum(axis=1), axis=0)  # remove the bookmaker margin
-    over = pd.Series(np.nan, index=df.index)
-    for o, u in ODDS_OU:
-        if {o, u} <= set(df.columns):
-            io_, iu = 1 / pd.to_numeric(df[o], errors="coerce"), 1 / pd.to_numeric(df[u], errors="coerce")
-            over = over.fillna(io_ / (io_ + iu))
+    probs, over = _probs(df, ODDS_1X2), _over(df, ODDS_OU)
+    pre, pre_over = _probs(df, PRE_1X2), _over(df, PRE_OU)
     out = pd.DataFrame({
         "season": season,
         "date": pd.to_datetime(df["Date"], dayfirst=True, errors="coerce"),
@@ -54,6 +72,7 @@ def normalise(df: pd.DataFrame, season: str | None) -> pd.DataFrame:
         "home_team": df["HomeTeam"], "away_team": df["AwayTeam"],
         "fthg": pd.to_numeric(df.get("FTHG"), errors="coerce"), "ftag": pd.to_numeric(df.get("FTAG"), errors="coerce"),
         "p_home": probs["o1"], "p_draw": probs["ox"], "p_away": probs["o2"], "p_over25": over,
+        "q_home": pre["o1"], "q_draw": pre["ox"], "q_away": pre["o2"], "q_over25": pre_over,
     })
     unknown = set(out.loc[out["home_code"].isna(), "home_team"]) | set(out.loc[out["away_code"].isna(), "away_team"])
     if unknown:

@@ -213,6 +213,27 @@ Incident sans conséquence : le moniteur local s'est arrêté (`exit 4`) quand l
 - 1.2 **Modèle d'équipes et marché.**
   - Mélanger Dixon-Coles avec les cotes disponibles **avant** la deadline (pas les cotes de clôture, pour éviter toute fuite).
   - Critère : log-loss ≤ 0,975 et gain mesurable sur le MAE joueurs.
+  - **Fait le 2026-12-18 sur la branche `lot-1.2-odds`**, après la décision 7 de l'utilisateur (« Oui, utilise-les »). **Résultat : gain au niveau des équipes, aucun au niveau des joueurs. Les deux critères ne sont pas atteints** (détail ci-dessous). Fusion en attente de l'accord de l'utilisateur.
+  - **Données.**
+    - football-data relève ses cotes d'avant-match le vendredi après-midi pour les matchs du week-end et le mardi après-midi pour ceux de semaine (`notes.txt` du site), donc avant la deadline FPL. Les cotes de clôture sont prises au coup d'envoi, après la deadline.
+    - `sources/footballdata.normalise` garde les deux jeux à part : `p_*` (clôture en priorité, référence du backtest, inchangé) et `q_*` (avant-match seulement : moyenne du marché, puis Bet365, puis Pinnacle ; plus de 2,5 buts). `fixtures.csv` (matchs à venir) n'a que des cotes d'avant-match, en général pour la prochaine journée seulement.
+  - **Méthode** (`models/market.py`).
+    - Les cotes sont converties en buts attendus de chaque équipe avec le même modèle de score que Dixon-Coles (Poisson et correction `rho`), par moindres carrés sur P(victoire domicile), P(victoire extérieur) et P(plus de 2,5 buts). Environ 70 ms par match.
+    - Mélange géométrique : log λ = w · log λ_cotes + (1 − w) · log λ_DC, seulement pour les matchs qui ont des cotes. Les bases d'équipe (contre lesquelles se mesurent les parts des joueurs) restent celles de Dixon-Coles : des cotes qui attendent plus de buts d'une équipe augmentent ses joueurs en proportion.
+    - `DCModel` reçoit des surcharges par match (`overrides`, `fitted_lambdas`, `with_overrides`) ; `lambdas`, `matrix` et `predict` les suivent.
+    - **Poids choisi sans regarder l'avenir.** `choose_weight` prend le poids (grille de 0 à 1 par pas de 0,1) qui prédit le mieux les scores exacts des matchs terminés. Le backtest le refait à chaque saison, sur les seules saisons calculées avant elle : 2022-23 tourne donc sans cotes, puis 0,7 pour chaque saison suivante. Le build quotidien utilise `MARKET_WEIGHT = 0.7`, la même valeur.
+  - **Étude par équipe** (1 550 matchs, Dixon-Coles réajusté à chaque deadline, cotes d'avant-match) : log-loss 1X2 0,981 avec Dixon-Coles seul, 0,972 au poids 0,7, 0,973 avec les cotes seules (clôture : 0,968). Log-loss des clean sheets 0,528 → 0,525. Choisi saison par saison sur les précédentes, le poids vaut 0,7 à chaque fois ; il améliore le score exact sur 3 saisons sur 4.
+  - **Backtest complet sur une copie** (5 saisons, 2 500 tirages, 155 GW, mêmes journées que le backtest local du lot 1.1, mêmes graines) :
+    - joueurs, tous : MAE 1,696 → 1,696, RMSE 2,593 → 2,591, Spearman 0,549 → 0,549, biais −0,063 → −0,059 ;
+    - joueurs, sous-ensemble comparable au xP FPL : MAE 1,824 → 1,824, RMSE 2,741 → 2,739, Spearman 0,488 → 0,488, biais −0,108 → −0,104, top 10 5,857 → 5,818 ;
+    - sur les 124 GW avec cotes, écart de MAE moyen +0,0002 (meilleur sur 50 % des GW, moins bon sur 48 %, t = 0,19) : **aucun effet mesurable** ;
+    - capitaines : 2 442 → 2 432 points (2 028 pour la référence) ; sur les GW avec xP FPL, 1 868 → 1 826 ;
+    - équipes (1 560 matchs) : log-loss 1X2 0,982 (Dixon-Coles seul) → **0,976** (mélange), cotes d'avant-match 0,974, clôture 0,970 ; sur les seules saisons avec cotes, 0,984 → 0,977. Brier 0,585 → 0,581 ;
+    - la surconfiance pour les grands favoris n'est pas corrigée (λ ajusté > 2,1 : 2,45 buts prévus, 2,45 après mélange, 2,30 marqués).
+  - **Verdict.** Critère 1 (log-loss ≤ 0,975) : manqué de peu (0,976 au total, 0,977 sur les saisons avec cotes). Critère 2 (gain sur le MAE joueurs) : non atteint, effet nul. Le mélange rend les probabilités de match du site (victoire, nul, clean sheet, difficulté des matchs) plus justes, sans changer les projections des joueurs en moyenne.
+  - **Limite en production.** Le passage quotidien a lieu à 06:17 UTC, avant les relevés du vendredi et du mardi après-midi. Les journées dont la deadline tombe un vendredi soir ou un mardi n'ont donc pas les cotes dans le dernier build avant la deadline. Un second passage l'après-midi réglerait ce point ; c'est une modification du workflow, à faire seulement avec accord.
+  - **Site** : la page Backtest montre notre modèle seul, le mélange, les cotes d'avant-match et de clôture, et le poids de chaque saison ; l'accueil mentionne le mélange ; `meta.model` exporte `market_weight` et `market_matches`.
+  - **Contrôles** : 167 tests (15 nouveaux dans `tests/test_market.py`), dont 54 dans le venv `requirements.lock` seul ; `tsc` et `eslint` propres ; build, export et `check` sur une copie (cotes mélangées dans les 10 matchs de la GW16) ; `simulate_cache.py` : 9 scénarios sur 9 ; `workflow_check.py` : valide. Le backtest publié ne change qu'après un passage du workflow avec `backtest=true`, sur accord.
 - 1.3 **Minutes.** Mesurer l'erreur par type de joueur (rotation, retour de blessure, `chance_of_playing`) et corriger les plus gros ratés listés dans le backtest.
 - 1.4 **Matchups.** Ils restent désactivés tant que le backtest ne montre pas de gain. On ne les retravaille que si 1.1 à 1.3 sont terminés.
 - 1.5 **Garde-fou.** Un backtest mensuel (manuel ou planifié) ; échec si le MAE se dégrade de plus de 0,02 par rapport au backtest publié.
@@ -364,4 +385,4 @@ Incident sans conséquence : le moniteur local s'est arrêté (`exit 4`) quand l
 4. Où tournent les builds de référence : CI (après le lot 0) ou en local avant chaque deadline. Le xP FPL de la GW16 a été capturé en CI le 2026-12-17. Celui de la GW17 doit l'être avant le 2026-12-26 à 11:00 UTC.
 5. ~~Déploiement Vercel (0.8)~~ : fait le 2026-12-17 par l'utilisateur (import), vérifié en production le même jour.
 6. Navigation du dashboard : sixième onglet ou remplacement.
-7. Utilisation des cotes des bookmakers comme entrée du modèle (lot 1.2).
+7. ~~Utilisation des cotes des bookmakers comme entrée du modèle (lot 1.2)~~ : oui, décidé par l'utilisateur le 2026-12-18 (« Oui, utilise-les »). Résultat mesuré au lot 1.2.

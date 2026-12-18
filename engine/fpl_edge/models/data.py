@@ -9,7 +9,7 @@ Conventions
 from __future__ import annotations
 
 import logging
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import numpy as np
 import pandas as pd
@@ -69,6 +69,8 @@ class Data:
     players: pd.DataFrame       # current FPL players
     teams: pd.DataFrame         # current FPL teams
     bootstrap: dict
+    # football-data results with pre-deadline odds (q_*), all seasons; empty when not fetched
+    market: pd.DataFrame = field(default_factory=pd.DataFrame)
 
     def season_order(self) -> list[str]:
         return sorted(self.fixtures["season"].unique())
@@ -203,7 +205,8 @@ def load(store: Store) -> Data:
 
     log.info("data: %d fixtures, %d player-match rows, %d shots, %d finished team matches",
              len(fixtures), len(pm), len(shots), len(team_matches))
-    return Data(season, fixtures, pm, shots, team_matches, ev, players, teams, bs)
+    market = store.read("fd_results") if store.has("fd_results") else pd.DataFrame()
+    return Data(season, fixtures, pm, shots, team_matches, ev, players, teams, bs, market)
 
 
 def _unified_shots(store: Store, fixtures: pd.DataFrame) -> pd.DataFrame:

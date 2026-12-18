@@ -27,6 +27,7 @@ from .backtest import walkforward as W
 from .models import data as D
 from .models import dixon_coles as DC
 from .models import hidden_value as HV
+from .models import market as M
 from .models import players as P
 from .models import simulate as S
 from .models import vulnerability as V
@@ -214,6 +215,16 @@ def build(store, now: datetime | None = None, n_sims: int | None = None) -> dict
                 mu[(c, o)], why[(c, o)] = V.matchup(pprof.loc[c], profiles[o])
     use_mu = _use_matchup(store)
 
+    # ------------------------------------------------------------ bookmaker odds
+    # pre-deadline odds of the upcoming matches that have them (football-data publishes the next round's on
+    # Friday or Tuesday afternoon): their expected goals blend in the odds (models/market.py)
+    market = store.read("fd_upcoming") if store.has("fd_upcoming") else pd.DataFrame()
+    market_of = {(int(f.home_code), int(f.away_code)): M.market_row(market, int(f.home_code), int(f.away_code),
+                                                                     kickoff=f.kickoff)
+                 for g in horizon for f in fx_by_gw[g].itertuples()}
+    dc = M.with_market(dc, {k: M.market_lambdas(dc, *k, q) for k, q in market_of.items()}, M.MARKET_WEIGHT)
+    log.info("bookmaker odds blended into %d of %d upcoming matches", len(dc.overrides), len(market_of))
+
     # ------------------------------------------------------------ simulation
     sims, draws0 = simulate_horizon(states, fx_by_gw, season, dc, lf, rules, n_sims, avail,
                                     matchup=mu if use_mu else None)
@@ -222,7 +233,6 @@ def build(store, now: datetime | None = None, n_sims: int | None = None) -> dict
     g0 = horizon[0]
 
     # ------------------------------------------------------------ fixtures + team FDR
-    market = store.read("fd_upcoming") if store.has("fd_upcoming") else pd.DataFrame()
     fixtures_out, fdr_raw = [], []
     for g in horizon:
         for f in fx_by_gw[g].itertuples():
@@ -230,15 +240,9 @@ def build(store, now: datetime | None = None, n_sims: int | None = None) -> dict
             pr = dc.predict(h, a)
             m = dc.matrix(h, a)
             i, j = np.unravel_index(int(m.argmax()), m.shape)
-            mk = None
-            if len(market):
-                mm = market[(market["home_code"] == h) & (market["away_code"] == a)]
-                if len(mm) and pd.notna(f.kickoff):
-                    dd = (pd.to_datetime(mm["date"], utc=True) - f.kickoff).abs()
-                    best = mm[dd <= pd.Timedelta(days=3)]
-                    if len(best):
-                        r = best.iloc[0]
-                        mk = {"p_home": r["p_home"], "p_draw": r["p_draw"], "p_away": r["p_away"], "p_over25": r["p_over25"]}
+            q = market_of.get((h, a))
+            mk = None if q is None else {"p_home": q["q_home"], "p_draw": q["q_draw"], "p_away": q["q_away"],
+                                         "p_over25": q["q_over25"]}
             fixtures_out.append({"gw": g, "id": int(f.fixture), "kickoff": f.kickoff, "home": h, "away": a,
                                  "xg_home": pr["lambda_h"], "xg_away": pr["lambda_a"], "p_home": pr["p_home"],
                                  "p_draw": pr["p_draw"], "p_away": pr["p_away"], "cs_home": pr["cs_home"],
@@ -413,7 +417,8 @@ def build(store, now: datetime | None = None, n_sims: int | None = None) -> dict
         "model": {"n_sims": n_sims, "matchup_applied": use_mu, "dc": {"mu": dc.mu, "home": dc.home, "rho": dc.rho,
                                                                    "matches": dc.n_matches},
                   "assist_factor": lf.assist_factor, "goal_factor": lf.goal_factor, "pen_conv": lf.pen_conv,
-                  "assist_factor_pos": lf.assist_pos, "goal_factor_pos": lf.goal_pos},
+                  "assist_factor_pos": lf.assist_pos, "goal_factor_pos": lf.goal_pos,
+                  "market_weight": M.MARKET_WEIGHT, "market_matches": len(dc.overrides)},
         "coverage": {"fotmob_matches": fm.groupby("season").size().to_dict(),
                      "shots": shots.groupby(["season", "source"]).size().unstack(fill_value=0).to_dict("index"),
                      "players": len(pl), "seasons": order},
@@ -486,7 +491,9 @@ def backtest(store, n_sims: int = 2500, seasons: list[str] | None = None, max_gw
              force: bool = False) -> dict:
     """Walk-forward backtest, checkpointed per season: an interrupted run resumes where it stopped.
     Finished seasons are reused from the store when the same engine code wrote them (engine_fingerprint);
-    the current season is always recomputed."""
+    the current season is always recomputed. The weight of the bookmaker odds in each season is chosen on
+    the matches of the seasons before it in this run (models/market.choose_weight), so the first season
+    runs without odds."""
     t0 = time.time()
     REF.load_fpl_ep(store)
     d = D.load(store)
@@ -496,8 +503,12 @@ def backtest(store, n_sims: int = 2500, seasons: list[str] | None = None, max_gw
         if s == d.season:
             eps[int(key.split(":")[1])] = {int(k): v for k, v in obj.items()}
     parts = []
+    weights: dict[str, float] = {}
     code = engine_fingerprint()
     for season in seasons:
+        past = [p["dc"] for p in parts if "dc" in p and len(p["dc"])]
+        weights[season] = M.choose_weight(pd.concat(past, ignore_index=True) if past else None)
+        log.info("backtest %s: weight of the odds %.1f", season, weights[season])
         key = f"part:{season}:{n_sims}"
         cached = None if (force or max_gw or season == d.season) else store.get_raw("backtest", key)
         if cached and cached.get("_engine") != code:
@@ -507,7 +518,8 @@ def backtest(store, n_sims: int = 2500, seasons: list[str] | None = None, max_gw
             log.info("backtest %s: reusing checkpoint", season)
             part = {k: pd.DataFrame(v) for k, v in cached.items() if k != "_engine"}
         else:
-            part = W.run(d, [season], n_sims=n_sims, max_gw=max_gw, ep_snapshots=eps)
+            part = W.run(d, [season], n_sims=n_sims, max_gw=max_gw, ep_snapshots=eps,
+                         market_weight=weights[season])
             if not max_gw:
                 store.put_raw("backtest", key,
                               {"_engine": code, **{k: jsonio.records(v) for k, v in part.items()}}, season)
@@ -520,6 +532,7 @@ def backtest(store, n_sims: int = 2500, seasons: list[str] | None = None, max_gw
     summary = jsonio.clean(summarize(d, store, r))
     summary["n_sims"] = n_sims
     summary["seasons"] = seasons
+    summary["market_weights"] = weights
     store.put_raw("backtest", "summary", summary)
     log.info("backtest done in %.0fs", time.time() - t0)
     return summary
@@ -589,27 +602,30 @@ def summarize(d: D.Data, store, r: dict) -> dict:
             "cumulative": [{"season": s, "gw": int(g), "diff": float(v)} for s, g, v in
                            zip(cap["season"], cap["gw"], cap["diff"].cumsum())],
         }
-    # ---- team model (1X2 and clean sheets) vs bookmakers' closing odds
+    # ---- team model (1X2 and clean sheets) vs bookmakers: the pre-deadline odds the model blends in, and
+    # the closing odds (set at kick-off, after the deadline: a yardstick only)
     dcr = r["dc"]
     if len(dcr):
         fd = store.read("fd_results") if store.has("fd_results") else pd.DataFrame()
-        j = dcr.merge(fd[["season", "home_code", "away_code", "p_home", "p_draw", "p_away"]].rename(
+        cols = [c for c in ("p_home", "p_draw", "p_away", "q_home", "q_draw", "q_away") if c in fd]
+        j = dcr.merge(fd[["season", "home_code", "away_code", *cols]].rename(
             columns={"p_home": "m_home", "p_draw": "m_draw", "p_away": "m_away"}),
             left_on=["season", "home", "away"], right_on=["season", "home_code", "away_code"], how="left")
-        pm_ = j[["p_home", "p_draw", "p_away"]].to_numpy()
         res = j["result"].to_numpy().astype(int)
         base = np.bincount(res, minlength=3) / len(res)
-        mk = j[["m_home", "m_draw", "m_away"]].to_numpy()
-        has = ~np.isnan(mk).any(1)
         onehot = np.eye(3)[res]
+        forecasts = {"model": ["p_home", "p_draw", "p_away"], "dc": ["dc_home", "dc_draw", "dc_away"],
+                     "market_pre": ["q_home", "q_draw", "q_away"], "market": ["m_home", "m_draw", "m_away"]}
+        forecasts = {k: j[v].to_numpy(float) for k, v in forecasts.items() if set(v) <= set(j.columns)}
+        has = ~np.isnan(forecasts["market"]).any(1) if "market" in forecasts else np.zeros(len(j), bool)
+        if "market_pre" in forecasts:
+            has &= ~np.isnan(forecasts["market_pre"]).any(1)
+        forecasts["base_rates"] = np.tile(base, (len(j), 1))
+        idx = np.arange(has.sum())
         out["team_model"] = {
             "matches": int(len(j)), "with_market": int(has.sum()),
-            "logloss": {"model": _logloss(pm_[has, :][np.arange(has.sum()), res[has]]),
-                        "market": _logloss(mk[has, :][np.arange(has.sum()), res[has]]),
-                        "base_rates": _logloss(np.tile(base, (has.sum(), 1))[np.arange(has.sum()), res[has]])},
-            "brier": {"model": float(((pm_[has] - onehot[has]) ** 2).sum(1).mean()),
-                      "market": float(((mk[has] - onehot[has]) ** 2).sum(1).mean()),
-                      "base_rates": float(((base - onehot[has]) ** 2).sum(1).mean())},
+            "logloss": {k: _logloss(f[has][idx, res[has]]) for k, f in forecasts.items()},
+            "brier": {k: float(((f[has] - onehot[has]) ** 2).sum(1).mean()) for k, f in forecasts.items()},
         }
         cs = pd.concat([pd.DataFrame({"p": j["cs_home"], "hit": (j["ag"] == 0).astype(int)}),
                         pd.DataFrame({"p": j["cs_away"], "hit": (j["hg"] == 0).astype(int)})])

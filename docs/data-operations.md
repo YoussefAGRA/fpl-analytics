@@ -171,7 +171,7 @@ python tools/workflow_check.py
 ## 9. Contrôles après toute modification du moteur
 
 ```bash
-python -m pytest -q                  # 152 tests
+python -m pytest -q                  # 167 tests
 python tools/workflow_check.py       # workflow valide
 python tools/simulate_cache.py       # protections de l'export sur des copies (~3 min)
 python -m fpl_edge check             # snapshots publiables

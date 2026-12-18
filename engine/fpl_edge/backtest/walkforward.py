@@ -2,7 +2,8 @@
 predict that GW, then compare with what happened. Nothing after the deadline is used.
 
 Methods compared
-* model           : full engine (minutes + Dixon-Coles + rates + Monte Carlo)
+* model           : full engine (minutes + Dixon-Coles blended with pre-deadline odds + rates + Monte Carlo).
+                    The odds' weight is chosen by the caller from the seasons before (stages.backtest).
 * model_matchup   : same with the matchup multipliers (does the matchup engine add value?)
 * fpl_xp          : FPL's own expected points as it stood before the deadline. The archive's xP for GW n
                     was captured after GW n and its form window already contains GW n's points
@@ -23,6 +24,7 @@ from scipy.stats import spearmanr
 
 from ..models import dixon_coles as DC
 from ..models import hidden_value as HV
+from ..models import market as M
 from ..models import players as P
 from ..models import simulate as S
 from ..models import vulnerability as V
@@ -90,8 +92,9 @@ def _metrics(pred: pd.Series, actual: pd.Series) -> dict:
 
 
 def run(d: Data, seasons: list[str], n_sims: int = 2500, seed: int = 7, max_gw: dict | None = None,
-        ep_snapshots: dict[int, dict[int, float]] | None = None) -> dict:
-    """ep_snapshots: {gw: {code: FPL ep_next}} saved by the live build before each deadline (current season)."""
+        ep_snapshots: dict[int, dict[int, float]] | None = None, market_weight: float = 0.0) -> dict:
+    """ep_snapshots: {gw: {code: FPL ep_next}} saved by the live build before each deadline (current season).
+    market_weight: weight of the pre-deadline odds in each match's expected goals (models/market.py)."""
     rng = np.random.default_rng(seed)
     order = d.season_order()
     gw_rows, calib, captains, flags, dc_rows, misses, preds = [], [], [], [], [], [], []
@@ -121,7 +124,10 @@ def run(d: Data, seasons: list[str], n_sims: int = 2500, seed: int = 7, max_gw: 
             u = _universe(d, season, gw, cutoff)
             if len(u) < 50 or not fixtures:
                 continue
-            dc = DC.fit(d.team_matches, cutoff, teams_s, promoted)
+            dc_fit = DC.fit(d.team_matches, cutoff, teams_s, promoted)
+            odds = {(h, a): M.market_lambdas(dc_fit, h, a, M.market_row(d.market, h, a, season=season))
+                    for h, a in fixtures}
+            dc = M.with_market(dc_fit, odds, market_weight)
             lf = P.league_factors(d.pm, d.shots, d.team_matches, cutoff)
             states = P.build_states(d.pm, d.shots, cutoff, u[["code", "pos", "team_code", "value"]])
             # matchups
@@ -206,11 +212,16 @@ def run(d: Data, seasons: list[str], n_sims: int = 2500, seed: int = 7, max_gw: 
             for _, f in fx.iterrows():
                 if pd.isna(f["hg"]):
                     continue
-                pr = dc.predict(int(f["home_code"]), int(f["away_code"]))
+                h, a = int(f["home_code"]), int(f["away_code"])
+                pr, pf = dc.predict(h, a), dc_fit.predict(h, a)
+                mk = odds.get((h, a)) or (np.nan, np.nan)
                 res_idx = 0 if f["hg"] > f["ag"] else 1 if f["hg"] == f["ag"] else 2
-                dc_rows.append({"season": season, "gw": gw, "home": int(f["home_code"]), "away": int(f["away_code"]),
+                dc_rows.append({"season": season, "gw": gw, "home": h, "away": a,
                                 "result": res_idx, "p_home": pr["p_home"], "p_draw": pr["p_draw"], "p_away": pr["p_away"],
-                                "cs_home": pr["cs_home"], "cs_away": pr["cs_away"], "hg": int(f["hg"]), "ag": int(f["ag"])})
+                                "cs_home": pr["cs_home"], "cs_away": pr["cs_away"], "hg": int(f["hg"]), "ag": int(f["ag"]),
+                                "lh": pr["lambda_h"], "la": pr["lambda_a"], "lh_dc": pf["lambda_h"], "la_dc": pf["lambda_a"],
+                                "dc_home": pf["p_home"], "dc_draw": pf["p_draw"], "dc_away": pf["p_away"],
+                                "mh": mk[0], "ma": mk[1], "rho": dc_fit.rho, "market_weight": market_weight})
             log.info("backtest %s GW%d: n=%d MAE model %.2f | form %.2f | %.0fs", season, gw, len(res),
                      (res["model"] - res["actual"]).abs().mean(), (res["form"] - res["actual"]).abs().mean(), time.time() - t0)
     return {

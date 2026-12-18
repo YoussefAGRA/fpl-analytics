@@ -52,6 +52,7 @@ flowchart LR
 ```
 
 - **Modèle d'équipes.** Dixon-Coles ajusté sur un mélange de buts (35 %) et de xG (65 %), avec une décroissance temporelle (demi-vie de 240 jours). Il donne les buts attendus, les probabilités de score et les clean sheets.
+- **Cotes des bookmakers.** Quand les cotes d'un match sont publiées avant la deadline (en général pour la prochaine journée), ses buts attendus mélangent ceux des cotes (70 %) et ceux du modèle d'équipes (30 %). Ce dosage est choisi sur les scores des saisons passées. Les cotes de clôture, fixées après la deadline, ne servent que de point de comparaison.
 - **Minutes.** Un modèle logistique prédit la titularisation à partir des 15 derniers matchs de l'équipe (titularisations récentes, série d'absences, prix, poste). Il est complété par les probabilités de jouer 60 minutes ou d'entrer en jeu.
 - **Production offensive.** npxG et xA par 90 minutes, pondérés dans le temps et ramenés vers un a priori poste × prix, puis convertis en buts et passes FPL par des facteurs propres à chaque poste.
 - **Simulation.** 20 000 tirages par défaut de chaque match, avec le barème FPL complet : temps de jeu, buts, passes, clean sheets, buts encaissés, arrêts, contributions défensives, bonus, cartons. Ils donnent l'espérance de points et les probabilités de 8 et 10 points ou plus. Les tirages sont reproductibles : à données égales, le résultat est identique.
@@ -83,7 +84,7 @@ python3 -m venv .venv
 source .venv/bin/activate                # Windows : .venv\Scripts\activate
 pip install -r requirements.lock         # versions exactes, identiques à la CI
 pip install --no-deps -e .
-python -m pytest -q                      # 152 tests
+python -m pytest -q                      # 167 tests
 ```
 
 Le store (`engine/data/`) n'est pas versionné. Un premier lancement collecte tout :
@@ -147,7 +148,7 @@ Un lancement manuel peut aussi recalculer le backtest (`backtest=true`) ou tout 
 | [API officielle FPL](https://fantasy.premierleague.com) | Joueurs, prix, calendrier, saison en cours | API publique |
 | [vaastav/Fantasy-Premier-League](https://github.com/vaastav/Fantasy-Premier-League) | Historique par journée des saisons passées | Archive GitHub |
 | Understat, via [worldfootballR_data](https://github.com/JaseZiv/worldfootballR_data) | Tirs de 2022-23 à 2024-25 | Archive GitHub |
-| [football-data.co.uk](https://www.football-data.co.uk) | Résultats et cotes, référence du modèle d'équipes | Fichiers CSV |
+| [football-data.co.uk](https://www.football-data.co.uk) | Résultats ; cotes d'avant-match (mélangées au modèle) et de clôture (comparaison) | Fichiers CSV |
 | [FotMob](https://www.fotmob.com) | Tirs et statistiques par match depuis 2025-26 | Pages publiques |
 
 La collecte reste polie : FotMob est lu par ses pages publiques uniquement (jamais `/api/`), en respectant `robots.txt`, une page toutes les 3 secondes environ, et chaque match terminé n'est lu qu'une fois. Les sources bloquées ou hors ligne (Sofascore, FBref, Understat en direct) ne sont pas utilisées, et aucune protection n'est contournée.
@@ -156,7 +157,8 @@ La collecte reste polie : FotMob est lu par ses pages publiques uniquement (jama
 
 - L'ajustement par matchup n'améliore pas les prévisions au backtest. Il est affiché à titre indicatif, mais n'entre pas dans les projections.
 - Les joueurs les plus chers restent légèrement sous-estimés, d'environ 0,4 à 0,6 point par match.
-- Le modèle d'équipes reste un peu moins précis que les bookmakers (log-loss 1X2 de 0,982 contre 0,970).
+- Le mélange avec les cotes rend les probabilités de match plus justes, mais ne change pas les projections des joueurs en moyenne. Même mélangé, le modèle d'équipes reste un peu moins précis que les cotes de clôture, fixées au coup d'envoi.
+- Les cotes ne sont publiées que pour la prochaine journée. Au-delà, le modèle d'équipes travaille seul.
 - L'erreur moyenne n'est pas la mesure la plus flatteuse pour une prévision sans biais. Les points FPL sont très asymétriques, et l'erreur moyenne favorise une prévision plus basse que la moyenne.
 - Le xP archivé de FPL contient une fuite d'information (il intègre le résultat de la journée). Il est donc montré à part et n'est jamais classé.
 

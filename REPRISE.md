@@ -45,12 +45,19 @@ Historique du lot 1.1 : fait le 2026-12-18 sur la branche `lot-1-calibration` (c
   - Le robot a aussi recapturé le xP FPL de la GW16 (22:08 UTC, avant la deadline du 19 à 11:00 UTC).
   - Le passage planifié du 18 avait bien démarré, avec plus de 6 h de retard (run `50297611851`, 12:42 UTC).
 
-**README (lot 6) : réécrit le 2026-12-18 à la demande de l'utilisateur, sur la branche `lot-6-readme`, en attente de l'accord pour fusionner.** Le texte est en français, plus court et orienté lecteur. Les détails d'exploitation sont déplacés tels quels dans `docs/deployment.md`, et les deux renvois vers l'ancienne section sont mis à jour. Chaque affirmation est vérifiée sur le code, tous les liens existent, et `next typegen`, `tsc` et `lint` sont propres. Les chiffres de performance sont ceux du backtest publié par le run `50397128513`.
+**README (lot 6) : réécrit le 2026-12-18 à la demande de l'utilisateur, FUSIONNÉ dans `main` le même jour avec son accord (« Fusionne-le »)** : avance rapide `072fd57..4f0b287`, poussée, rendu GitHub vérifié (11 sections, 6 tableaux, schéma), site redéployé (200). La branche distante `lot-6-readme` existe encore : ne la supprimer qu'avec accord. Ce paragraphe sur la fusion n'est pas encore commité : il partira avec la branche du lot suivant. Le texte est en français, plus court et orienté lecteur. Les détails d'exploitation sont déplacés tels quels dans `docs/deployment.md`, et les deux renvois vers l'ancienne section sont mis à jour. Chaque affirmation est vérifiée sur le code, tous les liens existent, et `next typegen`, `tsc` et `lint` sont propres. Les chiffres de performance sont ceux du backtest publié par le run `50397128513`.
+
+**Lot 1.2 (cotes des bookmakers) : fait le 2026-12-18 sur la branche `lot-1.2-odds`, après la décision 7 de l'utilisateur (« Oui, utilise-les ») ; fusion en attente de son accord.** Les cotes d'avant-match (relevées avant la deadline) comptent pour 70 % des buts attendus des matchs qui en ont, le modèle d'équipes pour 30 %. Le poids est choisi saison par saison sur les saisons précédentes (2022-23 sans cotes).
+- Mesures sur une copie : probabilités de match meilleures (log-loss 0,982 → 0,976), projections des joueurs inchangées (MAE 1,696 → 1,696, Spearman 0,549 → 0,549, aucun effet sur les 124 GW avec cotes). Les critères du plan (log-loss ≤ 0,975 et gain joueurs) ne sont donc pas atteints ; le dire à l'utilisateur avant toute fusion.
+- Limite : le passage quotidien de 06:17 UTC précède les relevés du vendredi et du mardi après-midi ; un second passage l'après-midi demanderait une modification du workflow, sur accord seulement.
+- Tests 167/167 ; contrôles et détails : `docs/phase-2-plan.md`, lot 1.2. Copie de travail : `scratchpad/l12` (données, exports, backtest).
+- Ce paragraphe part avec la branche du lot 1.2, comme les notes de fusion du lot 1.1 et du README ci-dessus.
 
 **Prochaines étapes** :
 1. ~~Lot 2.1~~ : aperçu vérifié, fusion faite, production vérifiée.
 2. ~~Lot 1.1~~ : fusionné, backtest republié, production vérifiée.
-3. Suite du lot 1 : 1.2 cotes (décision 7 de l'utilisateur), 1.3 minutes, 1.5 garde-fou. Puis les lots 3 à 6.
+3. Lot 1.2 (cotes) : fait sur la branche `lot-1.2-odds`, fusion en attente de l'accord de l'utilisateur (voir le paragraphe du lot 1.2 ci-dessus). Après la fusion : un passage du workflow avec `backtest=true` (sur accord) pour publier le backtest, puis mise à jour des chiffres du README.
+4. Suite du lot 1 : 1.3 minutes, 1.5 garde-fou. Puis les lots 3 à 6.
 
 ## 00. Lot 1.6 (builds reproductibles), du 2026-12-09 au 2026-12-17 — lire cette section en premier, puis la section 0
 

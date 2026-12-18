@@ -176,7 +176,7 @@ export default function BacktestPage() {
         </Section>
       )}
 
-      {b.team_model && <TeamModel t={b.team_model} />}
+      {b.team_model && <TeamModel t={b.team_model} weights={b.market_weights} />}
 
       {b.flags && <Flags stats={b.flags} />}
 
@@ -264,12 +264,19 @@ function Leaderboard({ aggs }: { aggs: Record<string, Agg> }) {
   );
 }
 
-function TeamModel({ t }: { t: NonNullable<BacktestData["team_model"]> }) {
-  const rows = [
-    ["model", "Our team model"],
-    ["market", "Bookmakers (closing odds, margin removed)"],
-    ["base_rates", "League base rates"],
-  ] as const;
+function TeamModel({ t, weights }: { t: NonNullable<BacktestData["team_model"]>; weights?: Record<string, number> }) {
+  const blended = t.logloss.dc != null;
+  const rows = (
+    [
+      ["model", blended ? "Our forecast (team model + odds before the deadline)" : "Our team model"],
+      ["dc", "Our team model alone"],
+      ["market_pre", "Bookmakers before the deadline"],
+      ["market", "Bookmakers at kick-off (closing odds)"],
+      ["base_rates", "League base rates"],
+    ] as const
+  ).filter(([k]) => t.logloss[k] != null && t.brier[k] != null);
+  const gain = blended ? (t.logloss.dc ?? 0) - t.logloss.model : 0;
+  const seasonWeights = Object.entries(weights ?? {});
   return (
     <Section
       title="Match outcomes"
@@ -297,10 +304,18 @@ function TeamModel({ t }: { t: NonNullable<BacktestData["team_model"]> }) {
             </tbody>
           </table>
           <p className="mt-3 text-[0.82rem] text-chalk-2">
+            {gain > 0.0005 &&
+              `Blending in the bookmakers' odds from before the deadline cuts our log loss from ${num(t.logloss.dc, 3)} to ${num(t.logloss.model, 3)}. `}
             {t.logloss.model <= t.logloss.market
-              ? "Our odds matched or beat the bookmakers."
-              : "The bookmakers stay sharper than our model, as expected; we clearly beat simple base rates, which is what the fixture difficulty needs."}
+              ? "Our odds matched or beat the closing odds."
+              : "Closing odds, set at kick-off with the team news known, stay sharper: they come after the FPL deadline, so they are only a yardstick here."}
           </p>
+          {seasonWeights.length > 0 && blended && (
+            <p className="mt-2 text-[0.78rem] text-chalk-3 tab">
+              Weight of the odds, chosen each season on the seasons before it only:{" "}
+              {seasonWeights.map(([s, w]) => `${s} ${Math.round(w * 100)}%`).join(", ")}.
+            </p>
+          )}
         </div>
         <div className="rounded-lg bg-stand p-4">
           <h3 className="mb-2 text-[0.9rem] text-chalk">Clean-sheet odds</h3>

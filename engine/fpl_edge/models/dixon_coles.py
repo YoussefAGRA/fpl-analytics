@@ -10,7 +10,7 @@ log lambda_away = mu        + att[a] + def[h]      (def > 0 means leaky)
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 import numpy as np
 import pandas as pd
@@ -39,11 +39,22 @@ class DCModel:
     rho: float
     n_matches: int
     params: DCParams = field(default_factory=DCParams)
+    # per-match expected goals that replace the fitted ones (home, away) -> (lambda_h, lambda_a): the
+    # bookmaker blend of models/market.py. Baselines stay the fitted ones.
+    overrides: dict[tuple[int, int], tuple[float, float]] = field(default_factory=dict)
 
-    def lambdas(self, h: int, a: int) -> tuple[float, float]:
+    def with_overrides(self, overrides: dict[tuple[int, int], tuple[float, float]]) -> "DCModel":
+        return replace(self, overrides=dict(overrides))
+
+    def fitted_lambdas(self, h: int, a: int) -> tuple[float, float]:
         lh = np.exp(self.mu + self.home + self.att.get(h, 0.0) + self.dfn.get(a, 0.0))
         la = np.exp(self.mu + self.att.get(a, 0.0) + self.dfn.get(h, 0.0))
         return float(lh), float(la)
+
+    def lambdas(self, h: int, a: int) -> tuple[float, float]:
+        if (h, a) in self.overrides:
+            return self.overrides[(h, a)]
+        return self.fitted_lambdas(h, a)
 
     def baseline(self, team: int) -> float:
         """Team's expected goals vs an average opponent, venue-neutral."""

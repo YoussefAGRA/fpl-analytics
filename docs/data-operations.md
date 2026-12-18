@@ -104,6 +104,12 @@ Recalculer le backtest :
 
 Le nouveau résumé ne remplace le publié que s'il couvre au moins autant de saisons et de prévisions. `python -m fpl_edge export --force-backtest` force le remplacement : à n'utiliser qu'après un backtest complet et vérifié.
 
+Points de reprise (depuis le lot 1.1) :
+- chaque saison terminée est enregistrée dans le store avec l'empreinte du code du moteur (`stages.engine_fingerprint`, hachage des sources Python) ;
+- elle n'est réutilisée que par le même code ;
+- après une modification du moteur, `backtest` recalcule donc les 5 saisons, au lieu de mêler l'ancien et le nouveau modèle ;
+- les points de reprise écrits avant le lot 1.1 n'ont pas d'empreinte : ils sont recalculés, puis remplacés sous la même clé.
+
 Rejouer ces scénarios sur des copies, sans réseau et sans toucher aux vraies données (environ 3 min) : `python tools/simulate_cache.py`.
 
 ## 6. Restaurer des snapshots depuis l'historique Git
@@ -165,10 +171,16 @@ python tools/workflow_check.py
 ## 9. Contrôles après toute modification du moteur
 
 ```bash
-python -m pytest -q                  # 128 tests
+python -m pytest -q                  # 152 tests
 python tools/workflow_check.py       # workflow valide
 python tools/simulate_cache.py       # protections de l'export sur des copies (~3 min)
 python -m fpl_edge check             # snapshots publiables
+```
+
+`simulate_cache.py` compare un export du store avec les snapshots publiés. Depuis que le robot publie, le store local est plus ancien que `web/data`, et les scénarios qui supposent « même store que le dernier export » échouent pour cette seule raison. Il faut alors une copie construite et exportée d'un seul tenant (`build` puis `export` avec `FPL_EDGE_DATA`, `FPL_EDGE_OUT` et `FPL_EDGE_REFERENCE` pointés vers la copie), à passer à l'outil :
+
+```bash
+SIM_STORE=COPIE/data/edge.sqlite SIM_WEB=COPIE/out SIM_REFERENCE=COPIE/reference python tools/simulate_cache.py
 ```
 
 Pour comparer deux exports champ par champ, en lecture seule :
@@ -208,3 +220,12 @@ Ce qui reste :
 - **Données FPL** : la propriété (`own`), les prix et les blessures changent chaque jour. Ce sont de vraies données, présentes dans chaque profil joueur : un passage quotidien publie donc les profils réellement touchés. Les mesures du 7 décembre donnent environ 48 joueurs par jour pour `own` et 17 changements de prix. Sortir `own` des profils (option 8 du lot 1.6) a été écarté le 2026-12-16 : le gain serait faible.
 - **Activation quotidienne** : faite le 2026-12-17 à 17:35 UTC, avec l'accord du propriétaire du dépôt. Le premier passage planifié (2026-12-18, 06:17 UTC) n'a pas démarré : aucun run planifié ce jour-là. GitHub met parfois du temps à reprendre le planning d'un workflow réactivé (constat de la communauté, pas de documentation officielle). Avec l'accord du propriétaire, un passage manuel l'a remplacé (run `50294292212`, 12:22 UTC) et a publié `3f6c623`.
 - **Taille d'une publication quotidienne** : ce passage a changé 642 fichiers, pour environ 0,9 Mo d'historique Git compressé (mesuré avec `git bundle`). Le changement de statut d'un seul joueur modifie les simulations de toute son équipe (un flux aléatoire par équipe et par match), donc les profils de tous ses coéquipiers. C'est voulu : le résultat reste reproductible à données égales. Pour 7,7 Mo de snapshots, cela fait environ 30 Mo par mois dans l'historique.
+
+## 11. Données dérivées : correctifs appliqués sans toucher aux données
+
+- **Tirs Understat** (lot 1.1). Le fichier d'archive a renommé le champ domicile/extérieur (`h_a` jusqu'en 2021, `home_away` ensuite). Le code ne lisait que `h_a`. Tous les tirs de 2022-23 à 2024-25 étaient donc comptés à l'extérieur, ce qui faussait le xG par équipe des matchs sans xG Opta (début de 2022-23).
+  - Correction dans `sources/understat_cache.unify`, qui lit les deux champs et échoue si un tir n'a pas de côté.
+  - La table `us_shots` est reconstruite à chaque `fetch` depuis l'archive en cache : le robot applique la correction à son prochain passage, sans collecte ni modification manuelle.
+- **Joueurs sans minute** (lot 1.1). La collecte FPL ne lit `element-summary` que pour les joueurs qui ont joué. Les saisons archivées, elles, ont une ligne par joueur de l'effectif et par match.
+  - `data.unused_player_rows` ajoute au chargement une ligne à 0 minute par match terminé de l'équipe actuelle de ces joueurs.
+  - Rien n'est écrit dans le store.

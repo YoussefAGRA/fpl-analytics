@@ -8,11 +8,13 @@ Every number exported comes from stored source data or from a model fitted on it
 """
 from __future__ import annotations
 
+import hashlib
 import logging
 import math
 import time
 from dataclasses import dataclass
 from datetime import datetime, timezone
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -410,7 +412,8 @@ def build(store, now: datetime | None = None, n_sims: int | None = None) -> dict
         "rules": {"scoring": fpl.scoring_rules(bs), "squad": fpl.squad_rules(bs)},
         "model": {"n_sims": n_sims, "matchup_applied": use_mu, "dc": {"mu": dc.mu, "home": dc.home, "rho": dc.rho,
                                                                    "matches": dc.n_matches},
-                  "assist_factor": lf.assist_factor, "goal_factor": lf.goal_factor, "pen_conv": lf.pen_conv},
+                  "assist_factor": lf.assist_factor, "goal_factor": lf.goal_factor, "pen_conv": lf.pen_conv,
+                  "assist_factor_pos": lf.assist_pos, "goal_factor_pos": lf.goal_pos},
         "coverage": {"fotmob_matches": fm.groupby("season").size().to_dict(),
                      "shots": shots.groupby(["season", "source"]).size().unstack(fill_value=0).to_dict("index"),
                      "players": len(pl), "seasons": order},
@@ -468,10 +471,22 @@ def PR_hist(draws: np.ndarray | None, k: int | None) -> list[float] | None:
 
 
 # ====================================================================== backtest
+def engine_fingerprint() -> str:
+    """Hash of the engine's Python sources (line endings ignored). A backtest checkpoint is reused only by the
+    code that wrote it: after a model change, every season is recomputed instead of mixing two models."""
+    root = Path(__file__).resolve().parent
+    h = hashlib.sha256()
+    for f in sorted(root.rglob("*.py")):
+        h.update(f.relative_to(root).as_posix().encode())
+        h.update(f.read_bytes().replace(b"\r\n", b"\n"))
+    return h.hexdigest()[:16]
+
+
 def backtest(store, n_sims: int = 2500, seasons: list[str] | None = None, max_gw: dict | None = None,
              force: bool = False) -> dict:
     """Walk-forward backtest, checkpointed per season: an interrupted run resumes where it stopped.
-    Finished seasons are reused from the store; the current season is always recomputed."""
+    Finished seasons are reused from the store when the same engine code wrote them (engine_fingerprint);
+    the current season is always recomputed."""
     t0 = time.time()
     REF.load_fpl_ep(store)
     d = D.load(store)
@@ -481,16 +496,21 @@ def backtest(store, n_sims: int = 2500, seasons: list[str] | None = None, max_gw
         if s == d.season:
             eps[int(key.split(":")[1])] = {int(k): v for k, v in obj.items()}
     parts = []
+    code = engine_fingerprint()
     for season in seasons:
         key = f"part:{season}:{n_sims}"
         cached = None if (force or max_gw or season == d.season) else store.get_raw("backtest", key)
+        if cached and cached.get("_engine") != code:
+            log.info("backtest %s: checkpoint written by other engine code, recomputing", season)
+            cached = None
         if cached:
             log.info("backtest %s: reusing checkpoint", season)
-            part = {k: pd.DataFrame(v) for k, v in cached.items()}
+            part = {k: pd.DataFrame(v) for k, v in cached.items() if k != "_engine"}
         else:
             part = W.run(d, [season], n_sims=n_sims, max_gw=max_gw, ep_snapshots=eps)
             if not max_gw:
-                store.put_raw("backtest", key, {k: jsonio.records(v) for k, v in part.items()}, season)
+                store.put_raw("backtest", key,
+                              {"_engine": code, **{k: jsonio.records(v) for k, v in part.items()}}, season)
         parts.append(part)
     r = {k: pd.concat([p[k] for p in parts if k in p and len(p[k])], ignore_index=True)
          if any(k in p and len(p[k]) for p in parts) else pd.DataFrame() for k in parts[0]}

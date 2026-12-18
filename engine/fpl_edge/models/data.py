@@ -78,6 +78,47 @@ def _utc(s: pd.Series) -> pd.Series:
     return pd.to_datetime(s, utc=True, errors="coerce")
 
 
+def unrecorded_starts_as_missing(pm: pd.DataFrame) -> pd.Series:
+    """FPL added `starts` during 2022-23: the first 14 gameweeks of that season say 0 for every player, so
+    every starter looked like a substitute. A gameweek where players got minutes but nobody has a start did not
+    record starts; its `starts` become missing, and the models fall back on 60+ minutes as a start."""
+    played = pm.groupby(["season", "event"])["minutes"].transform(lambda m: (m > 0).any())
+    recorded = pm.groupby(["season", "event"])["starts"].transform(lambda s: (s.fillna(0) > 0).any())
+    return pm["starts"].where(recorded | ~played)
+
+
+def unused_player_rows(bs: dict, fixtures: pd.DataFrame, have: set[int], season: str) -> pd.DataFrame:
+    """Zero-minute rows for the current-season players who have none.
+
+    The FPL fetch reads element-summary only for players with minutes, while the archived seasons hold a row
+    for every squad player in every match. Without these rows an unused player (a third goalkeeper, a youth
+    player) would look like a newcomer with no history to the minutes model, instead of a player left out of
+    every match. One row per finished match of the player's current team, in the shape of
+    ``fpl_player_gw``. A mid-season signing who has not played yet also gets rows from the start of the
+    season: FPL does not say when a player joined."""
+    from ..sources.fpl import GW_COLUMNS, POS
+
+    fin = fixtures[(fixtures["season"] == season) & fixtures["finished"] & fixtures["hg"].notna()]
+    rows = []
+    for e in bs.get("elements", []):
+        if e["code"] in have:
+            continue
+        mine = fin[(fin["home_code"] == e["team_code"]) | (fin["away_code"] == e["team_code"])]
+        for f in mine.itertuples(index=False):
+            home = f.home_code == e["team_code"]
+            rows.append({
+                "season": season, "element": e["id"], "code": e["code"], "pos": POS[e["element_type"]],
+                "team_code": e["team_code"], "gw": f.event, "fixture": f.fixture,
+                "opponent_team": f.team_a if home else f.team_h, "was_home": bool(home), "kickoff": f.kickoff,
+                "minutes": 0, "total_points": 0, "goals_scored": 0, "assists": 0, "clean_sheets": 0,
+                "goals_conceded": 0, "saves": 0, "bonus": 0, "bps": 0, "yellow_cards": 0, "red_cards": 0,
+                "own_goals": 0, "penalties_missed": 0, "penalties_saved": 0, "starts": 0, "xg": 0.0, "xa": 0.0,
+                "xgc": 0.0, "defcon": 0, "value": e["now_cost"] / 10, "selected": None, "transfers_balance": None,
+                "team_h_score": f.hg, "team_a_score": f.ag, "xp": None,
+            })
+    return pd.DataFrame(rows, columns=GW_COLUMNS)
+
+
 def load(store: Store) -> Data:
     season = max(store.raw_keys("fpl_bootstrap"))
     bs = store.get_raw("fpl_bootstrap", season)
@@ -109,7 +150,9 @@ def load(store: Store) -> Data:
     # ---------------------------------------------------------------- player-match rows
     hist = store.read("hist_player_gw")
     curp = store.read("fpl_player_gw") if store.has("fpl_player_gw") else hist.iloc[:0]
-    pm = pd.concat([hist[hist["season"] != season], curp], ignore_index=True)
+    cfx = cf.assign(finished=cf["finished"].astype(str).str.lower().isin(["true", "1"]))
+    unused = unused_player_rows(bs, cfx, set(curp["code"].astype(int)), season)
+    pm = pd.concat([hist[hist["season"] != season], curp, unused], ignore_index=True)
     pm = pm.rename(columns={"gw": "event", "goals_scored": "goals", "total_points": "points",
                             "clean_sheets": "cs", "goals_conceded": "gc", "yellow_cards": "yc", "red_cards": "rc",
                             "own_goals": "og", "penalties_missed": "pen_missed", "penalties_saved": "pen_saved"})
@@ -124,6 +167,7 @@ def load(store: Store) -> Data:
         pm[c] = pd.to_numeric(pm[c], errors="coerce")
     pm["code"] = pm["code"].astype(int)
     pm["event"] = pm["event"].astype(int)
+    pm["starts"] = unrecorded_starts_as_missing(pm)
 
     # ---------------------------------------------------------------- shots
     shots = _unified_shots(store, fixtures)

@@ -38,6 +38,10 @@ export default function BacktestPage() {
   const m = fair.model;
   const f = fair.fpl_xp;
   const seasons = b.seasons ?? Object.keys(b.by_season);
+  // haul calibration: average gap between predicted and observed chance, weighted by forecasts
+  const calN = b.calibration.reduce((s, r) => s + r.n, 0);
+  const calGap = calN ? b.calibration.reduce((s, r) => s + r.n * Math.abs(r.hit - r.p), 0) / calN : 0;
+  const calAbove = b.calibration.filter((r) => r.hit > r.p).length >= b.calibration.length / 2;
   const pairedFair = b.paired.fpl_available ?? b.paired.all;
   const series = b.series.map((r) => ({ ...r, k: `${SEASON_SHORT(String(r.season))} GW${r.gw}` }));
   const seen = new Set<string>();
@@ -83,8 +87,9 @@ export default function BacktestPage() {
           </div>
         </details>
         <p className="mt-3 text-[0.82rem] text-chalk-2">
-          Bias {signed(m.bias, 2)}: we forecast slightly fewer points than players score on average, mostly because big hauls are hard to foresee (see
-          calibration below).
+          {Math.abs(m.bias) < 0.1
+            ? `Bias ${signed(m.bias, 2)}: on average the forecasts match what players score, to within a tenth of a point.`
+            : `Bias ${signed(m.bias, 2)}: we forecast ${m.bias < 0 ? "fewer" : "more"} points than players score on average (see calibration below).`}
           {fair.model_matchup && fair.model_matchup.mae >= m.mae - 0.001 && " Matchup adjustments did not improve the forecasts, so they are shown for context but not added to the projections."}
         </p>
       </Section>
@@ -140,9 +145,10 @@ export default function BacktestPage() {
           <Calibration rows={b.calibration} label="Predicted against observed chance of 8 or more points" />
           <div className="space-y-2 text-[0.88rem] text-chalk-2">
             <p>
-              Dots on the dashed line would mean a perfect match. Ours sit {b.calibration.filter((r) => r.hit > r.p).length >= b.calibration.length / 2 ? "above" : "below"}{" "}
-              it: hauls happened {b.calibration.filter((r) => r.hit > r.p).length >= b.calibration.length / 2 ? "more" : "less"} often than we said, so treat our haul
-              chances as cautious.
+              Dots on the dashed line would mean a perfect match.{" "}
+              {calGap < 0.01
+                ? `Ours sit close to it: across all forecasts the predicted chance is off by ${num(calGap * 100, 1)} percentage points on average.`
+                : `Ours sit ${calAbove ? "above" : "below"} it: hauls happened ${calAbove ? "more" : "less"} often than we said, so treat our haul chances as ${calAbove ? "cautious" : "generous"}.`}
             </p>
             <p>
               Brier score {num(b.brier_p8, 3)} (lower is better). Dot size shows how many forecasts fall in each group.

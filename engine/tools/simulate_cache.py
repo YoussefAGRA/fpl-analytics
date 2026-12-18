@@ -7,6 +7,10 @@ and FPL_EDGE_REFERENCE pointed at temporary copies of engine/data/edge.sqlite, w
 the copied store is altered first to mimic a cold or incomplete cache. engine/data, web/data and engine/reference
 are hashed before and after: the script fails if any of them changed, or if a scenario does not behave as expected.
 The temporary directory is removed at the end unless --keep is given.
+
+Since the robot publishes web/data, the local store is usually older than web/data, and the scenarios that compare
+an export with the published snapshots fail for that reason alone. SIM_STORE, SIM_WEB and SIM_REFERENCE then point
+the script at a store, a snapshot folder and a reference folder that were built and exported together (a copy).
 """
 from __future__ import annotations
 
@@ -22,9 +26,9 @@ import zlib
 from pathlib import Path
 
 ENGINE = Path(__file__).resolve().parent.parent
-WEB = ENGINE.parent / "web" / "data"
-REF = ENGINE / "reference"
-STORE = ENGINE / "data" / "edge.sqlite"
+WEB = Path(os.environ.get("SIM_WEB") or ENGINE.parent / "web" / "data")
+REF = Path(os.environ.get("SIM_REFERENCE") or ENGINE / "reference")
+STORE = Path(os.environ.get("SIM_STORE") or ENGINE / "data" / "edge.sqlite")
 PROTECTED = ("backtest.json", "captain.json", "value.json")
 
 
@@ -153,7 +157,7 @@ def main() -> int:
         untouched = (tree_hash(WEB), tree_hash(REF), file_hash(STORE)) == originals
         if not keep:
             shutil.rmtree(root, ignore_errors=True)
-    print(f"real web/data, engine/reference and engine/data/edge.sqlite untouched: {untouched}")
+    print(f"{WEB}, {REF} and {STORE} untouched: {untouched}")
     if keep:
         print("copies kept in", root)
     return 1 if failures or not untouched else 0

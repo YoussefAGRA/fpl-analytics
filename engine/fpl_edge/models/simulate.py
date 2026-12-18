@@ -116,6 +116,7 @@ def simulate_gw(states: pd.DataFrame, fixtures: list[tuple[int, int]], dc: DCMod
     dc_pts = np.array([rules.defcon_pts.get(p, 0) for p in pos])
     dc_thr = np.array([rules.defcon_threshold.get(p, 999) for p in pos])
     dc_r = np.array([lf.defcon_r.get(p, 6.0) for p in pos])
+    gf, af = lf.goal(pos), lf.assist(pos)
     codes = states["code"].to_numpy()
     keyed = isinstance(rng, MatchSeeds)
     if not keyed and not isinstance(rng, np.random.Generator):
@@ -151,9 +152,9 @@ def simulate_gw(states: pd.DataFrame, fixtures: list[tuple[int, int]], dc: DCMod
             mult = np.ones(m)
             if matchup:
                 mult = np.array([matchup.get((c, opp), 1.0) for c in codes[idx]])
-            g90 = (s["npxg90"].to_numpy() * lf.goal_factor * scale * mult
+            g90 = (s["npxg90"].to_numpy() * gf[idx] * scale * mult
                    + s["pen_share"].to_numpy() * lf.pen_rate * (lam / lf.league_lambda) * lf.pen_conv)
-            a90 = s["xa90"].to_numpy() * lf.assist_factor * scale * np.sqrt(mult)
+            a90 = s["xa90"].to_numpy() * af[idx] * scale * np.sqrt(mult)
             share_g = np.clip(g90 / max(lam, 1e-6), 0, 0.9)[:, None]
             share_a = np.clip(a90 / np.maximum(lam - g90, 0.05), 0, 0.9)[:, None]
             G = rs.binomial(np.broadcast_to(T, (m, n)), np.clip(share_g * f, 0, 1))

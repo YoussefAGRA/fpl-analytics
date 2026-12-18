@@ -6,7 +6,9 @@
 
 **Workflow** : le premier passage planifié du 18 n'a pas démarré. Remplacé, avec accord, par un passage manuel (run `50294292212`, publication `3f6c623`, 642 fichiers, environ 0,9 Mo d'historique). Détails : `docs/data-operations.md` §10. À surveiller : le passage planifié du 2026-12-19 à 06:17 UTC. S'il ne démarre pas non plus, le signaler, sans relancer ni modifier le workflow sans accord.
 
-**Lot 2.1 (et 2.3) : fait sur la branche `lot-2.1-optimizer-speed`, poussée, non fusionnée.**
+**Lot 2.1 (et 2.3) : FUSIONNÉ dans `main` le 2026-12-18, avec l'accord de l'utilisateur (« Yes, merge it »).** Avance rapide `3f6c623..76b91b3`, poussée. Production vérifiée juste après : `/api/optimize` sert la nouvelle version (équipe 1, 6 GW, « optimal », écart prouvé 0,44 %, 5,8 s), et les pages `/`, `/planner`, `/captain`, `/scout`, `/teams`, `/backtest`, `/players/411` et `/teams/1` répondent 200. La branche distante `lot-2.1-optimizer-speed` existe encore : ne la supprimer qu'avec accord. Ce paragraphe est commité avec la branche du lot 1.
+
+Historique du lot, sur sa branche :
 - Commit `b06da57` (rebasé sur `3f6c623`). Aperçu Vercel construit (statut « success »), protégé par la connexion Vercel : https://fpl-analytics-web-git-lot-21-opt-d0e68a-agras-projects-412d01dc.vercel.app
 - Code : `engine/fpl_edge/optimize/ilp.py` et sa copie identique `web/api/_ilp.py`, `web/api/optimize.py` (7 s pour le plan, 3 s pour le Wildcard), `my-team.tsx` et `types.ts` (affichage de `proven_gap`). Méthode et mesures : `docs/phase-2-plan.md`, lot 2.1.
 - Tests : `engine/tests/test_optimizer_properties.py` (14 nouveaux). Dans `test_optimizer.py`, le test des hits vise désormais les meilleurs milieux titulaires : un remplaçant rendu inutile peut légitimement rester, si garder le transfert gratuit rapporte plus. 142/142 en local et dans un venv `requirements.lock` seul ; `tsc`, `eslint` et `next build` propres (sur une copie).
@@ -14,10 +16,28 @@
 - **Aperçu vérifié le 2026-12-18** (connexion Vercel de l'utilisateur dans le navigateur intégré) : 13 plans sur 13 optimaux à 0,5 % près ; appel complet en 1,3 s de médiane, 7,7 s au maximum ; cas d'erreur 400 et 405 ; parcours « Mon équipe » sans erreur. Détails : `docs/phase-2-plan.md`, lot 2.1.
 - Après la fusion, le prochain build du robot publiera `planner.json` avec le champ `proven_gap` en plus (une fois).
 
+**Lot 1.1 (calibration) : fait le 2026-12-18 sur la branche `lot-1-calibration`, en attente de l'accord pour fusionner dans `main`.** Méthode, mesures et pistes écartées : `docs/phase-2-plan.md`, lot 1.1.
+- Corrections :
+  - modèle logistique de titularisation ;
+  - `starts` absents en 2022-23 ;
+  - côté domicile/extérieur Understat ;
+  - facteurs buts et passes par poste ;
+  - lignes à 0 minute pour les joueurs qui n'ont pas joué cette saison ;
+  - points de reprise du backtest liés au code.
+- Backtest complet sur une copie des données :
+  - biais −0,317 → −0,063 ;
+  - Spearman 0,498 → 0,549 ;
+  - RMSE 2,668 → 2,593 ;
+  - log-loss du modèle d'équipes 0,992 → 0,981 ;
+  - MAE 1,679 → 1,696 : effet attendu d'une prévision sans biais sur des points asymétriques. C'est le critère non atteint, expliqué dans le plan.
+- Tests : 152/152 en local et dans le venv `requirements.lock` seul. `tsc` et `eslint` propres sur une copie du web.
+- Données réelles non modifiées. Le robot reconstruira `us_shots` (correctif Understat) à son prochain `fetch` après la fusion.
+- **Après la fusion** : le site prend le nouveau modèle au passage quotidien suivant, mais la page Backtest montre l'ancien backtest jusqu'à un passage du workflow avec `backtest=true` (environ 25 min). Ce passage demande l'accord de l'utilisateur ; avec ce lot, il recalcule les 5 saisons.
+
 **Prochaines étapes** :
-1. Aperçu vérifié (voir plus haut).
-2. Accord demandé le 2026-12-18 pour fusionner `lot-2.1-optimizer-speed` dans `main` (avance rapide possible si `main` n'a pas bougé, sinon rebase puis tests). Après la fusion : vérifier la production, puis supprimer la branche distante seulement avec accord.
-3. Lot 1 (1.1 calibration ; 1.2 cotes = décision 7 de l'utilisateur ; 1.3 minutes ; 1.5 garde-fou), sur sa propre branche.
+1. ~~Lot 2.1~~ : aperçu vérifié, fusion faite, production vérifiée.
+2. Lot 1.1 : aperçu Vercel de `lot-1-calibration` à vérifier, puis fusion avec accord, puis `backtest=true` avec accord.
+3. Suite du lot 1 : 1.2 cotes (décision 7 de l'utilisateur), 1.3 minutes, 1.5 garde-fou. Puis les lots 3 à 6.
 
 ## 00. Lot 1.6 (builds reproductibles), du 2026-12-09 au 2026-12-17 — lire cette section en premier, puis la section 0
 

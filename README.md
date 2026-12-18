@@ -124,16 +124,16 @@ Ensuite, chaque push sur `main` redéploie le site, y compris ceux du robot (int
 
 ## Ce que dit le backtest
 
-Walk-forward sur 5 saisons (2022-23 à 2026-27, 155 journées, 62 289 prévisions), chaque prévision faite uniquement avec ce qui était connu avant la deadline. Sur les 109 journées où le xP officiel de FPL est disponible de façon équitable :
+Walk-forward sur 5 saisons (2022-23 à 2026-27, 155 journées, 62 457 prévisions), chaque prévision faite uniquement avec ce qui était connu avant la deadline. Chiffres du modèle du lot 1.1 (calibration, `docs/phase-2-plan.md`) ; le site les affiche après le prochain passage du workflow avec `backtest=true`. Sur les 109 journées où le xP officiel de FPL est disponible de façon équitable :
 
 | Méthode | Erreur moyenne (pts) | Corrélation de rang |
 |---|---|---|
-| FPL Edge | 1,78 | 0,455 |
+| FPL Edge | 1,82 | 0,488 |
 | xP FPL (publié avant la deadline) | 2,11 | 0,364 |
 | Forme récente | 2,05 | 0,390 |
 | xG seul | 1,87 | 0,391 |
 
-Limites connues, affichées dans l'application : le module de matchups n'apporte rien et reste désactivé ; le modèle sous-estime légèrement les points (biais −0,3) et la probabilité des gros scores ; le modèle d'équipe reste un peu moins bon que les bookmakers (log-loss 0,992 contre 0,968). Le xP archivé de FPL contient une fuite (il intègre le résultat de la journée) : il est montré à part et jamais classé.
+Le lot 1.1 a retiré l'essentiel du biais (−0,32 → −0,06 point par joueur et par match) : la corrélation de rang et l'erreur quadratique s'améliorent, mais l'erreur moyenne augmente un peu (1,78 → 1,82 sur ces 109 journées), car une prévision sans biais vise la moyenne, plus haute que la médiane sur des points très asymétriques. Limites connues, affichées dans l'application : le module de matchups n'apporte rien et reste désactivé ; les joueurs chers restent un peu sous-estimés ; le modèle d'équipe reste un peu moins bon que les bookmakers (log-loss 0,981 contre 0,968). Le xP archivé de FPL contient une fuite (il intègre le résultat de la journée) : il est montré à part et jamais classé.
 
 ## Sources et politesse
 

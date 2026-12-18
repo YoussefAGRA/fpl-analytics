@@ -41,7 +41,12 @@ def load_raw(http: Http) -> pd.DataFrame:
 
 def unify(df: pd.DataFrame) -> pd.DataFrame:
     df = df[df["season"].notna()].copy()
-    home = df["h_a"] == "h"
+    # side of the shooter: `h_a` up to 2021-22, `home_away` from 2022-23 (the other column is then empty).
+    # Reading `h_a` alone credited every shot of 2022-23 to 2024-25 to the away team.
+    side = df["h_a"].fillna(df["home_away"]) if "home_away" in df else df["h_a"]
+    if side.isna().any():
+        raise ValueError(f"Understat: {int(side.isna().sum())} shots without a side (h_a / home_away)")
+    home = side == "h"
     home_code = df["home_team"].map(code_for)
     away_code = df["away_team"].map(code_for)
     out = pd.DataFrame({

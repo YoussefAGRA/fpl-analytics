@@ -1,5 +1,8 @@
 """Player state as of a cutoff: minutes model + shrunk per-90 rates + penalty duty + availability.
 
+Minutes: P(start) comes from a logistic model on the latest team matches (START_COEF); P(60+ | start),
+P(sub appearance) and the minutes fractions from decayed, shrunk averages of the same matches.
+
 Everything is computed from rows strictly before ``cutoff`` (no leakage in backtests).
 """
 from __future__ import annotations
@@ -14,10 +17,27 @@ import pandas as pd
 POSITIONS = ["GKP", "DEF", "MID", "FWD"]
 
 
+# P(start) of the next match: a logistic model on the player's last START_ROWS team matches.
+# Fitted on 2022-23 to 2024-25 (40,538 player-gameweeks with one match, every history cut at the deadline) and
+# checked on 2025-26 and 2026-27 (19,996), which it never saw: log-loss 0.461 there (0.520 for the shrinkage
+# estimator it replaces), 53.1% predicted for 53.1% observed starts (lot 1.1, docs/phase-2-plan.md).
+#   fast, slow  : start rates with decay 0.5 and 0.9 per match, smoothed (+0.3 starts, +1 match), as logits
+#   last_start  : started the latest match
+#   zero_streak : latest matches in a row without a minute (up to 5): injury, suspension or out of the squad
+#   price       : (price - 4) / 5, clipped to [0, 1.5]
+#   history     : share of the START_ROWS matches the player has in the window (new signings have few)
+START_ROWS = 15
+START_COEF = {"const": -0.168, "fast": 0.196, "slow": 0.45, "last_start": 0.856, "zero_streak": -0.636,
+              "price": 0.194, "history": 0.11, "gkp": 0.497}
+
+
 @dataclass
 class PlayerParams:
     min_decay: float = 0.78          # weight of the k-th most recent team match: decay**k
     min_rows: int = 10
+    # priors of P(60+ | start) and P(sub appearance | no start): (weight in matches, value), fitted with START_COEF
+    p60_prior: tuple[float, float] = (4.0, 0.92)
+    sub_prior: tuple[float, float] = (1.0, 0.35)
     rate_half_life: float = 200.0     # days
     rate_window: int = 450            # days
     k_npxg: float = 5.0               # prior strength in "90s"
@@ -37,11 +57,26 @@ class LeagueFactors:
     league_lambda: float        # average team goals per match
     bonus_cum: np.ndarray       # [cells, 4] cumulative P(bonus = 0..3)
     defcon_r: dict[str, float]  # negative-binomial dispersion per position
+    # the same two factors per position (None: the league factor for everyone). FPL credits forwards with about
+    # 2.1 assists per Opta xA, midfielders 1.35 and defenders 1.2, and defenders score 0.75-0.93 goals per npxG
+    goal_pos: dict[str, float] | None = None
+    assist_pos: dict[str, float] | None = None
+
+    def goal(self, pos) -> np.ndarray:
+        """Goal factor of each position in `pos`."""
+        return np.array([(self.goal_pos or {}).get(p, self.goal_factor) for p in pos], dtype=float)
+
+    def assist(self, pos) -> np.ndarray:
+        """Assist factor of each position in `pos`."""
+        return np.array([(self.assist_pos or {}).get(p, self.assist_factor) for p in pos], dtype=float)
 
 
 # ---------------------------------------------------------------------- league factors
 def bonus_cell(pos_idx, g, a, cs, m60):
     return (((pos_idx * 4 + np.minimum(g, 3)) * 3 + np.minimum(a, 2)) * 2 + cs) * 2 + m60
+
+
+FACTOR_PRIOR = 20.0  # weight of the league factor in a position's factor, in xA (or npxG) units
 
 
 def league_factors(pm: pd.DataFrame, shots: pd.DataFrame, team_matches: pd.DataFrame,
@@ -50,7 +85,15 @@ def league_factors(pm: pd.DataFrame, shots: pd.DataFrame, team_matches: pd.DataF
     rows = pm[(pm["kickoff"] < cutoff) & (pm["kickoff"] >= lo)]
     ok = rows[rows["opta_ok"]]
     assist_factor = float(ok["assists"].sum() / max(ok["xa"].sum(), 1e-6))
-    goal_factor = float((rows["goals"] - rows["pen_goals"]).clip(lower=0).sum() / max(rows["npxg"].sum(), 1e-6))
+    npg = (rows["goals"] - rows["pen_goals"]).clip(lower=0)
+    goal_factor = float(npg.sum() / max(rows["npxg"].sum(), 1e-6))
+    # per position, shrunk to the league factor (goalkeepers have almost no xA)
+    a = ok.groupby("pos")[["assists", "xa"]].sum()
+    assist_pos = {p: float((a["assists"].get(p, 0.0) + FACTOR_PRIOR * assist_factor) / (a["xa"].get(p, 0.0) + FACTOR_PRIOR))
+                  for p in POSITIONS}
+    g = rows.assign(npg=npg).groupby("pos")[["npg", "npxg"]].sum()
+    goal_pos = {p: float((g["npg"].get(p, 0.0) + FACTOR_PRIOR * goal_factor) / (g["npxg"].get(p, 0.0) + FACTOR_PRIOR))
+                for p in POSITIONS}
     sh = shots[(shots["kickoff"] < cutoff) & (shots["kickoff"] >= lo)]
     tm = team_matches[(team_matches["kickoff"] < cutoff) & (team_matches["kickoff"] >= lo)]
     n_team_matches = max(2 * len(tm), 1)
@@ -89,7 +132,7 @@ def league_factors(pm: pd.DataFrame, shots: pd.DataFrame, team_matches: pd.DataF
             r[pos] = float(x.mean() ** 2 / (x.var() - x.mean()))
         else:
             r[pos] = 6.0
-    return LeagueFactors(assist_factor, goal_factor, pen_rate, pen_conv, league_lambda, bonus_cum, r)
+    return LeagueFactors(assist_factor, goal_factor, pen_rate, pen_conv, league_lambda, bonus_cum, r, goal_pos, assist_pos)
 
 
 # ---------------------------------------------------------------------- player states
@@ -107,6 +150,37 @@ def _price_prior(df: pd.DataFrame, rate: str, n90: str, floor: float) -> pd.Seri
         coef, *_ = np.linalg.lstsq(A, fit[rate].to_numpy(float) * np.sqrt(w.to_numpy()), rcond=None)
         out.loc[g.index] = np.maximum(coef[0] + coef[1] * g["value"].to_numpy(float), floor)
     return out
+
+
+def start_probability(hist: pd.DataFrame, u: pd.DataFrame) -> pd.Series:
+    """P(start) of the next match from the latest START_ROWS team matches in `hist` (START_COEF).
+    hist: player-match rows before the cutoff; u: players indexed by code, with their price in `value`."""
+    h = hist.sort_values("kickoff", ascending=False)
+    h = h[h.groupby("code").cumcount() < START_ROWS].copy()
+    k = h.groupby("code").cumcount().to_numpy()
+    st = np.where(h["starts"].notna(), h["starts"].fillna(0) > 0, h["minutes"] >= 60)
+    rows = pd.Index(u.index).get_indexer(h["code"])
+    keep = rows >= 0
+    n = len(u)
+    S = np.zeros((n, START_ROWS))
+    Z = np.zeros((n, START_ROWS))  # 1 for a match the player has without a minute
+    H = np.zeros((n, START_ROWS))
+    S[rows[keep], k[keep]] = st[keep]
+    Z[rows[keep], k[keep]] = (h["minutes"].fillna(0).to_numpy() <= 0)[keep] & ~st[keep]
+    H[rows[keep], k[keep]] = 1.0
+
+    def rate(decay: float) -> np.ndarray:
+        w = decay ** np.arange(START_ROWS)
+        r = ((S * w).sum(1) + 0.3) / ((H * w).sum(1) + 1.0)
+        return np.log(r / (1 - r))
+
+    streak = np.cumprod(Z[:, :5], axis=1).sum(1)
+    c = START_COEF
+    price = np.clip((u["value"].astype(float).to_numpy() - 4.0) / 5.0, 0.0, 1.5)
+    eta = (c["const"] + c["fast"] * rate(0.5) + c["slow"] * rate(0.9) + c["last_start"] * S[:, 0]
+           + c["zero_streak"] * streak + c["price"] * price + c["history"] * H.sum(1) / START_ROWS
+           + c["gkp"] * (u["pos"].to_numpy() == "GKP"))
+    return pd.Series(1.0 / (1.0 + np.exp(-eta)), index=u.index)
 
 
 def build_states(pm: pd.DataFrame, shots: pd.DataFrame, cutoff: pd.Timestamp, universe: pd.DataFrame,
@@ -132,10 +206,10 @@ def build_states(pm: pd.DataFrame, shots: pd.DataFrame, cutoff: pd.Timestamp, un
         w_subm=h["w"] * h["subapp"] * h["minutes"],
     ).groupby("code")[["w", "w_st", "w_nst", "w_sub", "w_60", "w_60m", "w_early", "w_earlym", "w_subm"]].sum()
     g = g.reindex(u.index).fillna(0.0)
-    prior_start = np.clip((u["value"].astype(float) - 4.0) / 5.0, 0.08, 0.6)
-    u["p_start"] = (g["w_st"] + 1.0 * prior_start) / (g["w"] + 1.0)
-    u["p60"] = (g["w_60"] + 2 * 0.82) / (g["w_st"] + 2)
-    u["p_sub"] = (g["w_sub"] + 0.6 * 0.3) / (g["w_nst"] + 0.6)
+    u["p_start"] = start_probability(hist, u)
+    (b60, p60_0), (bsub, sub_0) = p.p60_prior, p.sub_prior
+    u["p60"] = (g["w_60"] + b60 * p60_0) / (g["w_st"] + b60)
+    u["p_sub"] = (g["w_sub"] + bsub * sub_0) / (g["w_nst"] + bsub)
     u["frac60"] = np.clip(np.where(g["w_60"] > 0, g["w_60m"] / g["w_60"].replace(0, np.nan) / 90, 0.97), 0.67, 1.0)
     u["frac_early"] = np.clip(np.where(g["w_early"] > 0, g["w_earlym"] / g["w_early"].replace(0, np.nan) / 90, 0.5), 0.1, 0.66)
     u["frac_sub"] = np.clip(np.where(g["w_sub"] > 0, g["w_subm"] / g["w_sub"].replace(0, np.nan) / 90, 0.2), 0.03, 0.6)

@@ -37,6 +37,8 @@ export type Meta = {
     dc: { mu: number; home: number; rho: number; matches: number };
     assist_factor: number;
     goal_factor: number;
+    assist_factor_pos?: Record<string, number>;
+    goal_factor_pos?: Record<string, number>;
     pen_conv: number;
   };
   coverage: {

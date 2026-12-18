@@ -160,6 +160,26 @@ def test_match_understat_is_one_to_one():
     assert m == {1: 10, 2: 11}
 
 
+def _understat_rows(h_a, home_away):
+    base = {"home_team": "Manchester United", "away_team": "Fulham", "match_id": 26602, "date": "2024-08-16 19:00:00",
+            "player_id": 1228, "player": "Bruno Fernandes", "minute": 19.0, "X": 0.97, "Y": 0.67, "xG": 0.05,
+            "shotType": "LeftFoot", "situation": "OpenPlay", "result": "MissedShots", "lastAction": "Pass"}
+    return pd.DataFrame([{**base, "season": s, "h_a": h, "home_away": ha} for s, h, ha in zip((2021, 2024, 2024), h_a, home_away)])
+
+
+def test_understat_side_is_read_from_both_archive_formats():
+    """The archive moved the shooter's side from `h_a` to `home_away` in 2022-23: a home shot must stay home."""
+    from fpl_edge.sources import understat_cache
+
+    out = understat_cache.unify(_understat_rows(["h", None, None], [None, "h", "a"]))
+    mu, ful = code_for("Manchester United"), code_for("Fulham")
+    assert out["is_home"].tolist() == [True, True, False]
+    assert out["team_code"].tolist() == [mu, mu, ful]
+    assert out["opp_code"].tolist() == [ful, ful, mu]
+    with pytest.raises(ValueError, match="without a side"):
+        understat_cache.unify(_understat_rows(["h", None, None], [None, "h", None]))
+
+
 # ------------------------------------------------------------------ football-data
 def test_footballdata_probabilities_sum_to_one():
     csv = ("Div,Date,HomeTeam,AwayTeam,FTHG,FTAG,AvgH,AvgD,AvgA,Avg>2.5,Avg<2.5\n"

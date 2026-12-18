@@ -145,6 +145,70 @@ Incident sans conséquence : le moniteur local s'est arrêté (`exit 4`) quand l
   - Défaut à corriger : biais −0,32 et probabilité de haul sous-estimée (23,6 % prévus contre 30,3 % observés).
   - Piste : surdispersion des buts et passes décisives (binomiale négative), puis recalibrage isotone ajusté en walk-forward.
   - Critères : |biais| < 0,1 ; courbe de fiabilité à ±2 points ; MAE et Spearman non dégradés sur les 5 saisons.
+  - **Fait le 2026-12-18 sur la branche `lot-1-calibration`, en attente de l'accord pour fusionner dans `main`.** Toutes les mesures sont faites sur une copie des données, sans réseau.
+  - **Diagnostic** (une GW sur 4, 4 000 simulations, par composante du score) :
+    - le biais de −0,32 vient d'abord des minutes : apparition −0,13, clean sheets −0,09 (qui dépendent aussi des 60 minutes), buts −0,05, passes −0,03, bonus −0,03 ;
+    - P(60 minutes ou plus) prévue 0,394 contre 0,494 observée, P(titulaire) 0,443 contre 0,507.
+  - **Corrections** :
+    1. Titularisation : un modèle logistique (`players.start_probability`, coefficients `START_COEF`) remplace la moyenne pondérée des dernières titularisations.
+       - Huit variables : taux de titularisation récent et long, titulaire au dernier match, série de matchs sans minute, prix, historique disponible, gardien.
+       - Ajusté sur 2022-23 à 2024-25 (40 538 joueurs-matchs), vérifié sur 2025-26 et 2026-27 (19 996) : log-loss 0,461 contre 0,520, 53,1 % de titulaires prévus pour 53,1 % observés.
+       - Les a priori de P(60 | titulaire) et P(entrée en jeu | remplaçant) sont recalés sur les mêmes saisons (0,92 et 0,35).
+    2. `starts` non enregistré : FPL donne 0 titularisation à tous les joueurs des GW 1 à 14 de 2022-23. Ces valeurs deviennent manquantes et le modèle retombe sur « 60 minutes ou plus » (`data.unrecorded_starts_as_missing`).
+    3. Tirs Understat : le côté domicile/extérieur était perdu de 2022 à 2025, ce qui faussait le xG par équipe du début de 2022-23 (détails : `docs/data-operations.md`, section 11).
+    4. Facteurs buts et passes par poste, ramenés vers le facteur de la ligue avec un poids de 20 (`players.league_factors`).
+       - Passes FPL par xA : environ 2,1 pour les attaquants, 1,35 pour les milieux, 1,1 à 1,3 pour les défenseurs (un seul facteur de ligue avant).
+       - Buts hors penalty par npxG : 0,75 à 0,93 pour les défenseurs.
+       - Publiés dans `meta.model` (`goal_factor_pos`, `assist_factor_pos`).
+    5. Joueurs sans minute cette saison : la collecte FPL ne les lit pas, et le modèle les prenait pour des recrues sans historique. 213 joueurs, surtout des gardiens remplaçants, avaient de 8 à 82 % de chances d'être titulaires (Pope 66 %, Darlow 82 %, d'après la saison passée) ; 0,7 % en moyenne maintenant (`data.unused_player_rows`, `docs/data-operations.md`, section 11).
+    6. Points de reprise du backtest liés au code du moteur (`stages.engine_fingerprint`) : sans cela, un backtest relancé après ce lot aurait réutilisé les saisons de l'ancien modèle.
+  - **Résultats**, backtest complet sur la copie (5 saisons, 155 GW, 2 500 simulations), comparé au backtest publié :
+
+    | Mesure | Publié | Lot 1.1 |
+    |---|---|---|
+    | Biais (pts par joueur et par match) | −0,317 | −0,063 |
+    | RMSE | 2,668 | 2,593 |
+    | Spearman (moyenne par GW) | 0,498 | 0,549 |
+    | MAE | 1,679 | 1,696 |
+    | Points réels du top 10 prévu | 5,596 | 5,617 |
+    | Brier P(8+) | 0,058 | 0,057 |
+    | Plus grand écart de fiabilité P(8+) | 8,9 pts | 5,5 pts |
+    | Capitaines, 155 GW (points doublés) | 2 462 | 2 442 |
+    | Capitaines, 109 GW avec xP FPL | 1 822 | 1 868 |
+    | Modèle d'équipes, log-loss 1X2 (marché 0,968) | 0,992 | 0,981 |
+
+    - Sur les 109 GW comparables au xP FPL : MAE 1,776 → 1,824, Spearman 0,455 → 0,488, biais −0,450 → −0,108 (xP FPL : 2,107 et 0,364). Notre classement bat celui du xP FPL dans 98 % de ces GW (85 % avant).
+    - Par saison, de 2022-23 à 2026-27 :
+      - biais −0,655, −0,239, −0,194, −0,264, −0,264 → −0,149, −0,028, −0,015, −0,079, −0,058 ;
+      - Spearman meilleur chaque saison ;
+      - MAE +0,010, +0,029, +0,029, +0,009, −0,018.
+    - Fiabilité P(8+) : 6 groupes sur 8 à 2,2 points ou moins (jusqu'à 8,9 avant). Le groupe prévu à 34 % (395 prévisions, 0,6 %) reste 5,5 points sous l'observé.
+    - 62 457 prévisions au lieu de 62 289 : avec les lignes à 0 minute, 168 prévisions de 2026-27 entrent dans l'évaluation (joueurs actifs la saison passée), comme dans les saisons archivées.
+    - Build complet sur la copie : `check` ok. xP moyen de la prochaine GW pour les joueurs disponibles ayant plus de 300 minutes : 2,40 → 2,64, contre 2,82 pour le xP FPL.
+  - **Critères** :
+    - biais : atteint au global (−0,063) et pour 4 saisons sur 5. 2022-23 reste à −0,149, sans xG Opta jusqu'à mi-saison. Sur les 109 GW comparables, −0,108 ;
+    - fiabilité : atteinte sauf pour les deux groupes les plus hauts (2,2 et 5,5 points) ;
+    - Spearman : atteint, chaque saison ;
+    - **MAE : non atteint**, +0,017 au global (sous le seuil de 0,02 du garde-fou 1.5) et +0,048 sur les 109 GW comparables.
+  - **Pourquoi le MAE monte** :
+    - les points FPL sont très asymétriques (beaucoup de 0 à 2, quelques gros scores), et le MAE est le plus bas pour la médiane, pas pour la moyenne ;
+    - retirer le biais rapproche la prévision de la moyenne, ce qui coûte en MAE ;
+    - à décalage optimal pour chacun, le nouveau modèle a un MAE plus bas : 1,585 contre 1,622 (1,572 contre 1,618 avec le meilleur facteur multiplicatif) ;
+    - l'optimiseur et le choix du capitaine additionnent des points : ils ont besoin de la moyenne.
+  - **Pistes écartées après mesure** :
+    - surdispersion gamma des buts (la piste de départ) : P(8+) et biais moins bons (P(8+) moyen 0,058 → 0,056, biais −0,106 → −0,131) ;
+    - multiplicateurs individuels de finition, de passes et de bonus : gain hors échantillon négligeable (RMSE 2,6347 → 2,6344) ;
+    - nouveau réglage de Dixon-Coles (sigma, demi-vie, poids des buts) : les valeurs actuelles (0,5, 240 jours, 0,35) restent les meilleures ;
+    - variables « titulaire aux 5 ou 10 derniers matchs » : log-loss 0,4612 → 0,4608, négligeable ;
+    - recalibrage isotone : pas tenté, l'écart restant ne touche que deux groupes peu peuplés.
+  - **Reste à faire** :
+    - les joueurs chers (7 M£ et plus) restent sous-estimés d'environ 0,4 à 0,6 point (finition au-dessus du xG, passes au-dessus du xA, bonus) ;
+    - le modèle d'équipes est un peu trop confiant pour les grands favoris (λ > 2,1 : 2,42 buts prévus contre 2,30 ; CS > 35 % : 41,5 % contre 38,5 %), à traiter avec le lot 1.2 ;
+    - une recrue de mi-saison qui n'a pas encore joué est comptée absente depuis le début de la saison (FPL ne donne pas la date d'arrivée), à traiter avec le lot 1.3.
+  - **Site** :
+    - le texte de la page Backtest (biais, fiabilité) suit désormais les chiffres au lieu d'affirmer une sous-estimation ;
+    - le backtest affiché ne change qu'après un passage du workflow avec `backtest=true` (environ 25 min en CI), qui demande l'accord de l'utilisateur ;
+    - d'ici là, les projections du site viennent du nouveau modèle et la page Backtest montre encore l'ancien.
 - 1.2 **Modèle d'équipes et marché.**
   - Mélanger Dixon-Coles avec les cotes disponibles **avant** la deadline (pas les cotes de clôture, pour éviter toute fuite).
   - Critère : log-loss ≤ 0,975 et gain mesurable sur le MAE joueurs.
@@ -246,7 +310,7 @@ Incident sans conséquence : le moniteur local s'est arrêté (`exit 4`) quand l
 - Limite connue, inchangée : une fiche joueur ou équipe d'identifiant inconnu affiche la page 404 avec `noindex`, mais avec le code HTTP 200. C'est le rendu en flux de Next (`cacheComponents`). Les autres adresses inconnues renvoient bien 404.
 
 ### Lot 2 : optimiseur de transferts
-- 2.1 **Performance.** Horizon 6 GW en moins de 10 s pour une vraie équipe (aujourd'hui environ 28 s, avec repli sur 3 GW). **Fait le 2026-12-18 sur la branche `lot-2.1-optimizer-speed` (`b06da57`), en attente de l'accord pour fusionner dans `main`.**
+- 2.1 **Performance.** Horizon 6 GW en moins de 10 s pour une vraie équipe (aujourd'hui environ 28 s, avec repli sur 3 GW). **Fait le 2026-12-18 sur la branche `lot-2.1-optimizer-speed` (`b06da57`), fusionné dans `main` le même jour avec l'accord de l'utilisateur (`76b91b3`), production vérifiée.**
   - Mesures de départ, 13 vraies équipes publiques, 6 GW, 1 hit, un seul cœur : médiane 11 s, maximum 38 s. Pire : un calcul coupé par la limite de temps rendait des plans de 10 à 65 points sous l'optimum, et la production coupait à 20 s.
   - Trois changements dans `ilp.py` (détails dans son en-tête) :
     - titulaires et capitaine en variables continues : à effectif entier, leur choix est un flot, donc entier, et le XI publié est recalculé exactement ;

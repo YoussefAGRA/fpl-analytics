@@ -52,6 +52,11 @@ Historique du lot 1.1 : fait le 2026-12-18 sur la branche `lot-1-calibration` (c
 - Limite : le passage quotidien de 06:17 UTC précède les relevés du vendredi et du mardi après-midi ; un second passage l'après-midi demanderait une modification du workflow, sur accord seulement.
 - Tests 167/167 ; contrôles et détails : `docs/phase-2-plan.md`, lot 1.2. Copie de travail : `scratchpad/l12` (données, exports, backtest).
 - Ce paragraphe part avec la branche du lot 1.2, comme les notes de fusion du lot 1.1 et du README ci-dessus.
+- Commit `2dfba3c`, poussé. Aperçu Vercel construit et vérifié le 2026-12-18 dans le navigateur intégré : https://fpl-analytics-web-git-lot-12-odds-agras-projects-412d01dc.vercel.app
+  - la page Backtest, encore sur le backtest publié, garde ses trois lignes avec les nouveaux libellés, sans débordement ;
+  - l'accueil mentionne le mélange avec les cotes ;
+  - `/captain`, `/scout`, `/planner`, `/teams`, `/backtest`, `/players/411` et `/teams/1` répondent 200, `/api/optimize` 405 à un GET ; console sans erreur.
+  - Le rendu complet de la section (cinq lignes, poids par saison) a été vérifié sur une copie locale du site, avec le backtest de la copie.
 
 **Prochaines étapes** :
 1. ~~Lot 2.1~~ : aperçu vérifié, fusion faite, production vérifiée.

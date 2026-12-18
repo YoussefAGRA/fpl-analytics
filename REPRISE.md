@@ -16,7 +16,11 @@ Historique du lot, sur sa branche :
 - **Aperçu vérifié le 2026-12-18** (connexion Vercel de l'utilisateur dans le navigateur intégré) : 13 plans sur 13 optimaux à 0,5 % près ; appel complet en 1,3 s de médiane, 7,7 s au maximum ; cas d'erreur 400 et 405 ; parcours « Mon équipe » sans erreur. Détails : `docs/phase-2-plan.md`, lot 2.1.
 - Après la fusion, le prochain build du robot publiera `planner.json` avec le champ `proven_gap` en plus (une fois).
 
-**Lot 1.1 (calibration) : fait le 2026-12-18 sur la branche `lot-1-calibration`, en attente de l'accord pour fusionner dans `main`.** Méthode, mesures et pistes écartées : `docs/phase-2-plan.md`, lot 1.1.
+**Lot 1.1 (calibration) : fait le 2026-12-18 sur la branche `lot-1-calibration` (commit `ffa180d`, poussé), en attente de l'accord pour fusionner dans `main`.** Méthode, mesures et pistes écartées : `docs/phase-2-plan.md`, lot 1.1.
+- Aperçu Vercel construit (statut « success ») et vérifié le 2026-12-18 dans le navigateur intégré : https://fpl-analytics-web-git-lot-1-calibration-agras-projects-412d01dc.vercel.app
+  - `/`, `/captain`, `/scout`, `/planner`, `/teams`, `/players/411` et `/teams/1` répondent 200 ;
+  - la page Backtest suit les chiffres publiés, encore ceux de l'ancien modèle (« Bias −0.45… », points au-dessus de la diagonale) ;
+  - les données de l'aperçu sont celles du robot : le nouveau modèle n'y apparaît qu'après la fusion et le passage suivant du robot.
 - Corrections :
   - modèle logistique de titularisation ;
   - `starts` absents en 2022-23 ;
@@ -36,7 +40,7 @@ Historique du lot, sur sa branche :
 
 **Prochaines étapes** :
 1. ~~Lot 2.1~~ : aperçu vérifié, fusion faite, production vérifiée.
-2. Lot 1.1 : aperçu Vercel de `lot-1-calibration` à vérifier, puis fusion avec accord, puis `backtest=true` avec accord.
+2. Lot 1.1 : aperçu vérifié ; reste la fusion (avec accord), puis un passage `backtest=true` (avec accord).
 3. Suite du lot 1 : 1.2 cotes (décision 7 de l'utilisateur), 1.3 minutes, 1.5 garde-fou. Puis les lots 3 à 6.
 
 ## 00. Lot 1.6 (builds reproductibles), du 2026-12-09 au 2026-12-17 — lire cette section en premier, puis la section 0

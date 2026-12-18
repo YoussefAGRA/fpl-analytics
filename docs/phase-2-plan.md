@@ -145,7 +145,7 @@ Incident sans conséquence : le moniteur local s'est arrêté (`exit 4`) quand l
   - Défaut à corriger : biais −0,32 et probabilité de haul sous-estimée (23,6 % prévus contre 30,3 % observés).
   - Piste : surdispersion des buts et passes décisives (binomiale négative), puis recalibrage isotone ajusté en walk-forward.
   - Critères : |biais| < 0,1 ; courbe de fiabilité à ±2 points ; MAE et Spearman non dégradés sur les 5 saisons.
-  - **Fait le 2026-12-18 sur la branche `lot-1-calibration`, en attente de l'accord pour fusionner dans `main`.** Toutes les mesures sont faites sur une copie des données, sans réseau.
+  - **Fait le 2026-12-18 sur la branche `lot-1-calibration` (`ffa180d`), aperçu Vercel vérifié, en attente de l'accord pour fusionner dans `main`.** Toutes les mesures sont faites sur une copie des données, sans réseau.
   - **Diagnostic** (une GW sur 4, 4 000 simulations, par composante du score) :
     - le biais de −0,32 vient d'abord des minutes : apparition −0,13, clean sheets −0,09 (qui dépendent aussi des 60 minutes), buts −0,05, passes −0,03, bonus −0,03 ;
     - P(60 minutes ou plus) prévue 0,394 contre 0,494 observée, P(titulaire) 0,443 contre 0,507.

@@ -1,6 +1,6 @@
 # Exploitation des données : mise à jour, récupération, règles
 
-Ce document décrit comment les données de FPL Edge sont produites, publiées, protégées et restaurées. Il complète le README (installation) et `engine/reference/README.md` (référence xP FPL).
+Ce document décrit comment les données de FPL Edge sont produites, publiées, protégées et restaurées. Il complète le README (installation), `docs/deployment.md` (déploiement et workflow) et `engine/reference/README.md` (référence xP FPL).
 
 Toutes les commandes du moteur se lancent depuis `engine/`, venv activé (`source .venv/bin/activate` sous Linux, `.venv\Scripts\activate` sous Windows).
 

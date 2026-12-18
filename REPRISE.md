@@ -16,7 +16,9 @@ Historique du lot, sur sa branche :
 - **Aperçu vérifié le 2026-12-18** (connexion Vercel de l'utilisateur dans le navigateur intégré) : 13 plans sur 13 optimaux à 0,5 % près ; appel complet en 1,3 s de médiane, 7,7 s au maximum ; cas d'erreur 400 et 405 ; parcours « Mon équipe » sans erreur. Détails : `docs/phase-2-plan.md`, lot 2.1.
 - Après la fusion, le prochain build du robot publiera `planner.json` avec le champ `proven_gap` en plus (une fois).
 
-**Lot 1.1 (calibration) : fait le 2026-12-18 sur la branche `lot-1-calibration` (commit `ffa180d`, poussé), en attente de l'accord pour fusionner dans `main`.** Méthode, mesures et pistes écartées : `docs/phase-2-plan.md`, lot 1.1.
+**Lot 1.1 (calibration) : FUSIONNÉ dans `main` le 2026-12-18, avec l'accord de l'utilisateur (« Fusionne-le »).** Avance rapide `76b91b3..5ed41ac`, poussée. Production vérifiée juste après : la page Backtest sert le nouveau texte (« Bias −0.45: we forecast fewer points… »), les pages `/`, `/captain`, `/scout`, `/planner`, `/teams`, `/backtest`, `/players/411` et `/teams/1` répondent 200, `/api/optimize` répond 405 à un GET et 400 à une équipe vide. La branche distante `lot-1-calibration` existe encore : ne la supprimer qu'avec accord. Ce paragraphe n'est pas encore commité : il partira avec la branche du lot suivant.
+
+Historique du lot 1.1 : fait le 2026-12-18 sur la branche `lot-1-calibration` (commits `ffa180d` et `5ed41ac`). Méthode, mesures et pistes écartées : `docs/phase-2-plan.md`, lot 1.1.
 - Aperçu Vercel construit (statut « success ») et vérifié le 2026-12-18 dans le navigateur intégré : https://fpl-analytics-web-git-lot-1-calibration-agras-projects-412d01dc.vercel.app
   - `/`, `/captain`, `/scout`, `/planner`, `/teams`, `/players/411` et `/teams/1` répondent 200 ;
   - la page Backtest suit les chiffres publiés, encore ceux de l'ancien modèle (« Bias −0.45… », points au-dessus de la diagonale) ;
@@ -36,11 +38,18 @@ Historique du lot, sur sa branche :
   - MAE 1,679 → 1,696 : effet attendu d'une prévision sans biais sur des points asymétriques. C'est le critère non atteint, expliqué dans le plan.
 - Tests : 152/152 en local et dans le venv `requirements.lock` seul. `tsc` et `eslint` propres sur une copie du web.
 - Données réelles non modifiées. Le robot reconstruira `us_shots` (correctif Understat) à son prochain `fetch` après la fusion.
-- **Après la fusion** : le site prend le nouveau modèle au passage quotidien suivant, mais la page Backtest montre l'ancien backtest jusqu'à un passage du workflow avec `backtest=true` (environ 25 min). Ce passage demande l'accord de l'utilisateur ; avec ce lot, il recalcule les 5 saisons.
+- **Backtest republié le 2026-12-18**, avec l'accord de l'utilisateur (« Lance-le ») : run `50397128513` avec `backtest=true`, toutes les étapes en succès, commit du robot `072fd57`.
+  - 156 GW et 62 855 prévisions. MAE 1,697, Spearman 0,549, biais −0,063, log-loss du modèle d'équipes 0,982 (marché 0,970) : identique à la copie à 0,002 près.
+  - Production vérifiée : la page Backtest affiche 156 GW et « Bias −0.11 » (sous-ensemble comparable au xP FPL), les points de fiabilité sont proches de la diagonale (0,5 point d'écart en moyenne), et les pages répondent 200.
+  - Les projections publiées viennent du nouveau modèle : les 216 joueurs sans minute sont à 0,7 % de titularisation en moyenne (Pope 0,9 %).
+  - Le robot a aussi recapturé le xP FPL de la GW16 (22:08 UTC, avant la deadline du 19 à 11:00 UTC).
+  - Le passage planifié du 18 avait bien démarré, avec plus de 6 h de retard (run `50297611851`, 12:42 UTC).
+
+**README (lot 6) : réécrit le 2026-12-18 à la demande de l'utilisateur, sur la branche `lot-6-readme`, en attente de l'accord pour fusionner.** Le texte est en français, plus court et orienté lecteur. Les détails d'exploitation sont déplacés tels quels dans `docs/deployment.md`, et les deux renvois vers l'ancienne section sont mis à jour. Chaque affirmation est vérifiée sur le code, tous les liens existent, et `next typegen`, `tsc` et `lint` sont propres. Les chiffres de performance sont ceux du backtest publié par le run `50397128513`.
 
 **Prochaines étapes** :
 1. ~~Lot 2.1~~ : aperçu vérifié, fusion faite, production vérifiée.
-2. Lot 1.1 : aperçu vérifié ; reste la fusion (avec accord), puis un passage `backtest=true` (avec accord).
+2. ~~Lot 1.1~~ : fusionné, backtest republié, production vérifiée.
 3. Suite du lot 1 : 1.2 cotes (décision 7 de l'utilisateur), 1.3 minutes, 1.5 garde-fou. Puis les lots 3 à 6.
 
 ## 00. Lot 1.6 (builds reproductibles), du 2026-12-09 au 2026-12-17 — lire cette section en premier, puis la section 0

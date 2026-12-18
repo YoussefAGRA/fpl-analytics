@@ -58,7 +58,7 @@ gh workflow disable "Refresh data" -R YoussefAGRA/fpl-analytics
   - Root Directory `web` ;
   - vérification en production de `/api/entry/[id]` et `/api/optimize` ;
   - choix de la version Python de la fonction (le code passe la syntaxe 3.11 et 3.12). **Tranché le 2026-12-16** : Python 3.14 (`web/.python-version`), la version des tests du moteur. Vercel accepte 3.12 (défaut), 3.13, 3.14 et 3.15, et les wheels des trois dépendances existent pour 3.12, 3.13 et 3.14 (glibc 2.34) ;
-  - **import du dépôt : fait par l'utilisateur lui-même** le 2026-12-17 (projet `fpl-analytics-web`, https://fpl-analytics-web.vercel.app). Vérifications en production faites le même jour : README, section « Déploiement Vercel ».
+  - **import du dépôt : fait par l'utilisateur lui-même** le 2026-12-17 (projet `fpl-analytics-web`, https://fpl-analytics-web.vercel.app). Vérifications en production faites le même jour : `docs/deployment.md`, section « Déploiement Vercel » (dans le README jusqu'au 2026-12-18).
 
 Critère de fin : un passage du workflow à froid puis un passage à chaud réussissent, sans perte de backtest publié ni push rejeté.
 
@@ -184,6 +184,7 @@ Incident sans conséquence : le moniteur local s'est arrêté (`exit 4`) quand l
       - MAE +0,010, +0,029, +0,029, +0,009, −0,018.
     - Fiabilité P(8+) : 6 groupes sur 8 à 2,2 points ou moins (jusqu'à 8,9 avant). Le groupe prévu à 34 % (395 prévisions, 0,6 %) reste 5,5 points sous l'observé.
     - 62 457 prévisions au lieu de 62 289 : avec les lignes à 0 minute, 168 prévisions de 2026-27 entrent dans l'évaluation (joueurs actifs la saison passée), comme dans les saisons archivées.
+    - **Publié le 2026-12-18 par le workflow** (run `50397128513`, commit du robot `072fd57`, avec l'accord de l'utilisateur), sur 156 GW : la GW15 de 2026-27 s'est ajoutée entre-temps. 62 855 prévisions ; MAE 1,697, Spearman 0,549, biais −0,063 ; sur les 110 GW comparables, MAE 1,826 et Spearman 0,488 contre 2,107 et 0,365 pour le xP FPL. Log-loss du modèle d'équipes 0,982 (marché 0,970). Capitaines 2 454 points (référence 2 040). Fiabilité P(8+) : 7 groupes sur 8 à 1,8 point ou moins. Ces mesures correspondent à celles de la copie à 0,002 près.
     - Build complet sur la copie : `check` ok. xP moyen de la prochaine GW pour les joueurs disponibles ayant plus de 300 minutes : 2,40 → 2,64, contre 2,82 pour le xP FPL.
   - **Critères** :
     - biais : atteint au global (−0,063) et pour 4 saisons sur 5. 2022-23 reste à −0,149, sans xG Opta jusqu'à mi-saison. Sur les 109 GW comparables, −0,108 ;
@@ -350,6 +351,7 @@ Incident sans conséquence : le moniteur local s'est arrêté (`exit 4`) quand l
 - `docs/methodology.md` : modèles, protocole walk-forward, traitement de la fuite du xP FPL, limites.
 - README validé sur une vraie machine Fedora.
 - Règles de collaboration avec le robot (lot 0.6).
+- **README réécrit le 2026-12-18**, à la demande de l'utilisateur, sur la branche `lot-6-readme` : présentation, fonctionnalités, performance, fonctionnement, démarrage rapide, sources, limites, structure, qualité. Les détails d'exploitation (procédure Vercel, vérifications de production du 2026-12-17, workflow) sont déplacés tels quels dans `docs/deployment.md`.
 
 ## Décisions qui vous reviennent
 1. ~~Suspendre le workflow~~ : fait le 2026-12-07.

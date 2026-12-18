@@ -11,11 +11,12 @@
 - Code : `engine/fpl_edge/optimize/ilp.py` et sa copie identique `web/api/_ilp.py`, `web/api/optimize.py` (7 s pour le plan, 3 s pour le Wildcard), `my-team.tsx` et `types.ts` (affichage de `proven_gap`). Méthode et mesures : `docs/phase-2-plan.md`, lot 2.1.
 - Tests : `engine/tests/test_optimizer_properties.py` (14 nouveaux). Dans `test_optimizer.py`, le test des hits vise désormais les meilleurs milieux titulaires : un remplaçant rendu inutile peut légitimement rester, si garder le transfert gratuit rapporte plus. 142/142 en local et dans un venv `requirements.lock` seul ; `tsc`, `eslint` et `next build` propres (sur une copie).
 - Mesure, un cœur, 13 vraies équipes, 6 GW, appel complet de l'API : médiane 6,2 s, maximum 8,9 s (avant : solveur seul, médiane 11 s, maximum 38 s).
+- **Aperçu vérifié le 2026-12-18** (connexion Vercel de l'utilisateur dans le navigateur intégré) : 13 plans sur 13 optimaux à 0,5 % près ; appel complet en 1,3 s de médiane, 7,7 s au maximum ; cas d'erreur 400 et 405 ; parcours « Mon équipe » sans erreur. Détails : `docs/phase-2-plan.md`, lot 2.1.
 - Après la fusion, le prochain build du robot publiera `planner.json` avec le champ `proven_gap` en plus (une fois).
 
 **Prochaines étapes** :
-1. Vérifier l'aperçu (connexion Vercel de l'utilisateur dans le navigateur intégré) : `/api/optimize` sur 6 GW, temps réels sur Vercel, parcours « Mon équipe ».
-2. Demander l'accord pour fusionner `lot-2.1-optimizer-speed` dans `main`.
+1. Aperçu vérifié (voir plus haut).
+2. Accord demandé le 2026-12-18 pour fusionner `lot-2.1-optimizer-speed` dans `main` (avance rapide possible si `main` n'a pas bougé, sinon rebase puis tests). Après la fusion : vérifier la production, puis supprimer la branche distante seulement avec accord.
 3. Lot 1 (1.1 calibration ; 1.2 cotes = décision 7 de l'utilisateur ; 1.3 minutes ; 1.5 garde-fou), sur sa propre branche.
 
 ## 00. Lot 1.6 (builds reproductibles), du 2026-12-09 au 2026-12-17 — lire cette section en premier, puis la section 0

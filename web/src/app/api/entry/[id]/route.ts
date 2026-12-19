@@ -43,6 +43,8 @@ export async function GET(_req: Request, ctx: RouteContext<"/api/entry/[id]">) {
       current_event: number | null;
       summary_overall_points: number | null;
       summary_overall_rank: number | null;
+      summary_event_points: number | null;
+      summary_event_rank: number | null;
     }>(`/entry/${id}/`);
     if (!entry.current_event) return Response.json({ error: "This team has not played a gameweek yet." }, { status: 404 });
 
@@ -141,19 +143,23 @@ export async function GET(_req: Request, ctx: RouteContext<"/api/entry/[id]">) {
         chips_used: used,
         // lot 4: the season so far, the last team picked and the squad's projections
         summary: { points: entry.summary_overall_points, rank: entry.summary_overall_rank, value: (last?.value ?? 0) / 10 },
-        history: history.current.map((h) => ({
-          gw: h.event,
-          points: h.points,
-          total: h.total_points,
-          rank: h.overall_rank,
-          gw_rank: h.rank,
-          value: h.value / 10,
-          bank: h.bank / 10,
-          transfers: h.event_transfers,
-          cost: h.event_transfers_cost,
-          bench: h.points_on_bench,
-          chip: chipAt.get(h.event) ?? null,
-        })),
+        // while a gameweek is played, FPL's history row stays at 0 points: the entry's live summary has the running figures
+        history: history.current.map((h) => {
+          const live = h.event === entry.current_event;
+          return {
+            gw: h.event,
+            points: (live ? entry.summary_event_points : null) ?? h.points,
+            total: (live ? entry.summary_overall_points : null) ?? h.total_points,
+            rank: (live ? entry.summary_overall_rank : null) ?? h.overall_rank,
+            gw_rank: (live ? entry.summary_event_rank : null) ?? h.rank,
+            value: h.value / 10,
+            bank: h.bank / 10,
+            transfers: h.event_transfers,
+            cost: h.event_transfers_cost,
+            bench: h.points_on_bench,
+            chip: chipAt.get(h.event) ?? null,
+          };
+        }),
         picks: {
           gw: picksEvent,
           order: picks.picks.toSorted((a, b) => a.position - b.position).map((p) => p.element),

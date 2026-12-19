@@ -57,6 +57,42 @@ def step_fetch(http: Http, store: Store, limit: int | None = None) -> None:
     step_parse(store)
 
 
+def backtest_due(max_age: float | None = None) -> int:
+    """Is a backtest due? Yes when the published one is missing or older than BACKTEST_MAX_AGE_DAYS: the
+    robot then reruns it, so the guard checks the model at least once a month (lot 1.5). Writes
+    `backtest=true|false` to GITHUB_OUTPUT. Always exits 0."""
+    from . import publish, snapshots
+
+    max_age = snapshots.BACKTEST_MAX_AGE_DAYS if max_age is None else max_age
+    age = snapshots.backtest_age_days(snapshots.read_json(config.WEB_DATA_DIR / "backtest.json"))
+    due = age is None or age >= max_age
+    log.info("backtest due: %s (published backtest %s)", "yes" if due else "no",
+             "missing" if age is None else f"{age:.1f} days old, rerun after {max_age}")
+    publish.github_output_lines({"backtest": "true" if due else "false"})
+    return 0
+
+
+def guard() -> int:
+    """The backtest guard (lot 1.5), after export: fails (exit 1) when the store's backtest makes the model's
+    MAE worse by more than GUARD_TOLERANCE than the backtest in web/data, on the gameweeks both cover. Export
+    applies the same rule and keeps the published backtest as the reference, so a failed guard leaves the
+    reference in place and the run red until someone looks (or reruns with accept_backtest)."""
+    from . import snapshots
+
+    new = Store().get_raw("backtest", "summary")
+    if new is None:
+        log.info("backtest guard: no backtest in the store, nothing to check")
+        return 0
+    g = snapshots.backtest_guard(new, snapshots.read_json(config.WEB_DATA_DIR / "backtest.json"))
+    for season, s in (g.get("by_season") or {}).items():
+        log.info("backtest guard: %s, %d gameweeks, %+.4f", season, s["gws"], s["delta"])
+    if g["ok"]:
+        log.info("backtest guard: ok, %s", g["reason"])
+        return 0
+    log.error("backtest guard: FAILED, %s. The published backtest stays the reference.", g["reason"])
+    return 1
+
+
 def run(command: str, limit: int | None = None, force_backtest: bool = False, dry_run: bool = False) -> int:
     if command == "check":
         from . import snapshots
@@ -66,6 +102,10 @@ def run(command: str, limit: int | None = None, force_backtest: bool = False, dr
             log.error("snapshot check: %s", e)
         log.info("snapshot check: %s", "FAILED" if errors else "ok")
         return 1 if errors else 0
+    if command == "backtest-due":
+        return backtest_due()
+    if command == "guard":
+        return guard()
     if command == "publish":
         from . import publish
 

@@ -61,6 +61,15 @@ def smaller_summary(con):
     _put(con, "backtest", "summary", s)
 
 
+def worse_model(con):
+    """The model's error 0.03 point higher on every gameweek: the guard must refuse it (lot 1.5)."""
+    s = _get(con, "backtest", "summary")
+    for r in s.get("series") or []:
+        if r.get("mae_model") is not None:
+            r["mae_model"] += 0.03
+    _put(con, "backtest", "summary", s)
+
+
 def null_blocks(con):
     s = _get(con, "backtest", "summary")
     s["captains"] = s["flags"] = None
@@ -98,10 +107,12 @@ def run_scenario(root: Path, name: str, alter=None, store=True, out_empty=False,
                          capture_output=True, text=True, encoding="utf-8")
     chk = subprocess.run([sys.executable, "-m", "fpl_edge", "check", "--quiet"], cwd=ENGINE, env=env,
                          capture_output=True, text=True, encoding="utf-8")
+    grd = subprocess.run([sys.executable, "-m", "fpl_edge", "guard", "--quiet"], cwd=ENGINE, env=env,
+                         capture_output=True, text=True, encoding="utf-8")
     after = tree_hash(d / "out")
     bt = _json(d / "out" / "backtest.json")
     return {
-        "export": exp.returncode, "check": chk.returncode,
+        "export": exp.returncode, "check": chk.returncode, "guard": grd.returncode,
         "changed": sorted(k for k in after if before.get(k) != after[k]),
         "removed": sorted(set(before) - set(after)),
         "protected_identical": all(after.get(k) == before.get(k) for k in PROTECTED),
@@ -132,6 +143,12 @@ SCENARIOS = [
      "empty cache directory: export fails, nothing written"),
     ("fresh-output-cold", {"alter": drop_backtest, "out_empty": True}, lambda r: r["check"] != 0,
      "no published snapshots and no backtest: check fails, so the workflow cannot publish"),
+    ("worse-model", {"alter": worse_model},
+     lambda r: r["export"] == 0 and r["check"] == 0 and r["protected_identical"] and r["guard"] == 1,
+     "backtest whose model is 0.03 point worse: refused, published one kept, guard fails the run"),
+    ("accepted-worse", {"alter": worse_model, "args": ("--force-backtest",)},
+     lambda r: r["export"] == 0 and r["changed"] == ["backtest.json"] and r["guard"] == 0,
+     "accept_backtest (--force-backtest) publishes it after review, and the guard then passes"),
     ("forced-smaller", {"alter": smaller_summary, "args": ("--force-backtest",)},
      lambda r: r["export"] == 0 and r["changed"] == ["backtest.json"] and r["seasons"] == 2,
      "--force-backtest is the only way to replace the published backtest by a smaller one"),
@@ -148,7 +165,7 @@ def main() -> int:
             r = run_scenario(root, name, **kwargs)
             ok = expect(r)
             failures += not ok
-            print(f"{'ok' if ok else 'KO'}  {name:18} export={r['export']} check={r['check']} "
+            print(f"{'ok' if ok else 'KO'}  {name:18} export={r['export']} check={r['check']} guard={r['guard']} "
                   f"changed={len(r['changed'])} removed={len(r['removed'])} "
                   f"protected_identical={r['protected_identical']} seasons={r['seasons']}  # {desc}")
             if not ok:

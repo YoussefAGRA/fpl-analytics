@@ -11,10 +11,11 @@ from . import config
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="fpl_edge", description="FPL Edge analytics engine")
     parser.add_argument("command", choices=["fotmob", "fetch", "parse", "build", "backtest", "export", "all",
-                                            "reference", "check", "publish"])
+                                            "reference", "check", "publish", "backtest-due", "guard"])
     parser.add_argument("--limit", type=int, default=None, help="max new FotMob matches (debug)")
     parser.add_argument("--force-backtest", action="store_true",
-                        help="export: publish the store's backtest even if it covers less than the published one")
+                        help="export: publish the store's backtest even if it covers less than the published one "
+                             "or fails the guard (an accepted change of the model)")
     parser.add_argument("--dry-run", action="store_true", help="publish: report what would happen, change nothing")
     parser.add_argument("--quiet", action="store_true")
     args = parser.parse_args(argv)

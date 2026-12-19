@@ -199,6 +199,14 @@ def publish(repo: Path | None = None, paths=PATHS, remote: str = "origin", branc
     raise PublishError(f"push rejected {attempts} times; local commit kept, nothing forced")
 
 
+def github_output_lines(values: dict[str, str]) -> None:
+    """Write name=value lines to GITHUB_OUTPUT when running in GitHub Actions."""
+    path = os.environ.get("GITHUB_OUTPUT")
+    if path:
+        with open(path, "a", encoding="utf-8") as f:
+            f.write("".join(f"{k}={v}\n" for k, v in values.items()))
+
+
 def github_output(res: dict) -> None:
     """Expose the result to later workflow steps when running in GitHub Actions."""
     path = os.environ.get("GITHUB_OUTPUT")

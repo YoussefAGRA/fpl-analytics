@@ -65,21 +65,24 @@ gh workflow enable  "Refresh data" -R YoussefAGRA/fpl-analytics
 gh workflow disable "Refresh data" -R YoussefAGRA/fpl-analytics
 gh workflow run "Refresh data" -R YoussefAGRA/fpl-analytics -f dry_run=true            # tout sauf la publication
 gh workflow run "Refresh data" -R YoussefAGRA/fpl-analytics -f dry_run=false -f backtest=true
+gh workflow run "Refresh data" -R YoussefAGRA/fpl-analytics -f dry_run=false -f accept_backtest=true   # après examen d'un garde-fou en échec
 gh run watch -R YoussefAGRA/fpl-analytics
 ```
 
 - Étapes, dans l'ordre :
   1. tests ;
   2. `fetch` ;
-  3. `backtest` (optionnel) ;
-  4. `build` ;
-  5. `reference` ;
-  6. `export` ;
-  7. `check` ;
-  8. sauvegarde du cache (toujours, même en cas d'échec) ;
-  9. `publish` (ou `publish --dry-run`) ;
-  10. hook Vercel si un commit a été poussé.
-- Toute étape en échec arrête la suite : rien n'est publié.
+  3. `backtest-due` : le backtest est dû si le publié a 28 jours ou plus ;
+  4. `backtest`, s'il est dû ou demandé (`backtest=true`, `accept_backtest=true`) ;
+  5. `build` ;
+  6. `reference` ;
+  7. `export` (`--force-backtest` avec `accept_backtest=true`) ;
+  8. `check` ;
+  9. sauvegarde du cache (toujours, même en cas d'échec) ;
+  10. `publish` (ou `publish --dry-run`) ;
+  11. hook Vercel si un commit a été poussé ;
+  12. `guard`, quand un backtest a tourné sans `accept_backtest` : échec si le modèle s'est dégradé (section 5).
+- Toute étape en échec arrête la suite : rien n'est publié. Seule exception, le garde-fou du backtest vient en dernier : les projections du jour sont publiées, puis le passage échoue.
 - Premier passage conseillé : `dry_run=true`. Il fait la collecte à froid (plusieurs heures, limite 300 min) et remplit le cache Actions sans rien publier.
 - Le cache Actions est enregistré sous `engine-data-<run_id>` et restauré depuis le plus récent (`engine-data-`). GitHub le purge après 7 jours sans accès : le passage suivant repart à froid, ce qui est sans danger (section 5).
 - Valider le fichier après toute modification : `python tools/workflow_check.py`. Ce contrôle hors ligne vérifie :
@@ -96,6 +99,7 @@ gh run watch -R YoussefAGRA/fpl-analytics
 | Cache vide (premier passage, purge) | `fetch` complet. Le backtest n'est pas recalculé : les blocs publiés sont conservés. La référence xP est réimportée depuis `engine/reference/` avec ses heures de capture d'origine. |
 | Store sans build | `export` échoue, `web/data/` intact, rien n'est publié. |
 | Résumé de backtest partiel ou vide | Refusé, le résumé publié est conservé. |
+| Modèle dégradé de plus de 0,02 point au backtest | Refusé, le résumé publié est conservé ; projections publiées, puis passage en échec. |
 | Aucun snapshot publié et aucun backtest | `check` échoue : impossible de publier un site sans backtest. |
 
 Recalculer le backtest :
@@ -103,6 +107,15 @@ Recalculer le backtest :
 - ou en local `python -m fpl_edge backtest` (~25 min), puis `export`.
 
 Le nouveau résumé ne remplace le publié que s'il couvre au moins autant de saisons et de prévisions. `python -m fpl_edge export --force-backtest` force le remplacement : à n'utiliser qu'après un backtest complet et vérifié.
+
+Garde-fou (lot 1.5) :
+- le robot relance le backtest de lui-même quand le publié a 28 jours ou plus (`backtest-due`), donc au moins une fois par mois ;
+- `export` compare le nouveau résumé au publié sur les journées que les deux couvrent : moyenne, journée par journée, de l'erreur absolue moyenne du modèle (`series`). Les nouvelles journées, plus faciles ou plus dures, ne comptent pas ;
+- si l'erreur augmente de plus de 0,02 point (`snapshots.GUARD_TOLERANCE`), le backtest publié reste la référence et le passage finit en échec (`guard`, dernière étape), ce qui déclenche l'alerte de GitHub. Les projections du jour sont publiées quand même ;
+- le classement (Spearman) est rapporté, pas jugé ;
+- à moins de 20 journées en commun, il n'y a rien à comparer : le garde-fou laisse passer ;
+- tant que rien n'est fait, le backtest reste dû et le passage quotidien reste rouge. Pour accepter le changement après examen : `accept_backtest=true`, ou en local `export --force-backtest` ;
+- le walk-forward est déterministe (graines fixes) : même code, mêmes données, mêmes chiffres. Une hausse vient donc du code ou de données sources révisées. Repères : la copie locale contre le robot, 0,0000 ; lot 1.1 contre lot 1.2, +0,0003 ; le recalibrage volontaire du lot 1.1, +0,016 d'erreur pour +0,051 de classement.
 
 Points de reprise (depuis le lot 1.1) :
 - chaque saison terminée est enregistrée dans le store avec l'empreinte du code du moteur (`stages.engine_fingerprint`, hachage des sources Python) ;
@@ -171,7 +184,7 @@ python tools/workflow_check.py
 ## 9. Contrôles après toute modification du moteur
 
 ```bash
-python -m pytest -q                  # 173 tests
+python -m pytest -q                  # 181 tests
 python tools/workflow_check.py       # workflow valide
 python tools/simulate_cache.py       # protections de l'export sur des copies (~3 min)
 python -m fpl_edge check             # snapshots publiables

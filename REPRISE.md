@@ -62,7 +62,7 @@ Historique du lot 1.1 : fait le 2026-12-18 sur la branche `lot-1-calibration` (c
 
 **Mise à jour du README (chiffres du lot 1.2) : FUSIONNÉE le 2026-12-19 avec l'accord de l'utilisateur (« Fusionne-le »).** Avance rapide `5fea29a..0331ed4`, poussée ; README affiché par GitHub et site vérifiés. La branche distante `lot-1.2-readme` existe encore : ne la supprimer qu'avec accord.
 
-**Lot 1.3 (minutes) : fait le 2026-12-19 sur la branche `lot-1.3-minutes`, après l'accord de l'utilisateur (« Oui, lance le 1.3 »). Non fusionné.**
+**Lot 1.3 (minutes) : fait le 2026-12-19 sur la branche `lot-1.3-minutes`, après l'accord de l'utilisateur (« Oui, lance le 1.3 ») ; FUSIONNÉ dans `main` le 2026-12-19 vers 13:15 UTC avec son accord (« Fusionne-le »).** Avance rapide `0331ed4..615bf4a`, poussée ; déploiement Vercel réussi, pages 200, `/api/optimize` 405 à un GET. Les projections passent au nouveau modèle au prochain passage du robot. La branche distante `lot-1.3-minutes` existe encore : ne la supprimer qu'avec accord. Ce paragraphe sur la fusion part avec la branche `lot-1.5-guard`.
 - Mesure sur une copie (62 457 cas, 5 saisons) : le modèle des minutes est déjà calibré au backtest (titularisation 52,5 % prévue pour 52,4 %, chaque composante à moins d'un point).
 - Raté principal, invisible au backtest : un joueur qui revient de blessure gardait quelques pour cent de chances d'être titulaire (João Pedro 1,7 %, Zubimendi 0,6 % en production), parce que la série de matchs manqués se lisait comme une mise à l'écart.
 - Correction, en production seulement (`players.explained_absences`, `RETURN_FACTOR`) : quand le statut FPL explique la série, ses matchs sortent de l'historique et un facteur de reprise s'applique (0,90 / 0,74 / 0,58 / 0,51 selon la longueur). Vérifié hors échantillon sur 664 retours : 57 % titulaires, 26 % prévus avant, 60 % maintenant (log-loss 1,02 → 0,63).
@@ -70,12 +70,19 @@ Historique du lot 1.1 : fait le 2026-12-18 sur la branche `lot-1-calibration` (c
 - Backtest inchangé (états identiques à 39 deadlines) ; sur une copie, seuls les 33 joueurs de retour changent, le classement des capitaines ne bouge pas.
 - Limites et piste (statuts FPL archivés par FPL-Core-Insights, téléchargement sur accord) : `docs/phase-2-plan.md`, lot 1.3. Tests 173 (6 nouveaux, `tests/test_returns.py`). Copie de travail : `scratchpad/l13`.
 
+**Lot 1.5 (garde-fou du backtest) : fait le 2026-12-19 sur la branche `lot-1.5-guard`, après l'accord de l'utilisateur (« Lance le lot 1.5 »). Non fusionné ; la fusion modifie le workflow.**
+- `python -m fpl_edge backtest-due` : le passage quotidien relance le backtest quand le publié a 28 jours ou plus (premier passage automatique vers le 16 janvier 2027).
+- `snapshots.backtest_guard` : erreur moyenne du modèle, journée par journée, sur les journées que les deux backtests couvrent. Au-delà de +0,02 point, `export` garde le backtest publié et la dernière étape (`python -m fpl_edge guard`) met le passage en échec, après la publication des projections du jour. Entrée `accept_backtest` pour accepter un changement après examen.
+- Contrôle sur les vrais backtests : même code 0,0000 ; lot 1.1 → 1.2 +0,0003 ; phase 1 → lot 1.1 +0,016 (recalibrage volontaire, +0,051 de classement), sous le seuil mais de peu.
+- Tests 181 (8 nouveaux, `tests/test_guard.py`) ; `workflow_check.py` valide ; `simulate_cache.py` avec deux scénarios de plus (modèle dégradé refusé, puis accepté). Détails : `docs/phase-2-plan.md`, lot 1.5. Copie de travail : `scratchpad/l15`.
+
 **Prochaines étapes** :
 1. ~~Lot 2.1~~ : aperçu vérifié, fusion faite, production vérifiée.
 2. ~~Lot 1.1~~ : fusionné, backtest republié, production vérifiée.
 3. ~~Lot 1.2 (cotes)~~ : fusionné le 2026-12-19, backtest publié, README fusionné, production vérifiée. Reste une décision de l'utilisateur : un second passage quotidien l'après-midi (modification du workflow).
-4. Lot 1.3 (minutes) : sur la branche `lot-1.3-minutes`, fusion sur accord. Après la fusion, vérifier dans le journal du robot la ligne « players back from an absence » et, dans `players.json`, les chances de titularisation des joueurs de retour.
-5. Suite du lot 1 : 1.5 garde-fou. Puis les lots 3 à 6.
+4. ~~Lot 1.3 (minutes)~~ : fusionné le 2026-12-19. Au prochain passage du robot, vérifier dans le journal du robot la ligne « players back from an absence » et, dans `players.json`, les chances de titularisation des joueurs de retour.
+5. Lot 1.5 (garde-fou) : sur la branche `lot-1.5-guard`, fusion sur accord (elle modifie le workflow).
+6. Puis les lots 3 à 6 (décision 6 pour le lot 4).
 
 ## 00. Lot 1.6 (builds reproductibles), du 2026-12-09 au 2026-12-17 — lire cette section en premier, puis la section 0
 

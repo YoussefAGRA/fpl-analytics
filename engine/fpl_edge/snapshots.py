@@ -5,6 +5,8 @@ Rules enforced here:
   backtest), the block already on disk is kept;
 - a backtest summary that covers less than the published one (fewer seasons or fewer forecasts) never
   replaces it unless explicitly forced;
+- nor does one that makes the model worse: a rise of the model's MAE above GUARD_TOLERANCE on the gameweeks
+  both cover keeps the published backtest as the reference (backtest_guard, lot 1.5);
 - snapshots are validated before they are published;
 - two snapshots that differ only by volatile keys (generation timestamps, solver times) are considered identical.
 """
@@ -12,7 +14,10 @@ from __future__ import annotations
 
 import json
 import logging
+from datetime import datetime, timezone
 from pathlib import Path
+
+import numpy as np
 
 log = logging.getLogger(__name__)
 
@@ -86,7 +91,65 @@ def choose_backtest(new: dict | None, published: dict | None, force: bool = Fals
         log.warning("backtest summary in the store covers less %s than the published one %s: keeping it",
                     backtest_coverage(new), backtest_coverage(published))
         return (published, "published")
+    guard = backtest_guard(new, published)
+    if not guard["ok"]:
+        log.warning("backtest guard: %s; keeping the published backtest as the reference", guard["reason"])
+        return (published, "published")
     return (new, "store")
+
+
+# ---------------------------------------------------------------------------- backtest guard (lot 1.5)
+GUARD_TOLERANCE = 0.02   # points per player-match: a larger rise of the model's MAE fails the guard
+GUARD_MIN_GWS = 20       # fewer gameweeks in common: nothing to compare
+BACKTEST_MAX_AGE_DAYS = 28  # the robot reruns the backtest when the published one is older
+
+
+def backtest_guard(new: dict | None, published: dict | None, tol: float = GUARD_TOLERANCE) -> dict:
+    """Has the model got worse? Mean of the per-gameweek MAE of the model (`series`) over the gameweeks both
+    backtests cover, so that new gameweeks (easier or harder) do not count as a change of the model. The walk
+    forward rebuilds each gameweek from the data before its deadline, with fixed random seeds: the same code
+    on the same data gives the same figures, and a rise points at the code or at revised source data.
+    The ranking (Spearman) is reported, not judged: the phase-2 plan sets the rule on the MAE.
+    Returns ok, gws (in common), mae_published, mae_new, delta, worse_gws, spearman_delta, by_season, reason."""
+    def series(s, col="mae_model"):
+        rows = (s or {}).get("series") or [] if isinstance(s, dict) else []
+        return {(r["season"], int(r["gw"])): float(r[col]) for r in rows
+                if isinstance(r, dict) and r.get(col) is not None and "season" in r and "gw" in r}
+
+    a, b = series(published), series(new)
+    keys = sorted(set(a) & set(b))
+    out = {"ok": True, "gws": len(keys), "tolerance": tol}
+    if len(keys) < GUARD_MIN_GWS:
+        out["reason"] = f"only {len(keys)} gameweeks in common (at least {GUARD_MIN_GWS} needed): nothing to compare"
+        return out
+    old = np.array([a[k] for k in keys])
+    cur = np.array([b[k] for k in keys])
+    by_season: dict[str, dict] = {}
+    for season in sorted({k[0] for k in keys}):
+        m = np.array([k[0] == season for k in keys])
+        by_season[season] = {"gws": int(m.sum()), "delta": round(float(cur[m].mean() - old[m].mean()), 4)}
+    delta = float(cur.mean() - old.mean())
+    ra, rb = series(published, "spearman_model"), series(new, "spearman_model")
+    rk = [k for k in keys if k in ra and k in rb]
+    rho = round(float(np.mean([rb[k] - ra[k] for k in rk])), 4) if rk else None
+    out.update(mae_published=round(float(old.mean()), 4), mae_new=round(float(cur.mean()), 4),
+               delta=round(delta, 4), worse_gws=int((cur > old + 1e-9).sum()), spearman_delta=rho,
+               by_season=by_season, ok=delta <= tol)
+    out["reason"] = (f"model MAE {out['mae_published']:.4f} -> {out['mae_new']:.4f} on {len(keys)} gameweeks in "
+                     f"common ({delta:+.4f}, tolerance +{tol}; worse on {out['worse_gws']})"
+                     + (f", ranking {rho:+.4f}" if rho is not None else ""))
+    return out
+
+
+def backtest_age_days(published: dict | None, now: datetime | None = None) -> float | None:
+    """Age of a published backtest in days (None when there is none or no readable date)."""
+    try:
+        t = datetime.fromisoformat(str((published or {})["generated_at"]).replace("Z", "+00:00"))
+    except (KeyError, TypeError, ValueError):
+        return None
+    if t.tzinfo is None:
+        t = t.replace(tzinfo=timezone.utc)
+    return ((now or datetime.now(timezone.utc)) - t).total_seconds() / 86400
 
 
 def keep(new, published, label: str, preserved: list[str]):

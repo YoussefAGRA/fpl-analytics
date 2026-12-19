@@ -84,7 +84,7 @@ python3 -m venv .venv
 source .venv/bin/activate                # Windows : .venv\Scripts\activate
 pip install -r requirements.lock         # versions exactes, identiques à la CI
 pip install --no-deps -e .
-python -m pytest -q                      # 173 tests
+python -m pytest -q                      # 181 tests
 ```
 
 Le store (`engine/data/`) n'est pas versionné. Un premier lancement collecte tout :
@@ -130,16 +130,17 @@ Pour travailler sans toucher aux vraies données, pointez `FPL_EDGE_DATA`, `FPL_
 
 ## Données et mise à jour
 
-Le workflow [`refresh.yml`](.github/workflows/refresh.yml) tourne chaque jour à 06:17 UTC sur GitHub Actions. Il enchaîne : tests → `fetch` → `build` → `reference` → `export` → `check` → `publish`. Le site se redéploie automatiquement sur Vercel à chaque publication.
+Le workflow [`refresh.yml`](.github/workflows/refresh.yml) tourne chaque jour à 06:17 UTC sur GitHub Actions. Il enchaîne : tests → `fetch` → `backtest` (s'il est dû) → `build` → `reference` → `export` → `check` → `publish` → garde-fou. Le site se redéploie automatiquement sur Vercel à chaque publication.
 
 Garde-fous :
 - une étape en échec arrête tout, et rien n'est publié ;
 - un backtest publié n'est jamais remplacé par un résultat vide ou moins complet ;
+- le backtest est relancé automatiquement chaque mois. Si l'erreur du modèle augmente de plus de 0,02 point sur les mêmes journées, l'ancien backtest reste la référence et le passage échoue, ce qui déclenche une alerte ;
 - seuls `web/data/` et `engine/reference/` sont commités, sans suppression ni push forcé ;
 - aucun commit quand seuls les horodatages changent ;
 - actions épinglées par SHA, dépendances exactes, permissions minimales.
 
-Un lancement manuel peut aussi recalculer le backtest (`backtest=true`) ou tout exécuter sans rien publier (`dry_run=true`).
+Un lancement manuel peut aussi recalculer le backtest (`backtest=true`), accepter après examen un backtest refusé par le garde-fou (`accept_backtest=true`), ou tout exécuter sans rien publier (`dry_run=true`).
 
 ## Sources
 

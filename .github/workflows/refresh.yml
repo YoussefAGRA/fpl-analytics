@@ -2,6 +2,9 @@
 #
 # Safety (see docs/data-operations.md):
 # - published backtest blocks are never replaced by null (cold cache) nor by a smaller backtest;
+# - the backtest reruns by itself once the published one is 28 days old; if the model's error got worse by more
+#   than 0.02 point on the gameweeks both cover, the published backtest stays the reference and the run ends
+#   red after publishing the day's projections (guard, lot 1.5). accept_backtest publishes it anyway;
 # - snapshots are validated (`fpl_edge check`) before anything is committed;
 # - `fpl_edge publish` refuses deletions, skips the commit when only timestamps changed, and pushes with
 #   `git pull --rebase` + retries; a conflict aborts without ever forcing;
@@ -25,6 +28,10 @@ on:
         default: false
       dry_run:
         description: "Run everything but publish nothing (no commit, no push)"
+        type: boolean
+        default: false
+      accept_backtest:
+        description: "Publish this run's backtest even if the guard finds the model worse (after review)"
         type: boolean
         default: false
 
@@ -69,8 +76,13 @@ jobs:
         working-directory: engine
         run: python -m fpl_edge fetch
 
+      - name: Is a backtest due
+        id: due
+        working-directory: engine
+        run: python -m fpl_edge backtest-due
+
       - name: Backtest
-        if: ${{ inputs.backtest == true }}
+        if: ${{ inputs.backtest == true || inputs.accept_backtest == true || steps.due.outputs.backtest == 'true' }}
         working-directory: engine
         run: python -m fpl_edge backtest
 
@@ -84,7 +96,14 @@ jobs:
 
       - name: Export snapshots
         working-directory: engine
-        run: python -m fpl_edge export
+        env:
+          ACCEPT: ${{ inputs.accept_backtest == true }}
+        run: |
+          if [ "$ACCEPT" = "true" ]; then
+            python -m fpl_edge export --force-backtest
+          else
+            python -m fpl_edge export
+          fi
 
       - name: Check snapshots
         working-directory: engine
@@ -123,3 +142,9 @@ jobs:
             curl -fsS -X POST "$HOOK" > /dev/null
             echo "Deploy hook called."
           fi
+
+      # Last, so the day's projections are published either way: a model that got worse leaves the run red.
+      - name: Backtest guard
+        if: ${{ inputs.accept_backtest != true && (inputs.backtest == true || steps.due.outputs.backtest == 'true') }}
+        working-directory: engine
+        run: python -m fpl_edge guard

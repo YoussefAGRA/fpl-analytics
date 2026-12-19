@@ -433,6 +433,58 @@ export type PlanWeek = {
   value: number;
 };
 
+/** one squad player's projections, as the entry route returns them for the "My team" page (lot 4) */
+export type SquadDetail = {
+  /** points distribution next gameweek, columns 0..20 (20 = 20 or more) */
+  hist: number[];
+  weeks: {
+    gw: number;
+    fixtures: Fx[];
+    avail: number | null;
+    p_play: number;
+    p60: number;
+    /** 10th, 25th, 50th, 75th and 90th percentiles of the simulated points */
+    q: [number, number, number, number, number];
+    p10plus: number;
+    pblank: number;
+  }[];
+};
+
+export type EntryHistoryRow = {
+  gw: number;
+  points: number;
+  total: number;
+  rank: number | null;
+  gw_rank: number | null;
+  value: number;
+  bank: number;
+  transfers: number;
+  cost: number;
+  bench: number;
+  chip: string | null;
+};
+
+/** what /api/entry/[id] returns */
+export type EntryData = {
+  id: number;
+  team: string;
+  manager: string;
+  gw: number;
+  picks_event: number;
+  squad: number[];
+  unknown: number[];
+  bank: number;
+  ft: number;
+  sell: Record<string, number>;
+  chips_available: string[];
+  chips_left?: { name: string; start: number; stop: number }[];
+  chips_used: { name: string; event: number }[];
+  summary?: { points: number | null; rank: number | null; value: number };
+  history?: EntryHistoryRow[];
+  picks?: { gw: number; order: number[]; captain: number | null; vice: number | null; chip: string | null };
+  detail?: Record<string, SquadDetail>;
+};
+
 export type SeasonCalendar = {
   weeks: { gw: number; deadline: string; fixtures: number; doubles: number[]; blanks: number[] }[];
   /** matches postponed without a new gameweek yet */

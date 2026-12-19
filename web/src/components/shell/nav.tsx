@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Binoculars, ClipboardList, Crown, House, Shield, Target } from "lucide-react";
+import { Binoculars, ClipboardList, Crown, House, Shield, Shirt, Target } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const TABS = [
@@ -11,6 +11,7 @@ const TABS = [
   { href: "/scout", label: "Scout", icon: Binoculars },
   { href: "/planner", label: "Planner", icon: ClipboardList },
   { href: "/teams", label: "Teams", icon: Shield },
+  { href: "/team", label: "My team", icon: Shirt },
 ];
 const DESKTOP_EXTRA = [{ href: "/backtest", label: "Backtest", icon: Target }];
 
@@ -60,7 +61,7 @@ export function BottomTabs() {
       aria-label="Main"
       className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-night/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
     >
-      <ul className="grid h-[var(--tab-h)] grid-cols-5">
+      <ul className="grid h-[var(--tab-h)] grid-cols-6">
         {TABS.map(({ href, label, icon: Icon }) => {
           const on = active(path, href);
           return (
@@ -69,11 +70,11 @@ export function BottomTabs() {
                 href={href}
                 aria-current={on ? "page" : undefined}
                 className={cn(
-                  "flex h-full flex-col items-center justify-center gap-1 text-[0.7rem] text-chalk-3",
+                  "flex h-full flex-col items-center justify-center gap-1 whitespace-nowrap text-[0.7rem] text-chalk-3",
                   on && "text-chalk",
                 )}
               >
-                <span className={cn("grid h-7 w-12 place-items-center rounded-full", on && "bg-armband/15")}>
+                <span className={cn("grid h-7 w-11 place-items-center rounded-full", on && "bg-armband/15")}>
                   <Icon className={cn("size-5", on && "text-armband")} aria-hidden />
                 </span>
                 {label}

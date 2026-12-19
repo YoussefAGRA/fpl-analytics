@@ -59,7 +59,7 @@ A night-match broadcast package.
 - Signature: the score-bug slab, slant-cut panels with huge shirt-number numerals for the GW hero and captain podium. Everything else is quiet: list rows with a club kit stripe, not a wall of identical cards.
 - Motion: one orchestrated entrance per page (numerals count up, shot dots drop in by xG), plus press and expand feedback. Reduced motion gives a static page.
 - Revision: the first instinct was PL purple + Barlow Condensed + Inter, the default sports-app look, and the brief rules out purple gradients. Replaced with floodlit navy/turf, an armband-amber accent and signage type.
-- Navigation: bottom tabs on mobile (Home, Captain, Scout, Planner, Teams), sidebar on desktop (+ Backtest).
+- Navigation: bottom tabs on mobile (Home, Captain, Scout, Planner, Teams, My team), sidebar on desktop (+ Backtest). My team was added as a sixth tab in phase 2 (lot 4).
 
 ## 4. Feature checklist
 

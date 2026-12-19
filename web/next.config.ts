@@ -13,6 +13,10 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  // the entry route reads the squad's player profiles (lot 4): ship them with its server function
+  outputFileTracingIncludes: {
+    "/api/entry/\\[id\\]": ["./data/players/*.json", "./data/players.json", "./data/meta.json"],
+  },
   images: {
     remotePatterns: [
       new URL("https://resources.premierleague.com/premierleague25/photos/players/**"),

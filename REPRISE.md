@@ -79,13 +79,19 @@ Historique du lot 1.1 : fait le 2026-12-18 sur la branche `lot-1-calibration` (c
 - Contrôles : 203 tests ; les 22 tests du moteur et de l'API de l'optimiseur aussi verts dans le venv `requirements.lock` ; tsc et eslint propres. Parcours vérifié sur une copie locale du site (`l22/webcopy`, données de la copie) avec l'équipe publique 1 : garder, vendre, exclure (nom affiché), banque 2 M£ respectée (2,3 M£ en GW20), 0 hit, option régulière, réglage impossible expliqué en 0,2 s, affichage mobile.
 - Commits : `88d8dfe` (le lot), puis ce complément de REPRISE.
 
-**Lot 3 (chips sur la saison) : fait le 2026-12-19 sur la branche `lot-3-chips` (créée depuis `8ab3bb8`), après l'accord de l'utilisateur (« Lance le lot 3 ») ; PAS ENCORE FUSIONNÉ : attendre son accord.**
+**Lot 3 (chips sur la saison) : fait le 2026-12-19 sur la branche `lot-3-chips` (créée depuis `8ab3bb8`), après l'accord de l'utilisateur (« Lance le lot 3 ») ; FUSIONNÉ dans `main` le 2026-12-19 avec son accord (« Fusionne-le »).** Avance rapide `8ab3bb8..743878b`, poussée ; déploiement Vercel réussi. Production vérifiée : pages 200, GET `/api/optimize` 405, `/api/entry/11` renvoie `chips_left`, plan des chips de l'équipe 11 : Wildcard GW17, +6,5, 10,9 s. **À vérifier au prochain passage du robot** : `meta.json` doit contenir `calendar`, et la frise « Rest of the season » apparaître dans `/planner`. La branche distante `lot-3-chips` existe encore : ne la supprimer qu'avec accord. Ce paragraphe sur la fusion est commité avec la branche `lot-4-dashboard`.
 - Code : `ilp.py` et sa copie identique `web/api/_ilp.py` (chips sur plusieurs semaines, `chip_plan`), `stages.py` (`season_calendar`, `meta.json` gagne `calendar`, +2 Ko), `web/api/optimize.py` (`chips_left`, 25 s pour le plan des chips), route `/api/entry/[id]` (`chips_left`), `chip-plan.tsx` (nouveau), `my-team.tsx` (case « Plan my chips », décochée par défaut), `planner/page.tsx` (frise « Rest of the season »), `types.ts`.
 - Tests : 220/220 (17 nouveaux : `tests/test_chips.py` et 1 dans `test_api_settings.py`) ; `tsc` et `eslint` propres ; build, export et check sur la copie `l3` : OK.
 - Vérifié sur une copie du site (données `l3`, doubles et blanks de test ajoutés à la copie seulement) : équipe 11 (Wildcard GW15, +6,8, 11 s), équipe 1 (Bench Boost sur la double de test en GW20, 22 s), frise, mobile 375 px (un débordement corrigé), console sans erreur.
 - Commits `8d8ef66` (code) et `fc26c7c` (docs), poussés. Aperçu Vercel construit et vérifié le 2026-12-19 (connexion Vercel de l'utilisateur dans le navigateur intégré) : https://fpl-analytics-web-git-lot-3-chips-agras-projects-412d01dc.vercel.app — équipe 11 : Wildcard GW17, +6,5, 7,8 s ; avec les 8 chips (liste fictive) : +27,1 en 8,3 s ; erreurs 405 et 400 ; pages 200 ; console propre.
 - Le robot publiera `calendar` dans `meta.json` au premier passage après la fusion ; avant, la frise est masquée et le plan des chips voit des semaines sans double ni blank.
 - Détails et mesures : `docs/phase-2-plan.md`, lot 3.
+
+**Lot 4 (dashboard « My team ») : fait le 2026-12-19 sur la branche `lot-4-dashboard` (créée depuis `743878b`), après l'accord de l'utilisateur (« Lance le lot 4 ») et sa décision 6 (« Sixth tab »). Non fusionné : la fusion attend son accord.**
+- Code : page `web/src/app/team/page.tsx` ; composants `web/src/components/team/` (`dashboard.tsx`, `next-gameweek.tsx`, `squad-table.tsx`, `compare.tsx`, `season.tsx`, `squad.ts` pour le meilleur XI, les échanges et les signaux) ; route `/api/entry/[id]` (historique, dernier XI, distributions des 15 joueurs) ; `next.config.ts` (fiches joueurs incluses dans la fonction de la route) ; `my-team.tsx` (option `preset` : équipe déjà chargée, plan au clic) ; `series.tsx` (axe inversé, échelle log, format, graduations) ; `nav.tsx` (sixième onglet) ; `types.ts`.
+- Le Planner n'a pas changé. Le moteur n'est pas touché (pas de nouveau test Python ; le calcul du meilleur XI est vérifié contre une recherche exhaustive sur 300 équipes, script `scratchpad/l4/test-squad.ts`).
+- Vérifié sur une copie du site (`scratchpad/l4/webcopy` ; le dossier `l22` de la session précédente a été effacé du scratchpad) avec l'équipe 11. Détails, mesures et corrections : `docs/phase-2-plan.md`, lot 4.
+- `tsc`, `eslint` et build de la copie : OK.
 
 **Lot 1.5 (garde-fou du backtest) : fait le 2026-12-19 sur la branche `lot-1.5-guard`, après l'accord de l'utilisateur (« Lance le lot 1.5 ») ; FUSIONNÉ dans `main` le 2026-12-19 vers 13:45 UTC avec son accord (« Fusionne-le »), informé que la fusion modifie le workflow.** Avance rapide `615bf4a..2057e40`, poussée ; déploiement Vercel réussi, pages 200 ; GitHub lit le nouveau workflow (« Refresh data » actif). La branche distante `lot-1.5-guard` existe encore : ne la supprimer qu'avec accord. Ce paragraphe sur la fusion est commité avec la branche `lot-2.2-constraints` (commit `88d8dfe`).
 - `python -m fpl_edge backtest-due` : le passage quotidien relance le backtest quand le publié a 28 jours ou plus (premier passage automatique vers le 16 janvier 2027).
@@ -99,7 +105,9 @@ Historique du lot 1.1 : fait le 2026-12-18 sur la branche `lot-1-calibration` (c
 3. ~~Lot 1.2 (cotes)~~ : fusionné le 2026-12-19, backtest publié, README fusionné, production vérifiée. Reste une décision de l'utilisateur : un second passage quotidien l'après-midi (modification du workflow).
 4. ~~Lot 1.3 (minutes)~~ : fusionné le 2026-12-19. Au prochain passage du robot, vérifier dans le journal du robot la ligne « players back from an absence » et, dans `players.json`, les chances de titularisation des joueurs de retour.
 5. ~~Lot 1.5 (garde-fou)~~ : fusionné le 2026-12-19. Au prochain passage, vérifier l'étape « Is a backtest due » (attendu : non, backtest publié le 19). Premier backtest automatique vers le 16 janvier 2027.
-6. Puis les lots 3 à 6 (décision 6 pour le lot 4).
+6. ~~Lot 3 (chips)~~ : fusionné le 2026-12-19. Au prochain passage du robot, vérifier `calendar` dans `meta.json` et la frise du Planner.
+7. Lot 4 (My team) : branche `lot-4-dashboard` poussée, aperçu Vercel à vérifier, fusion avec accord.
+8. Puis les lots 5 et 6.
 
 ## 00. Lot 1.6 (builds reproductibles), du 2026-12-09 au 2026-12-17 — lire cette section en premier, puis la section 0
 

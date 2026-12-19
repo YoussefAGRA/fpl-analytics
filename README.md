@@ -17,6 +17,7 @@ FPL Edge prévoit les points de chaque joueur sur les six prochaines journées, 
 | **Scout** `/scout` | Tous les joueurs projetés sur six journées, avantages de matchup, joueurs « dus » |
 | **Planner** `/planner` | Import de votre équipe par ID FPL, plan de transferts optimal sur 1 à 6 journées selon vos réglages (joueurs à garder, à vendre ou à ne jamais acheter, argent à garder, hits, joueurs réguliers), plan des chips (quelle puce jouer et quelle semaine, chips perdues après la GW19), calendrier de la saison (doubles et blanks), Wildcard et meilleur XI Free Hit |
 | **Teams** `/teams` | Difficulté du calendrier selon notre modèle, et points faibles de chaque défense |
+| **My team** `/team` | Votre équipe FPL (par ID) face aux projections : meilleur XI et capitaine de la prochaine journée avec la distribution de ses points, ordre du banc, points attendus sur six journées avec blessures, rotation, blanks, doubles et calendrier, échanges « et si » et comparaison de joueurs calculés dans le navigateur, transferts et chips, rang et valeur de la saison |
 | **Fiches** `/players/[id]`, `/teams/[id]` | Historique, projections et profil de tir de chaque joueur et de chaque équipe |
 | **Backtest** `/backtest` | Performance des projections journée par journée sur cinq saisons, face au xP officiel de FPL |
 

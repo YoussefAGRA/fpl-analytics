@@ -1,13 +1,25 @@
-import { getMeta, playerMap } from "@/lib/data";
+import { getMeta, getProfile, playerMap } from "@/lib/data";
+import type { SquadDetail } from "@/lib/types";
 
 // FPL proxy for "My team": the browser cannot call the FPL API directly (no CORS), so this route reads the public
-// entry endpoints server-side and returns only what the planner needs. Nothing is stored.
+// entry endpoints server-side and returns only what the planner and the "My team" page need. Nothing is stored.
 const FPL = "https://fantasy.premierleague.com/api";
 const HEADERS = { "User-Agent": "FPL Edge planner (team import)", Accept: "application/json" };
 
-type Pick = { element: number };
+type Pick = { element: number; position: number; is_captain: boolean; is_vice_captain: boolean };
 type Transfer = { element_in: number; element_in_cost: number; event: number; time: string };
-type HistoryRow = { event: number; bank: number; event_transfers: number };
+type HistoryRow = {
+  event: number;
+  points: number;
+  total_points: number;
+  rank: number | null;
+  overall_rank: number | null;
+  value: number;
+  bank: number;
+  event_transfers: number;
+  event_transfers_cost: number;
+  points_on_bench: number;
+};
 type ChipRow = { name: string; event: number };
 
 async function get<T>(path: string): Promise<T> {
@@ -29,6 +41,8 @@ export async function GET(_req: Request, ctx: RouteContext<"/api/entry/[id]">) {
       player_last_name: string;
       started_event: number;
       current_event: number | null;
+      summary_overall_points: number | null;
+      summary_overall_rank: number | null;
     }>(`/entry/${id}/`);
     if (!entry.current_event) return Response.json({ error: "This team has not played a gameweek yet." }, { status: 404 });
 
@@ -44,6 +58,25 @@ export async function GET(_req: Request, ctx: RouteContext<"/api/entry/[id]">) {
       picks = await get<{ picks: Pick[]; active_chip: string | null }>(`/entry/${id}/event/${picksEvent}/picks/`);
     }
     const squad = picks.picks.map((p) => p.element);
+    // the squad's projections for the "My team" page: points distribution next week, fixtures and availability
+    const detail: Record<number, SquadDetail> = {};
+    for (const el of squad) {
+      const prof = getProfile(el);
+      if (!prof) continue;
+      detail[el] = {
+        hist: prof.hist ?? [],
+        weeks: prof.projection.map((w) => ({
+          gw: w.gw,
+          fixtures: w.fixtures,
+          avail: w.avail,
+          p_play: w.p_play,
+          p60: w.p60,
+          q: [w.p10, w.p25, w.p50, w.p75, w.p90],
+          p10plus: w.p10plus,
+          pblank: w.pblank,
+        })),
+      };
+    }
 
     // purchase price: last transfer in; players kept from the first squad use their price in the first gameweek
     const fhEvents = new Set(history.chips.filter((c) => c.name === "freehit").map((c) => c.event));
@@ -106,6 +139,29 @@ export async function GET(_req: Request, ctx: RouteContext<"/api/entry/[id]">) {
         chips_available: [...new Set(available)],
         chips_left: left,
         chips_used: used,
+        // lot 4: the season so far, the last team picked and the squad's projections
+        summary: { points: entry.summary_overall_points, rank: entry.summary_overall_rank, value: (last?.value ?? 0) / 10 },
+        history: history.current.map((h) => ({
+          gw: h.event,
+          points: h.points,
+          total: h.total_points,
+          rank: h.overall_rank,
+          gw_rank: h.rank,
+          value: h.value / 10,
+          bank: h.bank / 10,
+          transfers: h.event_transfers,
+          cost: h.event_transfers_cost,
+          bench: h.points_on_bench,
+          chip: chipAt.get(h.event) ?? null,
+        })),
+        picks: {
+          gw: picksEvent,
+          order: picks.picks.toSorted((a, b) => a.position - b.position).map((p) => p.element),
+          captain: picks.picks.find((p) => p.is_captain)?.element ?? null,
+          vice: picks.picks.find((p) => p.is_vice_captain)?.element ?? null,
+          chip: picks.active_chip,
+        },
+        detail,
       },
       { headers: { "Cache-Control": "no-store" } },
     );

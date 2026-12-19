@@ -3,23 +3,9 @@
 import { useState, useSyncExternalStore } from "react";
 import { ChipPlan } from "@/components/planner/chip-plan";
 import { PlanView, type Person, type TeamLook } from "@/components/planner/plan-view";
-import type { ChipPlan as ChipPlanData, PlanResult } from "@/lib/types";
+import type { ChipPlan as ChipPlanData, EntryData as Entry, PlanResult } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-type Entry = {
-  id: number;
-  team: string;
-  manager: string;
-  gw: number;
-  squad: number[];
-  bank: number;
-  ft: number;
-  sell: Record<string, number>;
-  chips_available: string[];
-  /** chips not played yet, with their windows (absent from an older entry route) */
-  chips_left?: { name: string; start: number; stop: number }[];
-  unknown: number[];
-};
 type ChipReport = Record<string, { best: { gw: number; gain: number; player?: number } | null; by_gw: { gw: number; gain: number }[] }>;
 type Plan = PlanResult & { people: Record<number, Person>; gws: number[]; chips?: ChipReport; chip_plan?: ChipPlanData; note?: string };
 type Opts = {
@@ -37,7 +23,9 @@ type Opts = {
 };
 
 const CHIP_NAME: Record<string, string> = { wildcard: "Wildcard", freehit: "Free Hit", bboost: "Bench Boost", "3xc": "Triple Captain" };
-const KEY = "fpl-edge:entry";
+/** the last FPL ID used on this device (shared by the planner and the "My team" page) */
+export const ENTRY_KEY = "fpl-edge:entry";
+const KEY = ENTRY_KEY;
 const POS_ORDER = { GKP: 0, DEF: 1, MID: 2, FWD: 3 } as const;
 
 function Segmented<T extends string | number>({ label, value, options, onChange }: { label: string; value: T; options: { v: T; l: string }[]; onChange: (v: T) => void }) {
@@ -63,17 +51,19 @@ function Segmented<T extends string | number>({ label, value, options, onChange 
 
 const noSubscribe = () => () => {};
 
-export function MyTeam({ teams, riskReady }: { teams: TeamLook; riskReady: boolean }) {
+/** The transfer planner for an imported squad. `preset`: a team already loaded by the page ("My team", lot 4): no
+ *  ID form and no automatic plan; the plan runs when asked. */
+export function MyTeam({ teams, riskReady, preset }: { teams: TeamLook; riskReady: boolean; preset?: Entry }) {
   // the last ID used on this device pre-fills the field (read after hydration, empty on the server)
   const saved = useSyncExternalStore(noSubscribe, () => window.localStorage.getItem(KEY) ?? "", () => "");
   const [typed, setId] = useState<string | null>(null);
   const id = typed ?? saved;
-  const [entry, setEntry] = useState<Entry | null>(null);
+  const [entry, setEntry] = useState<Entry | null>(preset ?? null);
   const [plan, setPlan] = useState<Plan | null>(null);
   const [busy, setBusy] = useState<"entry" | "plan" | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [ft, setFt] = useState(1);
-  const [bank, setBank] = useState(0);
+  const [ft, setFt] = useState(preset?.ft ?? 1);
+  const [bank, setBank] = useState(preset?.bank ?? 0);
   const [horizon, setHorizon] = useState(6);
   const [hits, setHits] = useState(2);
   const [chip, setChip] = useState("none");
@@ -169,26 +159,28 @@ export function MyTeam({ teams, riskReady }: { teams: TeamLook; riskReady: boole
 
   return (
     <div className="space-y-4">
-      <form onSubmit={load} className="flex flex-wrap items-end gap-2 rounded-lg bg-stand p-4">
-        <label className="min-w-0 flex-1">
-          <span className="mb-1 block text-[0.85rem] text-chalk-2">Your FPL ID</span>
-          <input
-            value={id}
-            onChange={(e) => setId(e.target.value)}
-            inputMode="numeric"
-            autoComplete="off"
-            placeholder="e.g. 1234567"
-            className="min-h-11 w-full rounded-md border border-line bg-night px-3 text-chalk placeholder:text-chalk-3 focus:border-armband focus:outline-none"
-          />
-        </label>
-        <button type="submit" disabled={busy !== null} className="min-h-11 rounded-md bg-armband px-5 font-semibold text-night disabled:opacity-60">
-          {busy === "entry" ? "Loading team" : "Load my team"}
-        </button>
-        <p className="w-full text-micro text-chalk-3">
-          Find it in the address of your Points page: fantasy.premierleague.com/entry/<strong className="text-chalk-2">1234567</strong>/event/14. Only public
-          team data is read; nothing is stored.
-        </p>
-      </form>
+      {!preset && (
+        <form onSubmit={load} className="flex flex-wrap items-end gap-2 rounded-lg bg-stand p-4">
+          <label className="min-w-0 flex-1">
+            <span className="mb-1 block text-[0.85rem] text-chalk-2">Your FPL ID</span>
+            <input
+              value={id}
+              onChange={(e) => setId(e.target.value)}
+              inputMode="numeric"
+              autoComplete="off"
+              placeholder="e.g. 1234567"
+              className="min-h-11 w-full rounded-md border border-line bg-night px-3 text-chalk placeholder:text-chalk-3 focus:border-armband focus:outline-none"
+            />
+          </label>
+          <button type="submit" disabled={busy !== null} className="min-h-11 rounded-md bg-armband px-5 font-semibold text-night disabled:opacity-60">
+            {busy === "entry" ? "Loading team" : "Load my team"}
+          </button>
+          <p className="w-full text-micro text-chalk-3">
+            Find it in the address of your Points page: fantasy.premierleague.com/entry/<strong className="text-chalk-2">1234567</strong>/event/14. Only public
+            team data is read; nothing is stored.
+          </p>
+        </form>
+      )}
 
       {error && (
         <p role="alert" className="rounded-md border border-flare/50 bg-flare/10 px-4 py-3 text-[0.9rem] text-chalk">
@@ -198,15 +190,21 @@ export function MyTeam({ teams, riskReady }: { teams: TeamLook; riskReady: boole
 
       {entry && (
         <div className="rounded-lg bg-stand p-4">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <div>
-              <h3 className="heading text-[1.6rem]">{entry.team}</h3>
-              <p className="text-[0.82rem] text-chalk-2">
-                {entry.manager}, planning from gameweek {entry.gw}
-              </p>
+          {preset ? (
+            <p className="text-[0.85rem] text-chalk-2">
+              Settings for the plan, from gameweek {entry.gw}. Free transfers and bank come from your FPL history; change them if they are wrong.
+            </p>
+          ) : (
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <div>
+                <h3 className="heading text-[1.6rem]">{entry.team}</h3>
+                <p className="text-[0.82rem] text-chalk-2">
+                  {entry.manager}, planning from gameweek {entry.gw}
+                </p>
+              </div>
+              {entry.unknown.length > 0 && <p className="text-[0.8rem] text-armband">{entry.unknown.length} player(s) could not be matched.</p>}
             </div>
-            {entry.unknown.length > 0 && <p className="text-[0.8rem] text-armband">{entry.unknown.length} player(s) could not be matched.</p>}
-          </div>
+          )}
           <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_0.8fr_1fr]">
             <Segmented label="Free transfers (estimated)" value={ft} options={[0, 1, 2, 3, 4, 5].map((v) => ({ v, l: String(v) }))} onChange={setFt} />
             <div>

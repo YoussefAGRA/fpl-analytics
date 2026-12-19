@@ -401,15 +401,26 @@ Incident sans conséquence : le moniteur local s'est arrêté (`exit 4`) quand l
 - **Contrôles.** 220 tests, dont 17 nouveaux : `tests/test_chips.py` (16 : chip jouée deux fois, Free Hit consécutives refusées, deux chips la même semaine refusées, chips qui expirent placées et chips qui attendent gardées, chip perdue faute de place, chip qui attend placée sur une double, Wildcard suivi d'un Bench Boost essayé, calendrier des doubles, blanks et matchs reportés, et 8 calendriers de chips tirés au hasard vérifiés par le contrôleur indépendant des tests de propriétés) et 1 dans `tests/test_api_settings.py` (le plan des chips par l'API). Build, export et check sur une copie des données : OK. `tsc` et `eslint` propres.
 
 ### Lot 4 : dashboard interactif « Mon équipe »
-- 4.1 Nouvelle page après import de l'ID FPL :
-  - xP de l'équipe sur 6 GW ;
-  - capitaine choisi parmi ses propres joueurs, avec la distribution des points ;
-  - ordre du banc ;
-  - signaux de risque (blessure, rotation, calendrier) ;
-  - transferts proposés (lot 2) et conseil de chip (lot 3) ;
-  - historique de rang et de valeur (`entry/{id}/history`).
-- 4.2 Interactions côté client sur les snapshots existants : simulation « et si » (échange de joueur, changement de capitaine), comparaison de 2 à 3 joueurs, filtres. Aucun compte et aucune donnée envoyée ailleurs qu'à l'API FPL ; l'ID reste en localStorage.
-- 4.3 Navigation : ajouter ce dashboard dans les onglets mobiles. Choix à faire : remplacer un onglet ou en ajouter un sixième.
+**Fait le 2026-12-19 sur la branche `lot-4-dashboard`, après l'accord de l'utilisateur (« Lance le lot 4 ») et sa décision 6 (sixième onglet).**
+- 4.3 **Navigation.** Nouvelle page `/team`, « My team », en sixième onglet mobile (six colonnes de 63 px à 375 px ; 53 px à 320 px) et dans la barre latérale avant Backtest. Aucun onglet retiré. Le Planner garde son propre import d'équipe : rien n'y change.
+- 4.1 **La page**, après l'import de l'ID FPL (le même ID que le Planner, gardé dans le `localStorage` de l'appareil) :
+  - en-tête : rang général, points totaux, points de la dernière journée (« so far, still being played » tant qu'elle n'est pas terminée), valeur de l'équipe (prix du marché plus la banque, comme le champ `value` de FPL, vérifié sur deux équipes), banque, transferts gratuits estimés ;
+  - « Gameweek N » : le meilleur XI de l'équipe pour la prochaine journée sur un terrain, le capitaine compté deux fois, et la comparaison avec le XI et le capitaine de la dernière journée jouée ;
+  - capitaine : les quatre meilleurs titulaires, avec la chance de 20 points ou plus et le risque de 2 points ou moins comme dans la page Captain ; au choix d'un joueur, sa distribution de points (histogramme), son intervalle et l'écart avec le meilleur choix ;
+  - ordre du banc : le gardien remplaçant, puis les remplaçants par points attendus, avec leur chance de jouer 60 minutes ;
+  - l'équipe sur six journées : points attendus par journée avec l'adversaire (barre de couleur selon la difficulté du tableau des calendriers), total, et signaux : blessure, doute (avec le pourcentage et la nouvelle FPL en info-bulle), suspension, titularisation sous 60 %, blank, double, calendrier difficile ou facile sur trois journées (moyenne de difficulté ≥ 4 ou ≤ 5/3, attaque pour milieux et attaquants, défense pour les autres ; environ un quart des clubs à chaque bout) ;
+  - transferts et chips : le planner des lots 2 et 3, sur l'équipe déjà chargée (sans formulaire ni calcul automatique : le plan part au clic) ;
+  - la saison : meilleure journée et moyenne (sans la journée en cours), points laissés sur le banc, points perdus en hits, rang général (échelle logarithmique, le meilleur rang en haut) et valeur de l'équipe journée par journée, et le tableau de chaque journée.
+- 4.2 **Interactions dans le navigateur**, sur les données publiées, sans rien envoyer :
+  - « et si » : échanger un joueur contre un joueur du même poste, abordable (banque plus prix de vente FPL) et dans la limite de 3 par club ; la page recalcule le meilleur XI de chaque journée, le total sur six journées, les hits au-delà des transferts gratuits et le gain net ; échanges annulables un par un ou tous ;
+  - capitaine au choix parmi les titulaires ;
+  - comparaison de 1 à 3 joueurs (de l'équipe ou par recherche) : prix, sélection, points attendus par journée avec l'adversaire, total, titularisation, 60 minutes, forme, points, statut ; le meilleur chiffre de chaque ligne projetée en ambre ;
+  - filtres : poste, et « seulement les joueurs avec un signal ».
+- **Calcul du meilleur XI** (`web/src/components/team/squad.ts`) : le minimum de chaque poste, puis les meilleurs restants tant que le poste a de la place. Optimal parce qu'un joueur de plus à un poste ne vaut jamais plus que le précédent. Vérifié contre une recherche exhaustive sur 300 équipes tirées au hasard (écart maximal 3e-14).
+- **Données.** La route `/api/entry/[id]` renvoie en plus l'historique de la saison (`entry/{id}/history`, sans appel FPL de plus), le dernier XI, le capitaine et le vice-capitaine, et, pour les 15 joueurs, la distribution des points de la prochaine journée et les quantiles des six journées (lus dans `data/players/<id>.json`). `next.config.ts` inclut ces fichiers dans la fonction de la route ; le build le confirme (683 fiches tracées). La page envoie au navigateur les ~680 joueurs projetés en version courte : 39 Ko compressés pour le HTML de `/team`.
+- **Graphiques.** `SeriesChart` gagne un axe inversé, une échelle logarithmique, un format de valeur et des graduations rondes (500k, 1M, 2M, 5M ; £100m à £104m). Une seule série par graphique, pas de double axe ; le tableau de chaque journée sert de vue texte.
+- **Vérifié sur une copie du site** (`scratchpad/l4/webcopy`, une blank GW18 et une double GW20 de test ajoutées à la copie seulement) : équipe publique 11 ; signaux de blank, de double et de rotation affichés, filtre des signaux (3 joueurs) ; échange Belloumi → Gomez : +2,3 points sur six journées (Belloumi était surtout remplaçant), £0,9m restant ; capitaine Rogers : −1,0 ; comparaison Haaland, Isak et recherche ; plan de transferts depuis la page en 7,8 s ; Planner inchangé ; mobile 375 px sans débordement ; console sans erreur. Deux corrections pendant la vérification : la journée en cours comptait 0 point dans la moyenne, et les graduations des graphiques étaient coupées et pas rondes.
+- **Contrôles.** `tsc` et `eslint` propres ; build de production de la copie : OK (719 pages). Le moteur n'est pas touché.
 
 ### Lot 5 : finition de l'interface Floodlit
 - 5.1 Animations d'entrée prévues par step0 (chiffres qui défilent, une entrée orchestrée par page), désactivées avec reduced motion.
@@ -434,5 +445,5 @@ Incident sans conséquence : le moniteur local s'est arrêté (`exit 4`) quand l
    - ~~Activation quotidienne~~ : faite le 2026-12-17 à 17:35 UTC, avec l'accord de l'utilisateur. Cron à 06:17 UTC.
 4. Où tournent les builds de référence : CI (après le lot 0) ou en local avant chaque deadline. Le xP FPL de la GW16 a été capturé en CI le 2026-12-17. Celui de la GW17 doit l'être avant le 2026-12-26 à 11:00 UTC.
 5. ~~Déploiement Vercel (0.8)~~ : fait le 2026-12-17 par l'utilisateur (import), vérifié en production le même jour.
-6. Navigation du dashboard : sixième onglet ou remplacement.
+6. ~~Navigation du dashboard~~ : sixième onglet, décidé par l'utilisateur le 2026-12-19 ; fait au lot 4.
 7. ~~Utilisation des cotes des bookmakers comme entrée du modèle (lot 1.2)~~ : oui, décidé par l'utilisateur le 2026-12-18 (« Oui, utilise-les »). Résultat mesuré au lot 1.2.

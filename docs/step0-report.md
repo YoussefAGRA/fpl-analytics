@@ -57,7 +57,7 @@ A night-match broadcast package.
 - Colours: Night `#0B1626` (background), Stand `#13233A` (raised panels), Turf `#0E3B2B` with stripe `#124633` (pitch graphics), Chalk `#F1F3EA` (text, pitch lines), Armband amber `#FFB81C` (captain, key numerals, primary actions), Signal teal `#27E0BE` (good / undervalued), Flare `#FF4F5E` (bad / overvalued). Club colours appear as kit stripes and photo glows.
 - Type: Big Shoulders Display (condensed stadium signage) for numerals and headings; Archivo (variable width) for UI and data with tabular figures. Sentence case.
 - Signature: the score-bug slab, slant-cut panels with huge shirt-number numerals for the GW hero and captain podium. Everything else is quiet: list rows with a club kit stripe, not a wall of identical cards.
-- Motion: one orchestrated entrance per page (numerals count up, shot dots drop in by xG), plus press and expand feedback. Reduced motion gives a static page.
+- Motion: one orchestrated entrance per page (numerals count up, shot dots drop in by xG), plus press and expand feedback. Reduced motion gives a static page. Built in phase 2 (lot 5): the first page of a visit shows at once, pages opened from a link play the entrance.
 - Revision: the first instinct was PL purple + Barlow Condensed + Inter, the default sports-app look, and the brief rules out purple gradients. Replaced with floodlit navy/turf, an armband-amber accent and signage type.
 - Navigation: bottom tabs on mobile (Home, Captain, Scout, Planner, Teams, My team), sidebar on desktop (+ Backtest). My team was added as a sixth tab in phase 2 (lot 4).
 

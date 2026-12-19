@@ -14,6 +14,7 @@ import { getMeta, getPlayers, getProfile, playerMap, teamMap } from "@/lib/data"
 import { AXIS_LABEL, num, pct, POS_LABEL, prevSeason, price, SEASON_SHORT, signed } from "@/lib/format";
 import type { Profile, WindowStats } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { CountUp } from "@/components/count-up";
 
 export function generateStaticParams() {
   return getPlayers().map((p) => ({ id: String(p.id) }));
@@ -109,7 +110,7 @@ export default async function PlayerPage({ params }: PageProps<"/players/[id]">)
                   </div>
                 </div>
                 <div className="slab bg-armband py-1.5 pr-6 pl-3 text-night" style={{ "--cut": "12px" } as React.CSSProperties}>
-                  <div className="num text-[2.4rem]">{num(next.xp)}</div>
+                  <div className="num text-[2.4rem]"><CountUp text={num(next.xp)} /></div>
                   <div className="text-[0.7rem] font-semibold">projected</div>
                 </div>
               </div>
@@ -168,7 +169,7 @@ export default async function PlayerPage({ params }: PageProps<"/players/[id]">)
       {/* Form */}
       <Section title="Recent form" sub="Underlying numbers over different windows. Per-90 figures need some minutes to mean much." id="form">
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-          <div className="scroll-x rounded-lg bg-stand">
+          <div className="scroll-x rounded-lg bg-stand" tabIndex={0} role="region" aria-label="Recent form">
             <WindowsTable w={p.windows} gk={gk} />
           </div>
           <div className="space-y-4 rounded-lg bg-stand p-4">
@@ -230,7 +231,7 @@ export default async function PlayerPage({ params }: PageProps<"/players/[id]">)
 
       {/* Match log */}
       <Section title="Match by match" id="games">
-        <div className="scroll-x rounded-lg bg-stand">
+        <div className="scroll-x rounded-lg bg-stand" tabIndex={0} role="region" aria-label="Match by match">
           <table className="w-full min-w-[40rem] text-[0.82rem] tab">
             <thead className="text-micro text-chalk-3">
               <tr className="border-b border-line text-right">
@@ -276,7 +277,7 @@ export default async function PlayerPage({ params }: PageProps<"/players/[id]">)
 
       {p.history.length > 0 && (
         <Section title="Past seasons" id="history">
-          <div className="scroll-x rounded-lg bg-stand">
+          <div className="scroll-x rounded-lg bg-stand" tabIndex={0} role="region" aria-label="Past seasons">
             <table className="w-full min-w-[36rem] text-[0.82rem] tab">
               <thead className="text-micro text-chalk-3">
                 <tr className="border-b border-line text-right">

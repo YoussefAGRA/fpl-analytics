@@ -8,6 +8,7 @@ import { bestXI, lineupPoints, type Lineup, type Lines, type Lite } from "@/comp
 import { pct } from "@/lib/format";
 import type { EntryData } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { CountUp } from "@/components/count-up";
 
 const signed = (x: number) => `${x >= 0 ? "+" : "−"}${Math.abs(x).toFixed(1)}`;
 
@@ -84,7 +85,7 @@ export function NextGameweek({
         <div className="min-w-0 space-y-4">
           <div className="rounded-lg bg-stand p-4">
             <div className="text-micro text-chalk-3">Projected points, gameweek {gw}</div>
-            <div className="num mt-1 text-[2.4rem] text-armband">{points.toFixed(1)}</div>
+            <div className="num mt-1 text-[2.4rem] text-armband"><CountUp text={points.toFixed(1)} /></div>
             {lastPoints != null && !changed && (
               <p className="mt-1 text-[0.85rem] text-chalk-2">
                 {Math.abs(points - lastPoints) < 0.05 ? (

@@ -24,9 +24,10 @@ export function Sidebar() {
   const path = usePathname();
   return (
     <aside className="sticky top-0 hidden h-dvh flex-col border-r border-line bg-night px-3 py-6 md:flex">
-      <Link href="/" className="mb-8 flex min-h-11 items-center gap-1 px-3" aria-label="FPL Edge home">
+      <Link href="/" className="mb-8 flex min-h-11 items-center gap-1 px-3">
         <span className="num text-[2rem] text-chalk">FPL</span>
         <span className="num text-[2rem] text-armband">Edge</span>
+        <span className="sr-only">, home</span>
       </Link>
       <nav className="flex flex-col gap-1" aria-label="Main">
         {[...TABS, ...DESKTOP_EXTRA].map(({ href, label, icon: Icon }) => {

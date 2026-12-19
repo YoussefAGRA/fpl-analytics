@@ -189,7 +189,7 @@ function FlagsBacktest({ stats, horizon }: { stats: FlagStat[]; horizon: number 
         Every past gameweek we flagged players with the same rules, using only data known at the time, then compared their points per match over the
         next {horizon} gameweeks with the {horizon} before.
       </p>
-      <div className="scroll-x mt-3">
+      <div className="scroll-x mt-3" tabIndex={0} role="region" aria-label="Past results of the flags">
         <table className="w-full min-w-[24rem] text-[0.82rem] tab">
           <thead className="text-micro text-chalk-3">
             <tr className="border-b border-line text-left">

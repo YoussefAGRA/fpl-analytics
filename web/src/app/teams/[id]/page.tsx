@@ -79,7 +79,7 @@ export default async function TeamPage({ params }: PageProps<"/teams/[id]">) {
       </header>
 
       <Section title="Fixtures" id="fixtures">
-        <div className="scroll-x">
+        <div className="scroll-x" tabIndex={0} role="region" aria-label="Fixtures, scrolls sideways">
           <div className="grid min-w-[36rem] grid-cols-6 gap-1.5">
             {t.fdr.map((g) => (
               <div key={g.gw} className="rounded-md bg-stand p-2">

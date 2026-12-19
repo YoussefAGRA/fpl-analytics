@@ -10,6 +10,7 @@ import { getCaptain, getFixtures, getMeta, getValue, playerMap, teamMap } from "
 import { num, pct, POS_LABEL } from "@/lib/format";
 import type { Pos } from "@/lib/types";
 import { backtestHeadline, bestByPosition, teamFixtures } from "@/lib/view";
+import { CountUp } from "@/components/count-up";
 
 export default function Home() {
   const meta = getMeta();
@@ -58,15 +59,15 @@ export default function Home() {
               </div>
               <div className="mt-4 grid grid-cols-3 gap-2 md:flex md:flex-wrap">
                 <div className="slab bg-armband py-2 pr-6 pl-3 text-night" style={{ "--cut": "12px" } as React.CSSProperties}>
-                  <div className="num text-[2.1rem] md:text-[2.6rem]">{num(top.cap)}</div>
+                  <div className="num text-[2.1rem] md:text-[2.6rem]"><CountUp text={num(top.cap)} /></div>
                   <div className="text-[0.72rem] font-semibold">captain points</div>
                 </div>
                 <div className="rounded-md bg-night/55 px-3 py-2">
-                  <div className="num text-[2.1rem] text-chalk md:text-[2.6rem]">{pct(top.p10plus)}</div>
+                  <div className="num text-[2.1rem] text-chalk md:text-[2.6rem]"><CountUp text={pct(top.p10plus)} /></div>
                   <div className="text-[0.72rem] text-chalk-2">chance of 20+</div>
                 </div>
                 <div className="rounded-md bg-night/55 px-3 py-2">
-                  <div className="num text-[2.1rem] text-chalk md:text-[2.6rem]">{pct(top.p60)}</div>
+                  <div className="num text-[2.1rem] text-chalk md:text-[2.6rem]"><CountUp text={pct(top.p60)} /></div>
                   <div className="text-[0.72rem] text-chalk-2">plays 60 mins</div>
                 </div>
               </div>
@@ -168,12 +169,12 @@ export default function Home() {
               <div className="mt-3 grid grid-cols-2 gap-3">
                 <div>
                   <div className="text-micro text-chalk-3">Our average miss</div>
-                  <div className="num mt-1 text-[2.2rem] text-armband">{num(bt.model.mae, 2)}</div>
+                  <div className="num mt-1 text-[2.2rem] text-armband"><CountUp text={num(bt.model.mae, 2)} /></div>
                   <div className="text-micro text-chalk-2">points per player</div>
                 </div>
                 <div>
                   <div className="text-micro text-chalk-3">FPL&apos;s own forecast</div>
-                  <div className="num mt-1 text-[2.2rem] text-chalk">{num(bt.fpl.mae, 2)}</div>
+                  <div className="num mt-1 text-[2.2rem] text-chalk"><CountUp text={num(bt.fpl.mae, 2)} /></div>
                   <div className="text-micro text-chalk-2">points per player</div>
                 </div>
               </div>

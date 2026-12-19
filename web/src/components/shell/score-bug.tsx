@@ -17,16 +17,18 @@ export function ScoreBug() {
         <Link
           href="/"
           className="slab flex shrink-0 items-center gap-2 bg-armband py-2 pr-7 pl-4 text-night [--cut:14px] md:pl-8"
-          aria-label={`Gameweek ${gw}, home`}
         >
+          {/* the spoken name starts with the visible "GW 17", so voice control finds it (WCAG 2.5.3) */}
           <span className="heading text-[1.05rem] leading-none">GW</span>
           <span className="num text-[2.6rem]">{gw}</span>
+          <span className="sr-only">, home</span>
         </Link>
         <div className="flex min-w-0 flex-col justify-center pr-3 pl-3">
           <span className="text-micro text-chalk-3">Deadline {kickoffLabel(deadline, { day: "numeric", month: "short" })}</span>
           <Countdown to={deadline} className="num text-[1.6rem] text-chalk" />
         </div>
-        <ol className="scroll-x ml-auto hidden min-w-0 items-center gap-1 pr-4 sm:flex md:pr-8" aria-label={`Gameweek ${gw} fixtures`}>
+        {/* focusable, so the strip can be scrolled from the keyboard when it overflows */}
+        <ol tabIndex={0} className="scroll-x ml-auto hidden min-w-0 items-center gap-1 pr-4 sm:flex md:pr-8" aria-label={`Gameweek ${gw} fixtures`}>
           {fixtures.map((f) => {
             const h = teams.get(f.home);
             const a = teams.get(f.away);
@@ -41,7 +43,7 @@ export function ScoreBug() {
         </ol>
       </div>
       {/* mobile: fixtures on their own row */}
-      <ol className="scroll-x flex items-center gap-3 border-t border-line px-4 py-2 sm:hidden" aria-label={`Gameweek ${gw} fixtures`}>
+      <ol tabIndex={0} className="scroll-x flex items-center gap-3 border-t border-line px-4 py-2 sm:hidden" aria-label={`Gameweek ${gw} fixtures`}>
         {fixtures.map((f) => {
           const h = teams.get(f.home);
           const a = teams.get(f.away);

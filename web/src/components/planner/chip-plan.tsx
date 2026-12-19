@@ -124,7 +124,7 @@ export function ChipPlan({ data, people, teams, gws }: { data: ChipPlanData; peo
             {show ? "Hide the plan with these chips" : "Show the plan with these chips"}
           </button>
           {show && (
-            <div className="mt-3">
+            <div className="mt-3 animate-in fade-in-0 slide-in-from-top-1 duration-200">
               <PlanView plan={rec.plan} people={people} teams={teams} gws={gws} />
             </div>
           )}

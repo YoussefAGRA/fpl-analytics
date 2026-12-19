@@ -107,7 +107,7 @@ export default function BacktestPage() {
             label="Average absolute error per gameweek"
           />
         </div>
-        <div className="scroll-x mt-3 rounded-lg bg-stand">
+        <div className="scroll-x mt-3 rounded-lg bg-stand" tabIndex={0} role="region" aria-label="Error by season">
           <table className="w-full min-w-[34rem] text-[0.84rem] tab">
             <thead className="text-micro text-chalk-3">
               <tr className="border-b border-line text-right">
@@ -193,7 +193,7 @@ export default function BacktestPage() {
                       <li key={i} className="flex min-h-11 items-center justify-between gap-2 border-b border-line last:border-0">
                         <span className="truncate">
                           {p ? (
-                            <Link href={`/players/${p.id}`} className="inline-flex min-h-11 items-center hover:underline">
+                            <Link href={`/players/${p.id}`} className="inline-flex min-h-11 min-w-11 items-center hover:underline">
                               {x.name ?? p.name}
                             </Link>
                           ) : (
@@ -224,7 +224,7 @@ export default function BacktestPage() {
 function Leaderboard({ aggs }: { aggs: Record<string, Agg> }) {
   const best = Math.min(...ORDER.filter((k) => aggs[k]).map((k) => aggs[k].mae));
   return (
-    <div className="scroll-x rounded-lg bg-stand">
+    <div className="scroll-x rounded-lg bg-stand" tabIndex={0} role="region" aria-label="Leaderboard">
       <table className="w-full min-w-[40rem] text-[0.85rem] tab">
         <thead className="text-micro text-chalk-3">
           <tr className="border-b border-line text-right">
@@ -346,7 +346,7 @@ function Flags({ stats }: { stats: NonNullable<BacktestData["flags"]> }) {
       sub={`Points per match in the ${stats.horizon_gws} gameweeks before and after each flag, with the same rules applied in the past.`}
       id="flags"
     >
-      <div className="scroll-x rounded-lg bg-stand">
+      <div className="scroll-x rounded-lg bg-stand" tabIndex={0} role="region" aria-label="Hidden-value flags">
         <table className="w-full min-w-[34rem] text-[0.84rem] tab">
           <thead className="text-micro text-chalk-3">
             <tr className="border-b border-line text-right">
@@ -400,7 +400,7 @@ function Leak({ rows, post, fair }: { rows: BacktestData["fpl_xp_leak"]; post?: 
             </p>
           )}
         </div>
-        <div className="scroll-x rounded-lg bg-stand">
+        <div className="scroll-x rounded-lg bg-stand" tabIndex={0} role="region" aria-label="FPL's forecast, fair and live">
           <table className="w-full min-w-[26rem] text-[0.84rem] tab">
             <thead className="text-micro text-chalk-3">
               <tr className="border-b border-line text-right">

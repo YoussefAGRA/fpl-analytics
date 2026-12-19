@@ -165,6 +165,47 @@
   }
 }
 
+/* One entrance per page opened from a link (app/template.tsx): the blocks rise in one after the other. Never on the
+   first page of a visit, never with reduced motion. Fill "backwards" only: once done, nothing stays applied (a lasting
+   translate would turn each block into a containing block for fixed elements). */
+@keyframes rise {
+  from {
+    opacity: 0;
+    translate: 0 10px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .page-enter > * {
+    animation: rise 0.42s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+  }
+  .page-enter > :nth-child(2) {
+    animation-delay: 60ms;
+  }
+  .page-enter > :nth-child(3) {
+    animation-delay: 120ms;
+  }
+  .page-enter > :nth-child(4) {
+    animation-delay: 180ms;
+  }
+  .page-enter > :nth-child(n + 5) {
+    animation-delay: 240ms;
+  }
+}
+
+/* press feedback: buttons give a little under the finger. In the base layer, so a button's own utilities win. */
+@layer base {
+  @media (prefers-reduced-motion: no-preference) {
+    button:not(:disabled) {
+      transition-property: color, background-color, border-color, scale;
+      transition-duration: 120ms;
+    }
+    button:not(:disabled):active {
+      scale: 0.97;
+    }
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

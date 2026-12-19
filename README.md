@@ -117,6 +117,8 @@ npm run api                    # POST /api/optimize sur 127.0.0.1:8787, relayé 
 
 Build de production : `npm run build` (environ 715 pages statiques, 1 à 2 minutes), puis `npm start`.
 
+Tests de l'interface (Playwright, sur le build de production) : `npx playwright install chromium` une fois, puis `npm run test:ui`. Avec Chrome déjà installé sur la machine, `PW_CHANNEL=chrome npm run test:ui` évite ce téléchargement.
+
 ### Configuration
 
 | Variable | Défaut | Rôle |
@@ -184,9 +186,10 @@ web/                       Application Next.js 16 (App Router, TypeScript, Tailw
 ├── src/app/               Pages et route /api/entry/[id]
 ├── src/components/        Interface « Floodlit »
 ├── api/                   Fonction Python /api/optimize (Vercel)
+├── tests/                 Tests de l'interface (Playwright, axe)
 └── data/                  Snapshots JSON, publiés par le workflow
 docs/                      Documentation technique
-.github/workflows/         Mise à jour quotidienne
+.github/workflows/         Mise à jour quotidienne, tests de l'interface
 ```
 
 ## Qualité
@@ -200,7 +203,10 @@ python tools/repro_check.py A B          # compare deux exports champ par champ
 
 cd ../web
 npx next typegen && npx tsc --noEmit && npm run lint && npm run build
+npm run test:ui                          # chaque section sur téléphone et ordinateur
 ```
+
+Les tests de l'interface ([`ui.yml`](.github/workflows/ui.yml)) tournent sur GitHub Actions à chaque pull request et à chaque push sur une branche de lot : rendu, aucun débordement horizontal, cibles tactiles de 44 px, aucune erreur d'accessibilité relevée par axe (WCAG 2.2 AA), console sans erreur, animations d'entrée et respect de « réduire les animations ».
 
 ## Documentation
 

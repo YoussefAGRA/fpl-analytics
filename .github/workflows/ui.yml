@@ -1,0 +1,66 @@
+# Interface tests (lot 5.4): every section of the site on a phone (375 px) and a desktop, against a production
+# build of the web app with the data in the repository. Checks: it renders, nothing overflows sideways, targets of
+# 44 px, no accessibility problem found by axe (WCAG 2.2 AA), a clean console, and the entrance animations.
+#
+# Runs on every pull request and every push to a lot branch. It does not run on the robot's daily data commits to
+# main, and it never writes to the repository.
+
+name: UI tests
+
+on:
+  pull_request:
+  push:
+    branches:
+      - "lot-*"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ui-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ui:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      - name: Install the test browser (Chromium)
+        run: npx playwright install --with-deps chromium
+
+      - name: Lint and type-check
+        run: |
+          npm run lint
+          npx next typegen
+          npx tsc --noEmit
+
+      - name: Build
+        run: npm run build
+
+      - name: Interface tests
+        run: npm run test:ui
+
+      - name: Keep the report when a test fails
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-report
+          path: |
+            web/playwright-report
+            web/test-results
+          retention-days: 14

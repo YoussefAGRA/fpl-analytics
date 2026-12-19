@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { TrendingDown, TrendingUp } from "lucide-react";
+import { CountUp } from "@/components/count-up";
 import { TeamBadge } from "@/components/team-badge";
 import { cn } from "@/lib/utils";
 import type { Chip, FdrFx, Fx, TeamMeta } from "@/lib/types";
@@ -75,7 +76,7 @@ export function Stat({ label, value, sub, className }: { label: string; value: R
   return (
     <div className={cn("min-w-0", className)}>
       <div className="text-micro text-chalk-3">{label}</div>
-      <div className="num mt-1 text-[1.9rem] text-chalk">{value}</div>
+      <div className="num mt-1 text-[1.9rem] text-chalk">{typeof value === "string" || typeof value === "number" ? <CountUp text={String(value)} /> : value}</div>
       {sub && <div className="mt-0.5 text-micro text-chalk-2">{sub}</div>}
     </div>
   );

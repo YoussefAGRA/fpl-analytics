@@ -72,7 +72,7 @@ export function PlayerTable({ rows, horizon }: { rows: ScoutRow[]; horizon: numb
         </div>
         <label className="flex min-h-11 items-center gap-2 rounded-md bg-stand px-3 text-[0.85rem] text-chalk-2">
           Max price
-          <select value={max} onChange={(e) => setMax(Number(e.target.value))} className="min-h-9 rounded bg-stand-2 px-2 text-chalk">
+          <select value={max} onChange={(e) => setMax(Number(e.target.value))} className="min-h-11 rounded bg-stand-2 px-2 text-chalk">
             {PRICES.map((p) => (
               <option key={p} value={p}>
                 {p === 15.5 ? "Any" : `£${p}m`}
@@ -80,7 +80,7 @@ export function PlayerTable({ rows, horizon }: { rows: ScoutRow[]; horizon: numb
             ))}
           </select>
         </label>
-        <label className="flex min-h-11 flex-1 items-center gap-2 rounded-md bg-stand px-3 text-[0.85rem] sm:max-w-64">
+        <label className="flex min-h-11 flex-1 items-center gap-2 rounded-md bg-stand px-3 text-[0.85rem] focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-armband sm:max-w-64">
           <Search className="size-4 text-chalk-3" aria-hidden />
           <span className="sr-only">Search players</span>
           <input
@@ -90,7 +90,7 @@ export function PlayerTable({ rows, horizon }: { rows: ScoutRow[]; horizon: numb
               setLimit(40);
             }}
             placeholder="Player or club (ARS)"
-            className="min-h-9 w-full bg-transparent text-chalk placeholder:text-chalk-3 focus:outline-none"
+            className="min-h-11 w-full bg-transparent text-chalk placeholder:text-chalk-3 focus:outline-none"
           />
         </label>
         <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-md bg-stand px-3 text-[0.85rem] text-chalk-2">

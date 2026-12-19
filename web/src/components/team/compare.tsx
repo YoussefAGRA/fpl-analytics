@@ -107,7 +107,7 @@ export function Compare({
           <EmptyNote>No player chosen yet.</EmptyNote>
         </div>
       ) : (
-        <div className="scroll-x relative mt-3 rounded-lg bg-stand">
+        <div className="scroll-x relative mt-3 rounded-lg bg-stand animate-in fade-in-0 slide-in-from-top-1 duration-200">
           <table className="w-full min-w-[26rem] text-[0.84rem]">
             <thead>
               <tr className="border-b border-line">

@@ -87,7 +87,15 @@ Historique du lot 1.1 : fait le 2026-12-18 sur la branche `lot-1-calibration` (c
 - Le robot publiera `calendar` dans `meta.json` au premier passage après la fusion ; avant, la frise est masquée et le plan des chips voit des semaines sans double ni blank.
 - Détails et mesures : `docs/phase-2-plan.md`, lot 3.
 
-**Lot 4 (dashboard « My team ») : fait le 2026-12-19 sur la branche `lot-4-dashboard` (créée depuis `743878b`), après l'accord de l'utilisateur (« Lance le lot 4 ») et sa décision 6 (« Sixth tab »). Non fusionné : la fusion attend son accord.**
+**Lot 5 (finition de l'interface) : fait le 2026-12-19 sur la branche `lot-5-polish` (créée depuis `b1fe421`), après l'accord de l'utilisateur (« Lance le lot 5 ») et ses décisions : Playwright installé avec un workflow de tests, pas de mode hors ligne, fichiers create-next-app supprimés. PAS ENCORE FUSIONNÉ : la fusion dans `main` attend son accord.**
+- 5.1 animations d'entrée (`web/src/app/template.tsx`, `web/src/components/count-up.tsx`, `useEntrance` dans `motion-provider.tsx`, `.page-enter` dans `globals.css`) : la première page d'une visite s'affiche d'un coup, les suivantes montent bloc par bloc et leurs chiffres défilent ; rien ne bouge avec « réduire les animations ».
+- 5.3 axe : 0 problème sur chaque section après corrections (noms du lien GW et du logo, bandes et tableaux défilants atteignables au clavier, contrôles de Scout à 44 px avec contour au focus, liens du backtest à 44 px). LCP mobile mesuré avec les réglages nominaux de Lighthouse (Lighthouse lui-même n'est pas installé) : 1,3 à 2,4 s, pareil que le site en ligne.
+- 5.4 `web/tests/` (22 tests Playwright, axe-core) et `.github/workflows/ui.yml` (pull requests et branches `lot-*`, lecture seule). `npm run test:ui` ; en local, `PW_CHANNEL=chrome` utilise le Chrome installé (aucun navigateur téléchargé ici).
+- 5.5 `web/README.md` et les 5 SVG de `web/public/` supprimés.
+- 5.2 (hors ligne) non fait, sur décision de l'utilisateur.
+- Détails et mesures : `docs/phase-2-plan.md`, lot 5. Scripts de mesure : `scratchpad/l5` (`lcp150.mjs`, `cv2.mjs`, `motion-check.mjs`).
+
+**Lot 4 (dashboard « My team ») : fait le 2026-12-19 sur la branche `lot-4-dashboard` (créée depuis `743878b`), après l'accord de l'utilisateur (« Lance le lot 4 ») et sa décision 6 (« Sixth tab ») ; FUSIONNÉ dans `main` le 2026-12-19 avec son accord (« Fusionne-le »).** Avance rapide `743878b..b1fe421`, poussée ; déploiement Vercel réussi. Production vérifiée : toutes les pages 200 (dont `/team`), GET `/api/optimize` 405, `/api/entry/abc` 400 ; `/api/entry/11` renvoie les projections des 15 joueurs et les points en direct de la GW16 (59, total 931) ; page chargée avec l'équipe 11 (histogramme du capitaine, 15 lignes, deux graphiques, sixième onglet), console sans erreur. La branche distante `lot-4-dashboard` existe encore : ne la supprimer qu'avec accord. Ce paragraphe sur la fusion est commité avec la branche `lot-5-polish`.
 - Code : page `web/src/app/team/page.tsx` ; composants `web/src/components/team/` (`dashboard.tsx`, `next-gameweek.tsx`, `squad-table.tsx`, `compare.tsx`, `season.tsx`, `squad.ts` pour le meilleur XI, les échanges et les signaux) ; route `/api/entry/[id]` (historique, dernier XI, distributions des 15 joueurs) ; `next.config.ts` (fiches joueurs incluses dans la fonction de la route) ; `my-team.tsx` (option `preset` : équipe déjà chargée, plan au clic) ; `series.tsx` (axe inversé, échelle log, format, graduations) ; `nav.tsx` (sixième onglet) ; `types.ts`.
 - Le Planner n'a pas changé. Le moteur n'est pas touché (pas de nouveau test Python ; le calcul du meilleur XI est vérifié contre une recherche exhaustive sur 300 équipes, script `scratchpad/l4/test-squad.ts`).
 - Vérifié sur une copie du site (`scratchpad/l4/webcopy` ; le dossier `l22` de la session précédente a été effacé du scratchpad) avec l'équipe 11. Détails, mesures et corrections : `docs/phase-2-plan.md`, lot 4.
@@ -107,8 +115,9 @@ Historique du lot 1.1 : fait le 2026-12-18 sur la branche `lot-1-calibration` (c
 4. ~~Lot 1.3 (minutes)~~ : fusionné le 2026-12-19. Au prochain passage du robot, vérifier dans le journal du robot la ligne « players back from an absence » et, dans `players.json`, les chances de titularisation des joueurs de retour.
 5. ~~Lot 1.5 (garde-fou)~~ : fusionné le 2026-12-19. Au prochain passage, vérifier l'étape « Is a backtest due » (attendu : non, backtest publié le 19). Premier backtest automatique vers le 16 janvier 2027.
 6. ~~Lot 3 (chips)~~ : fusionné le 2026-12-19. Au prochain passage du robot, vérifier `calendar` dans `meta.json` et la frise du Planner.
-7. Lot 4 (My team) : branche `lot-4-dashboard` poussée, aperçu Vercel à vérifier, fusion avec accord.
-8. Puis les lots 5 et 6.
+7. ~~Lot 4 (My team)~~ : fusionné le 2026-12-19, production vérifiée.
+8. Lot 5 (finition) : fait sur `lot-5-polish`, fusion sur accord.
+9. Puis le lot 6 (documentation : `docs/methodology.md`, README validé sur Fedora).
 
 ## 00. Lot 1.6 (builds reproductibles), du 2026-12-09 au 2026-12-17 — lire cette section en premier, puis la section 0
 

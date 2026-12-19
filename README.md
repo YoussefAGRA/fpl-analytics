@@ -26,14 +26,14 @@ Chaque prévision est refaite comme à l'époque (*walk-forward*) : pour chaque 
 
 | Méthode | Erreur moyenne (points) | Corrélation de rang |
 |---|---:|---:|
-| **FPL Edge** | **1,83** | **0,488** |
+| **FPL Edge** | **1,83** | **0,487** |
 | xG seul | 1,87 | 0,392 |
 | Forme récente | 2,05 | 0,390 |
 | xP officiel FPL | 2,11 | 0,365 |
 
 - Notre classement des joueurs bat celui du xP FPL sur 98 % de ces journées.
 - Biais quasi nul : −0,06 point par joueur et par match sur l'ensemble des cinq saisons (156 journées, 62 855 prévisions).
-- Les probabilités de gros score (8 points ou plus) sont fiables à 2 points près pour 7 groupes de prévisions sur 8.
+- Les probabilités de gros score (8 points ou plus) sont fiables à 2 points près pour 6 groupes de prévisions sur 8.
 
 La méthode, les mesures et les pistes écartées sont détaillées dans [`docs/phase-2-plan.md`](docs/phase-2-plan.md) (lot 1.1).
 
@@ -157,7 +157,7 @@ La collecte reste polie : FotMob est lu par ses pages publiques uniquement (jama
 
 - L'ajustement par matchup n'améliore pas les prévisions au backtest. Il est affiché à titre indicatif, mais n'entre pas dans les projections.
 - Les joueurs les plus chers restent légèrement sous-estimés, d'environ 0,4 à 0,6 point par match.
-- Le mélange avec les cotes rend les probabilités de match plus justes, mais ne change pas les projections des joueurs en moyenne. Même mélangé, le modèle d'équipes reste un peu moins précis que les cotes de clôture, fixées au coup d'envoi.
+- Le mélange avec les cotes rend les probabilités de match plus justes, mais ne change pas les projections des joueurs en moyenne. Même mélangé, le modèle d'équipes reste un peu moins précis que les cotes de clôture, fixées au coup d'envoi (log-loss 1X2 de 0,976 contre 0,970).
 - Les cotes ne sont publiées que pour la prochaine journée. Au-delà, le modèle d'équipes travaille seul.
 - L'erreur moyenne n'est pas la mesure la plus flatteuse pour une prévision sans biais. Les points FPL sont très asymétriques, et l'erreur moyenne favorise une prévision plus basse que la moyenne.
 - Le xP archivé de FPL contient une fuite d'information (il intègre le résultat de la journée). Il est donc montré à part et n'est jamais classé.

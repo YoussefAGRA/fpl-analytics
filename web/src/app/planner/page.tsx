@@ -39,6 +39,9 @@ export default function PlannerPage() {
     const p = players.get(i);
     if (p) people[i] = { name: p.name, team: p.team, pos: p.pos, price: p.price, photo: p.photo, xp: p.xp };
   }
+  // the planner's risk setting needs the spread of every projection (exported from lot 2.2 on)
+  const projected = [...players.values()].filter((p) => p.xp?.length);
+  const riskReady = projected.length > 0 && projected.every((p) => (p.sd?.length ?? 0) >= p.xp.length);
   const freeHit: PlanResult = { status: "optimal", gws: planner?.gws ?? [], plan: fhPlans, total_xp: 0, hits: 0, seconds: 0 };
 
   return (
@@ -49,7 +52,7 @@ export default function PlannerPage() {
       />
 
       <Section title="My team" sub="Load your squad and get the transfer plan that maximises projected points, hits included." id="my-team">
-        <MyTeam teams={look} />
+        <MyTeam teams={look} riskReady={riskReady} />
       </Section>
 
       {!planner ? (

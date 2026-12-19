@@ -78,6 +78,8 @@ export type PlayerRow = {
   photo: string | null;
   xp: number[];
   xp6: number | null;
+  /** standard deviation of each week's simulated points (planner risk setting); absent before lot 2.2 */
+  sd?: number[];
   p8: number | null;
   p10: number | null;
   p60: number | null;

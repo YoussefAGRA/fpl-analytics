@@ -42,20 +42,23 @@ def random_squad(rnd: random.Random, players: list[dict]) -> list[int]:
     return out
 
 
-def best_xi_points(squad: list[int], k: int, by: dict) -> float:
-    """Most projected points any legal XI of the squad can score (brute force over the 1365 XIs)."""
-    best = -1.0
+def best_xi_points(squad: list[int], k: int, by: dict, key: str = "xp") -> float:
+    """Most projected points (or `key`) any legal XI of the squad can score (brute force over the 1365 XIs)."""
+    best = -1e9
     for xi in combinations(squad, 11):
         f = Counter(by[p]["pos"] for p in xi)
         if all(lo <= f[pos] <= hi for pos, (lo, hi) in XI_LIMITS.items()):
-            best = max(best, sum(by[p]["xp"][k] for p in xi))
+            best = max(best, sum(by[p][key][k] for p in xi))
     return best
 
 
 def check_plan(res: dict, by: dict, *, squad: list[int], bank: float, ft: int, sell: dict, max_hits: int,
-               chip: str | None, chip_gw: int | None, locked: set, banned: set) -> None:
+               chip: str | None, chip_gw: int | None, locked: set, banned: set, min_bank: float = 0.0,
+               max_total_hits: int | None = None, key: str = "xp") -> None:
+    """`key`: what the XI and the captain are chosen by ("score" = expected points + risk x sd)."""
     assert res["status"] in ("optimal", "time_limit"), res
     prev, money, free = set(squad), bank, max(1, min(ft, 5))
+    sold = banned & set(squad)  # excluded players already owned: never in a squad shown
     paid_price = {p: sell.get(p, by[p]["price"]) for p in squad}
     for k, w in enumerate(res["plan"]):
         sq, xi, bench = w["squad"], w["xi"], w["bench"]
@@ -67,9 +70,10 @@ def check_plan(res: dict, by: dict, *, squad: list[int], bank: float, ft: int, s
         f = Counter(by[p]["pos"] for p in xi)
         assert len(xi) == 11 and set(xi) <= set(sq)
         assert all(lo <= f[pos] <= hi for pos, (lo, hi) in XI_LIMITS.items())
-        assert abs(sum(by[p]["xp"][k] for p in xi) - best_xi_points(sq, k, by)) < 1e-6
+        assert abs(sum(by[p][key][k] for p in xi) - best_xi_points(sq, k, by, key)) < 1e-6
         assert w["captain"] in xi and w["vice"] in xi and w["captain"] != w["vice"]
-        assert by[w["captain"]]["xp"][k] == max(by[p]["xp"][k] for p in xi)
+        assert by[w["captain"]][key][k] == max(by[p][key][k] for p in xi)
+        assert not sold & set(sq)
         assert set(bench) == set(sq) - set(xi) and len(bench) == 4 and by[bench[0]]["pos"] == "GKP"
         this_chip = chip if chip_gw == w["gw"] else None
         assert w["chip"] == this_chip
@@ -77,14 +81,16 @@ def check_plan(res: dict, by: dict, *, squad: list[int], bank: float, ft: int, s
         if this_chip == "bboost":
             pts += sum(by[p]["xp"][k] for p in bench)
         assert abs(w["xp"] - pts) < 0.011
-        assert locked <= set(sq)
         assert w["ft"] == free
         if this_chip == "freehit":
+            # kept players are never sold; the one-week Free Hit squad may leave them out
+            assert locked <= prev
             # a one-week squad within squad value + bank; the carried squad is untouched
             assert w["transfers"] == 0 and w["hits"] == 0 and w["in"] == [] and w["out"] == []
             assert sum(by[p]["price"] for p in sq) <= money + sum(paid_price[p] for p in prev) + 1e-6
             assert not (set(sq) - prev) & banned
             continue
+        assert locked <= set(sq)
         ins, outs = set(sq) - prev, prev - set(sq)
         assert set(w["in"]) == ins and set(w["out"]) == outs and w["transfers"] == len(ins)
         assert not ins & banned
@@ -100,6 +106,8 @@ def check_plan(res: dict, by: dict, *, squad: list[int], bank: float, ft: int, s
             assert w["hits"] == max(0, len(ins) - free) <= max_hits
             free = min(5, max(free - len(ins), 0) + 1)
         prev = set(sq)
+    assert money >= min_bank - 1e-6
+    assert max_total_hits is None or res["hits"] <= max_total_hits
     assert abs(res["total_xp"] - sum(w["xp"] - 4 * w["hits"] for w in res["plan"])) < 0.05
     assert res["hits"] == sum(w["hits"] for w in res["plan"])
     assert res["proven_gap"] is None or 0 <= res["proven_gap"] <= 0.05
@@ -128,6 +136,38 @@ def test_random_squads_follow_every_rule(seed):
                 locked=sorted(locked) or None, banned=sorted(banned) or None, rules=ilp.DEFAULT_RULES)
     check_plan(res, by, squad=squad, bank=bank, ft=ft, sell=sell, max_hits=max_hits, chip=chip,
                chip_gw=chip_gw if chip else None, locked=locked, banned=banned)
+
+
+@pytest.mark.parametrize("seed", range(10))
+def test_random_settings_follow_every_rule(seed):
+    """Lot 2.2: players kept, players sold or never bought, money kept in the bank, hits over the plan and the risk
+    setting, drawn at random on top of random squads and chips."""
+    rnd = random.Random(5000 + seed)
+    n_gw = rnd.choice([2, 3, 4])
+    gws = list(range(20, 20 + n_gw))
+    players = make_pool(100 + seed, n_gw)
+    for p in players:
+        p["sd"] = [round(rnd.uniform(0.5, 3.5), 2) for _ in range(n_gw)]
+    risk = rnd.choice([0.0, -0.3, 0.3])
+    by = {p["id"]: {**p, "score": [x + risk * d for x, d in zip(p["xp"], p["sd"])]} for p in players}
+    squad = random_squad(rnd, players)
+    sell = {p: round(by[p]["price"] - rnd.choice([0.0, 0.1, 0.3]), 1) for p in squad}
+    bank = round(rnd.uniform(0.0, 3.0), 1)
+    ft = rnd.randint(1, 5)
+    max_hits = rnd.choice([1, 2])
+    total = rnd.choice([None, 0, 1, 2])
+    min_bank = rnd.choice([0.0, round(bank / 2, 1), 2.0])
+    chip, chip_gw = rnd.choice(CHIPS), rnd.choice(gws)
+    chips = {chip: chip_gw} if chip else None
+    picks = rnd.sample(squad, 2)
+    locked = {picks[0]} if seed % 2 == 0 else set()
+    banned = {picks[1]} | ({p["id"] for p in sorted(players, key=lambda p: -sum(p["xp"]))[:3]} - set(squad))
+    res = solve(players, gws, squad=squad, bank=bank, ft=ft, sell=sell, chips=chips, max_hits=max_hits,
+                max_total_hits=total, min_bank=min_bank, risk=risk, locked=sorted(locked) or None,
+                banned=sorted(banned), rules=ilp.DEFAULT_RULES)
+    check_plan(res, by, squad=squad, bank=bank, ft=ft, sell=sell, max_hits=max_hits, chip=chip,
+               chip_gw=chip_gw if chip else None, locked=locked, banned=banned, min_bank=min_bank,
+               max_total_hits=total, key="score" if risk else "xp")
 
 
 def test_never_pays_a_hit_to_bank_a_free_transfer():

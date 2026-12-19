@@ -9,6 +9,12 @@ Decisions per gameweek t of the horizon
 Rules modelled: 15-man squad by position, max 3 per club, valid formation, budget with selling prices,
 free transfers banked up to `max_ft` (kept through Wildcard / Free Hit weeks), at most one chip per week,
 Wildcard (unlimited free transfers), Free Hit (one-week squad, reverts), Bench Boost, Triple Captain.
+User settings: players kept (`locked`: never sold, bought at once if not owned; a Free Hit squad may leave them
+out for its week), players excluded (`banned`: never bought, and one already owned is sold in the first week that
+allows transfers), money left in the bank at the end (`min_bank`), hits per week (`max_hits`) and over the whole
+plan (`max_total_hits`), and `risk`: the plan maximises expected points + risk x the simulated standard deviation
+of each player's points (`sd`, one per week): negative prefers steady scorers, positive more upside. The points it
+reports stay expected points.
 
 How it stays fast (a six-week plan in seconds on one CPU):
 - s and c are continuous. Once the squads are whole, choosing the XI and the captain is a network flow, whose
@@ -66,18 +72,19 @@ def _highs(time_limit: float, gap: float | None = None, start: dict | None = Non
         return None
 
 
-def pool(players: list[dict], weights: list[float], keep: set[int], sizes: dict | None = None) -> list[dict]:
+def pool(players: list[dict], weights: list[float], keep: set[int], sizes: dict | None = None,
+         key: str = "xp") -> list[dict]:
     """Keep the players that can matter: best by (discounted) projected points, cheapest enablers, `keep`."""
     sizes = sizes or POOL
     out = {p["id"]: p for p in players if p["id"] in keep}
     for pos, n in sizes.items():
         ps = [p for p in players if p["pos"] == pos]
-        score = {p["id"]: sum(w * x for w, x in zip(weights, p["xp"])) for p in ps}
+        score = {p["id"]: sum(w * x for w, x in zip(weights, p[key])) for p in ps}
         picks = sorted(ps, key=lambda p: -score[p["id"]])[:n]
         # value picks (points per million) and the best in each single week (doubles, one-off fixtures)
         picks += sorted(ps, key=lambda p: -score[p["id"]] / max(p["price"], 3.5))[: max(3, n // 4)]
         for k in range(len(weights)):
-            picks += sorted(ps, key=lambda p: -p["xp"][k])[: max(2, n // 6)]
+            picks += sorted(ps, key=lambda p: -p[key][k])[: max(2, n // 6)]
         lo = min((p["price"] for p in ps), default=0)
         picks += sorted([p for p in ps if p["price"] <= lo + 0.5], key=lambda p: -score[p["id"]])[:2]
         for p in picks:
@@ -85,11 +92,11 @@ def pool(players: list[dict], weights: list[float], keep: set[int], sizes: dict 
     return list(out.values())
 
 
-def _best_xi(squad: list[int], k: int, by: dict, rules: dict, bench_w) -> list[int]:
+def _best_xi(squad: list[int], k: int, by: dict, rules: dict, bench_w, key: str = "xp") -> list[int]:
     """Best valid XI of a squad in week k: what starting adds over sitting on the bench, summed, is maximal.
     The captain (most projected points) starts in every formation, so he does not change the choice."""
     lim = rules["positions"]
-    gain = {p: by[p]["xp"][k] * (1 - bench_w(p)) for p in squad}
+    gain = {p: by[p][key][k] * (1 - bench_w(p)) for p in squad}
     ranked = {pos: sorted((p for p in squad if by[p]["pos"] == pos), key=lambda p: (-gain[p], p)) for pos in lim}
     best, xi = None, []
     for counts in product(*(range(v["min"], v["max"] + 1) for v in lim.values())):
@@ -142,7 +149,8 @@ def solve(players: list[dict], gws: list[int], *, squad: list[int] | None = None
           decay: float = 0.9, bench_weight: float = 0.1, hit_cost: int = 4, max_hits: int = 2,
           ft_value: float = 1.0, locked: list[int] | None = None, banned: list[int] | None = None,
           max_transfers: int | None = None, time_limit: float = 12.0, prune: bool = True,
-          pool_sizes: dict | None = None, gap: float = 0.005) -> dict:
+          pool_sizes: dict | None = None, gap: float = 0.005, min_bank: float = 0.0,
+          max_total_hits: int | None = None, risk: float = 0.0) -> dict:
     """
     players : [{id, pos, team, price, xp: [one value per gw in `gws`], name?}]
     squad   : current 15 player ids (None = build a fresh squad from `rules.budget`, e.g. Wildcard / Free Hit XI)
@@ -150,6 +158,9 @@ def solve(players: list[dict], gws: list[int], *, squad: list[int] | None = None
     chips   : {"wildcard": gw, "freehit": gw, "bboost": gw, "3xc": gw} chips fixed to a gameweek
               (where to play a chip is answered by `chip_report`, which is far cheaper than a MIP choice)
     time_limit : seconds for the whole call; gap : relative optimality gap at which the search stops
+    min_bank : money left in the bank after the last week;  max_total_hits : hits over the whole plan
+    risk    : weight of each player's `sd` (standard deviation of his points, one per week) in what is maximised
+    Returns status "invalid" (with `error`) for contradictory settings, "infeasible" when no squad meets them.
     """
     t0 = time.time()
     deadline = t0 + time_limit
@@ -161,11 +172,25 @@ def solve(players: list[dict], gws: list[int], *, squad: list[int] | None = None
     w = [decay ** t for t in T]
     fresh = not squad
     squad = [int(p) for p in (squad or [])]
-    locked, banned = set(locked or []), set(banned or [])
+    locked, banned = {int(p) for p in locked or []}, {int(p) for p in banned or []}
+
+    def invalid(error: str) -> dict:
+        return {"status": "invalid", "error": error, "seconds": round(time.time() - t0, 2)}
+
+    if locked & banned:
+        return invalid(f"players both kept and excluded: {sorted(locked & banned)}")
+    key = "xp"
+    if risk:
+        if any(not p.get("sd") or len(p["sd"]) < H for p in players):
+            return invalid("the risk setting needs the spread (sd) of every projection")
+        key = "score"
+        players = [{**p, "score": [x + risk * d for x, d in zip(p["xp"], p["sd"])]} for p in players]
     if prune:
-        players = pool(players, w, set(squad) | locked, pool_sizes)
+        players = pool(players, w, set(squad) | locked, pool_sizes, key=key)
     players = [p for p in players if p["id"] not in banned or p["id"] in squad]
     P = [p["id"] for p in players]
+    if locked - set(P):
+        return invalid(f"players to keep are not in the player list: {sorted(locked - set(P))}")
     by = {p["id"]: p for p in players}
     price = {p: float(by[p]["price"]) for p in P}
     sellv = {p: sell.get(p, price[p]) for p in P}
@@ -193,7 +218,8 @@ def solve(players: list[dict], gws: list[int], *, squad: list[int] | None = None
     z = {(p, t): (y[(p, t)] if t == fh_t else x[(p, t)]) for p in P for t in T}
     s = {(p, t): V(f"s_{p}_{t}", 0, 1) for p in P for t in T}  # continuous: see the module docstring
     c = {(p, t): V(f"c_{p}_{t}", 0, 1) for p in P for t in T}
-    hits = {t: V(f"h_{t}", 0, max_hits, cat=pulp.LpInteger) for t in T}
+    week_hits = max_hits if max_total_hits is None else min(max_hits, max_total_hits)
+    hits = {t: V(f"h_{t}", 0, week_hits, cat=pulp.LpInteger) for t in T}
     ftv = {t: V(f"ft_{t}", 0, max_ft, cat=pulp.LpInteger) for t in range(H + 1)}
     bank_v = {t: V(f"bank_{t}", 0) for t in T}
     n = {t: pulp.lpSum(i[(p, t)] for p in P) for t in T}
@@ -208,6 +234,18 @@ def solve(players: list[dict], gws: list[int], *, squad: list[int] | None = None
     paid = [t for t in T if t not in (wc_t, fh_t)]  # weeks where transfers count against free transfers
 
     m += ftv[0] == ft0
+    if max_total_hits is not None:
+        m += pulp.lpSum(hits.values()) <= max_total_hits
+    if min_bank > 0:
+        m += bank_v[H - 1] >= min_bank
+    # an excluded player already owned leaves in the first week that allows transfers (and stays out)
+    first_sale = next((t for t in T if t != fh_t), None)
+    for p in banned & set(squad) & set(P):
+        for t in T:
+            if first_sale is not None and t >= first_sale:
+                m += x[(p, t)] == 0
+        if fh_t is not None:
+            m += y[(p, fh_t)] == 0
     for t in T:
         prev = (lambda p: x0[p]) if t == 0 else (lambda p, t=t: x[(p, t - 1)])
         bank_prev = budget0 if t == 0 else bank_v[t - 1]
@@ -267,7 +305,7 @@ def solve(players: list[dict], gws: list[int], *, squad: list[int] | None = None
     obj = []
     for t in T:
         for p in P:
-            v = float(by[p]["xp"][t])
+            v = float(by[p][key][t])
             obj.append(w[t] * v * (s[(p, t)] + c[(p, t)] + bw(p) * (z[(p, t)] - s[(p, t)])))
             if bb[t]:
                 obj.append(w[t] * v * (1 - bw(p)) * bbx[(p, t)])
@@ -284,6 +322,8 @@ def solve(players: list[dict], gws: list[int], *, squad: list[int] | None = None
         bound, start = None, None
         if _highs(1.0) is not None:
             bound, start, best, lp = _rens(m, ints, picks, gap, until)
+            if bound == -math.inf:
+                return bound, None  # the relaxation has no solution: no plan meets the settings
             if start is not None and bound is not None and bound - best <= gap * abs(bound):
                 return bound, "optimal"  # the RENS plan is within `gap` of the LP bound: nothing left to prove
             frac = [(price[p] * min(lp[v.name], 1 - lp[v.name]), -t, p) for (p, t), v in x.items()
@@ -333,7 +373,7 @@ def solve(players: list[dict], gws: list[int], *, squad: list[int] | None = None
         """The plan in the current solution, its exact value (the model objective, with hits and free
         transfers recounted by FPL's rule) and whether it obeys that rule within `max_hits`."""
         val = lambda v: (v if isinstance(v, (int, float)) else (v.value() or 0))  # noqa: E731
-        plan, value, ok, ftk = [], 0.0, True, ft0
+        plan, value, ok, ftk, hits_so_far = [], 0.0, True, ft0, 0
         last = sorted(squad)
         for t in T:
             zs = sorted(p for p in P if val(z[(p, t)]) > 0.5)
@@ -344,23 +384,25 @@ def solve(players: list[dict], gws: list[int], *, squad: list[int] | None = None
             if t in paid:
                 h = max(0, len(ins) - ftk)
                 ok = ok and h <= max_hits
+                hits_so_far += h
                 nxt = min(max_ft, max(ftk - len(ins), 0) + 1)
             else:
                 h, nxt = 0, ftk
-            xi = _best_xi(zs, t, by, R, bw)
-            cap = max(xi, key=lambda p: (by[p]["xp"][t], -p))
-            vice = max((p for p in xi if p != cap), key=lambda p: (by[p]["xp"][t], -p))
+            xi = _best_xi(zs, t, by, R, bw, key)
+            cap = max(xi, key=lambda p: (by[p][key][t], -p))
+            vice = max((p for p in xi if p != cap), key=lambda p: (by[p][key][t], -p))
             bench_gk = [p for p in zs if p not in xi and by[p]["pos"] == "GKP"]
             bench = bench_gk + sorted([p for p in zs if p not in xi and by[p]["pos"] != "GKP"],
-                                      key=lambda p: (-by[p]["xp"][t], p))
+                                      key=lambda p: (-by[p][key][t], p))
             chip = ("wildcard" if t == wc_t and not fresh else "freehit" if t == fh_t
                     else "bboost" if bb[t] else "3xc" if tc[t] else None)
             xp = lambda p: by[p]["xp"][t]  # noqa: E731
             pts = sum(xp(p) for p in xi) + xp(cap) * (2 if chip == "3xc" else 1)
             if chip == "bboost":
                 pts += sum(xp(p) for p in bench)
-            model_pts = sum(xp(p) for p in xi) + xp(cap) * (2 if chip == "3xc" else 1) + sum(
-                xp(p) * (1.0 if chip == "bboost" else bw(p)) for p in bench)
+            sc = lambda p: by[p][key][t]  # noqa: E731 - what the model maximises (expected points + risk x sd)
+            model_pts = sum(sc(p) for p in xi) + sc(cap) * (2 if chip == "3xc" else 1) + sum(
+                sc(p) * (1.0 if chip == "bboost" else bw(p)) for p in bench)
             value += w[t] * (model_pts - hit_cost * h)
             plan.append({
                 "gw": gws[t], "chip": chip, "in": ins, "out": outs, "transfers": len(ins), "hits": h, "ft": ftk,
@@ -368,11 +410,14 @@ def solve(players: list[dict], gws: list[int], *, squad: list[int] | None = None
                 "vice": vice, "xp": round(pts, 2), "value": round(sum(price[p] for p in zs), 1),
             })
             ftk = nxt
+        if max_total_hits is not None:
+            ok = ok and hits_so_far <= max_total_hits
         return plan, value + ft_value * ftk, ok
 
     bound, status = run(deadline)
     if status is None:
-        return {"status": pulp.LpStatus[m.status], "seconds": round(time.time() - t0, 2)}
+        return {"status": "infeasible" if bound == -math.inf or m.status == pulp.LpStatusInfeasible
+                else pulp.LpStatus[m.status], "seconds": round(time.time() - t0, 2)}
     plan, value, ok = read()
     if not ok:
         # the plan paid a hit to bank a free transfer: add FPL's exact switch (a hit resets free transfers to 1)
@@ -394,20 +439,21 @@ def solve(players: list[dict], gws: list[int], *, squad: list[int] | None = None
     total_raw = sum(g["xp"] - hit_cost * g["hits"] for g in plan)
     return {"status": status, "gap": gap, "proven_gap": None if proven is None else round(proven, 4),
             "gws": gws, "plan": plan, "total_xp": round(total_raw, 2), "hits": sum(g["hits"] for g in plan),
-            "objective": round(value, 2), "pool": len(P), "seconds": round(time.time() - t0, 2)}
+            "objective": round(value, 2), "risk": risk, "pool": len(P), "seconds": round(time.time() - t0, 2)}
 
 
 def free_hit(players: list[dict], gws: list[int], gw: int, budget: float = 100.0, rules: dict | None = None,
-             banned: list[int] | None = None) -> dict:
+             banned: list[int] | None = None, risk: float = 0.0) -> dict:
     """Best 15 for one gameweek from scratch (no carry-over), e.g. the Free Hit XI."""
     k = gws.index(gw)
-    one = [{**p, "xp": [p["xp"][k]]} for p in players]
-    return solve(one, [gw], rules={**(rules or {}), "budget": budget}, bench_weight=0.05, ft_value=0, banned=banned)
+    one = [{**p, "xp": [p["xp"][k]], **({"sd": [p["sd"][k]]} if p.get("sd") else {})} for p in players]
+    return solve(one, [gw], rules={**(rules or {}), "budget": budget}, bench_weight=0.05, ft_value=0, banned=banned,
+                 risk=risk)
 
 
 def chip_report(players: list[dict], gws: list[int], base: dict, *, bank: float, available: set[str],
                 rules: dict | None = None, decay: float = 0.9, sell: dict | None = None,
-                time_limit: float = 12.0) -> dict:
+                time_limit: float = 12.0, settings: dict | None = None) -> dict:
     """Value of each available chip in each week of the horizon, measured against the base plan.
 
     bboost  : projected bench points of the planned squad that week
@@ -415,7 +461,10 @@ def chip_report(players: list[dict], gws: list[int], base: dict, *, bank: float,
     freehit : best one-week squad (budget = squad selling value + bank) minus the planned XI
     wildcard: fresh squad over the whole horizon from now minus the base plan (decayed points), solved within
               `time_limit` seconds (a Free Hit XI is a one-week problem: a fraction of a second)
+    settings: the user's settings of the base plan (locked, banned, min_bank, max_hits, max_total_hits, risk), applied
+              to the Wildcard plan too; the Free Hit squad uses banned and risk (it lasts one week)
     """
+    settings = dict(settings or {})
     by = {p["id"]: p for p in players}
     sell = {int(k): float(v) for k, v in (sell or {}).items()}
     out: dict = {}
@@ -432,7 +481,8 @@ def chip_report(players: list[dict], gws: list[int], base: dict, *, bank: float,
             prev = plan[k - 1] if k else None
             squad = prev["squad"] if prev else g["squad"]
             money = (prev["bank"] if prev else bank) + sum(sell.get(p, by[p]["price"]) for p in squad if p in by)
-            fh = free_hit(players, gws, g["gw"], budget=round(money, 1), rules=rules)
+            fh = free_hit(players, gws, g["gw"], budget=round(money, 1), rules=rules,
+                          banned=settings.get("banned"), risk=settings.get("risk", 0.0))
             if fh.get("plan"):
                 gains.append({"gw": g["gw"], "gain": round(fh["plan"][0]["xp"] - g["xp"], 2), "xi": fh["plan"][0]["xi"],
                               "squad": fh["plan"][0]["squad"], "captain": fh["plan"][0]["captain"], "xp": fh["plan"][0]["xp"]})
@@ -440,7 +490,8 @@ def chip_report(players: list[dict], gws: list[int], base: dict, *, bank: float,
             out["freehit"] = {"by_gw": gains, "best": max(gains, key=lambda r: r["gain"])}
     if "wildcard" in available and plan:
         money = bank + sum(sell.get(p, by[p]["price"]) for p in plan[0]["squad"] if p in by)
-        wc = solve(players, gws, rules={**(rules or {}), "budget": round(money, 1)}, decay=decay, time_limit=time_limit)
+        wc = solve(players, gws, rules={**(rules or {}), "budget": round(money, 1)}, decay=decay, time_limit=time_limit,
+                   **settings)
         if wc.get("plan"):
             w = [decay ** k for k in range(len(gws))]
             base_d = sum(wk * (g["xp"] - 4 * g["hits"]) for wk, g in zip(w, plan))

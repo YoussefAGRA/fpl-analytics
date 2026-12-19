@@ -319,6 +319,7 @@ def build(store, now: datetime | None = None, n_sims: int | None = None) -> dict
                 "own": p.selected_by, "status": p.status, "chance": p.chance_next, "news": p.news, "photo": photo.get(c)}
         index.append({
             **base, "xp": xp, "xp6": float(np.sum(xp)) if xp else None,
+            "sd": [round(float(pr["sd"]), 2) for pr in proj],  # spread of each week's points (planner risk setting)
             "p8": proj[0]["p8"] if proj else None, "p10": proj[0]["p10plus"] if proj else None,
             "p60": proj[0]["p60"] if proj else None, "mins": proj[0]["mins"] if proj else None,
             "pts": p.total_points, "form": p.form, "ep": p.ep_next, "minutes": p.minutes,

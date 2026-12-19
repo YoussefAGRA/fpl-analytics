@@ -15,7 +15,7 @@ FPL Edge prévoit les points de chaque joueur sur les six prochaines journées, 
 | **Accueil** `/` | Capitaine recommandé et le détail de ses points attendus, pronostics de la journée, meilleurs choix par poste, joueurs « dus » |
 | **Captain** `/captain` | Classement des capitaines à partir de milliers de matchs simulés, choix populaires et différentiels |
 | **Scout** `/scout` | Tous les joueurs projetés sur six journées, avantages de matchup, joueurs « dus » |
-| **Planner** `/planner` | Import de votre équipe par ID FPL, plan de transferts optimal sur 1 à 6 journées, Wildcard et meilleur XI Free Hit |
+| **Planner** `/planner` | Import de votre équipe par ID FPL, plan de transferts optimal sur 1 à 6 journées selon vos réglages (joueurs à garder, à vendre ou à ne jamais acheter, argent à garder, hits, joueurs réguliers), Wildcard et meilleur XI Free Hit |
 | **Teams** `/teams` | Difficulté du calendrier selon notre modèle, et points faibles de chaque défense |
 | **Fiches** `/players/[id]`, `/teams/[id]` | Historique, projections et profil de tir de chaque joueur et de chaque équipe |
 | **Backtest** `/backtest` | Performance des projections journée par journée sur cinq saisons, face au xP officiel de FPL |
@@ -56,7 +56,7 @@ flowchart LR
 - **Minutes.** Un modèle logistique prédit la titularisation à partir des 15 derniers matchs de l'équipe (titularisations récentes, série d'absences, prix, poste). Il est complété par les probabilités de jouer 60 minutes ou d'entrer en jeu. Quand FPL signale qu'un joueur revient d'une blessure ou d'une suspension, les matchs manqués sortent de son historique et un facteur de reprise s'applique à son premier match : un titulaire qui revient est titulaire une fois sur deux, et non plus quelques fois sur cent.
 - **Production offensive.** npxG et xA par 90 minutes, pondérés dans le temps et ramenés vers un a priori poste × prix, puis convertis en buts et passes FPL par des facteurs propres à chaque poste.
 - **Simulation.** 20 000 tirages par défaut de chaque match, avec le barème FPL complet : temps de jeu, buts, passes, clean sheets, buts encaissés, arrêts, contributions défensives, bonus, cartons. Ils donnent l'espérance de points et les probabilités de 8 et 10 points ou plus. Les tirages sont reproductibles : à données égales, le résultat est identique.
-- **Optimiseur.** Programme linéaire en nombres entiers (PuLP + HiGHS) sur 1 à 6 journées : budget, 3 joueurs par club, transferts gratuits, hits et puces. Chaque plan indique son écart d'optimalité prouvé.
+- **Optimiseur.** Programme linéaire en nombres entiers (PuLP + HiGHS) sur 1 à 6 journées : budget, 3 joueurs par club, transferts gratuits, hits et puces. Chaque plan indique son écart d'optimalité prouvé. Vos réglages s'y ajoutent : joueurs à garder ou à exclure, argent à garder en banque, hits sur tout le plan, et une option qui préfère les joueurs réguliers. Elle s'appuie sur l'écart-type simulé des points de chaque joueur, calibré sur trois saisons.
 
 ## Démarrage rapide
 
@@ -84,7 +84,7 @@ python3 -m venv .venv
 source .venv/bin/activate                # Windows : .venv\Scripts\activate
 pip install -r requirements.lock         # versions exactes, identiques à la CI
 pip install --no-deps -e .
-python -m pytest -q                      # 181 tests
+python -m pytest -q                      # 203 tests
 ```
 
 Le store (`engine/data/`) n'est pas versionné. Un premier lancement collecte tout :

@@ -19,9 +19,23 @@ type Entry = {
 };
 type ChipReport = Record<string, { best: { gw: number; gain: number; player?: number } | null; by_gw: { gw: number; gain: number }[] }>;
 type Plan = PlanResult & { people: Record<number, Person>; gws: number[]; chips?: ChipReport; note?: string };
+type Opts = {
+  ft: number;
+  bank: number;
+  horizon: number;
+  hits: number;
+  chip: string;
+  compare: boolean;
+  minBank: number;
+  steady: boolean;
+  keep: number[];
+  toSell: number[];
+  exclude: number[];
+};
 
 const CHIP_NAME: Record<string, string> = { wildcard: "Wildcard", freehit: "Free Hit", bboost: "Bench Boost", "3xc": "Triple Captain" };
 const KEY = "fpl-edge:entry";
+const POS_ORDER = { GKP: 0, DEF: 1, MID: 2, FWD: 3 } as const;
 
 function Segmented<T extends string | number>({ label, value, options, onChange }: { label: string; value: T; options: { v: T; l: string }[]; onChange: (v: T) => void }) {
   return (
@@ -46,7 +60,7 @@ function Segmented<T extends string | number>({ label, value, options, onChange 
 
 const noSubscribe = () => () => {};
 
-export function MyTeam({ teams }: { teams: TeamLook }) {
+export function MyTeam({ teams, riskReady }: { teams: TeamLook; riskReady: boolean }) {
   // the last ID used on this device pre-fills the field (read after hydration, empty on the server)
   const saved = useSyncExternalStore(noSubscribe, () => window.localStorage.getItem(KEY) ?? "", () => "");
   const [typed, setId] = useState<string | null>(null);
@@ -58,11 +72,17 @@ export function MyTeam({ teams }: { teams: TeamLook }) {
   const [ft, setFt] = useState(1);
   const [bank, setBank] = useState(0);
   const [horizon, setHorizon] = useState(6);
-  const [hits, setHits] = useState(1);
+  const [hits, setHits] = useState(2);
   const [chip, setChip] = useState("none");
   const [compare, setCompare] = useState(true);
+  const [minBank, setMinBank] = useState(0);
+  const [steady, setSteady] = useState(false);
+  const [keep, setKeep] = useState<number[]>([]);
+  const [toSell, setToSell] = useState<number[]>([]);
+  const [exclude, setExclude] = useState<number[]>([]);
+  const current: Opts = { ft, bank, horizon, hits, chip, compare, minBank, steady, keep, toSell, exclude };
 
-  async function runPlan(e: Entry, opts: { ft: number; bank: number; horizon: number; hits: number; chip: string; compare: boolean }) {
+  async function runPlan(e: Entry, opts: Opts) {
     setBusy("plan");
     setError(null);
     try {
@@ -75,7 +95,12 @@ export function MyTeam({ teams }: { teams: TeamLook }) {
           ft: opts.ft,
           sell: e.sell,
           horizon: opts.horizon,
-          max_hits: opts.hits,
+          max_hits: Math.min(opts.hits, 2),
+          max_total_hits: opts.hits,
+          min_bank: opts.minBank,
+          risk: opts.steady ? "steady" : "balanced",
+          locked: opts.keep,
+          banned: [...opts.toSell, ...opts.exclude],
           chip: opts.chip === "none" ? null : opts.chip,
           compare_chips: opts.compare,
           chips_available: e.chips_available,
@@ -110,7 +135,10 @@ export function MyTeam({ teams }: { teams: TeamLook }) {
       setFt(data.ft);
       setBank(data.bank);
       setChip("none");
-      await runPlan(data, { ft: data.ft, bank: data.bank, horizon, hits, chip: "none", compare });
+      setKeep([]);
+      setToSell([]);
+      setExclude([]);
+      await runPlan(data, { ...current, ft: data.ft, bank: data.bank, chip: "none", keep: [], toSell: [], exclude: [] });
     } catch (err) {
       setError((err as Error).message);
       setBusy(null);
@@ -118,6 +146,22 @@ export function MyTeam({ teams }: { teams: TeamLook }) {
   }
 
   const chipOptions = [{ v: "none", l: "None" }, ...(entry?.chips_available ?? []).map((c) => ({ v: c, l: CHIP_NAME[c] ?? c }))];
+  // tap a squad player: kept every week, then sold, then left to the plan
+  const stateOf = (id: number) => (keep.includes(id) ? "keep" : toSell.includes(id) ? "sell" : null);
+  function cycle(id: number) {
+    const s = stateOf(id);
+    setKeep((k) => (s === null ? [...k, id] : k.filter((x) => x !== id)));
+    setToSell((t) => (s === "keep" ? [...t, id] : t.filter((x) => x !== id)));
+  }
+  function excludeAndPlan(id: number) {
+    if (!entry || exclude.includes(id)) return;
+    const next = [...exclude, id];
+    setExclude(next);
+    runPlan(entry, { ...current, exclude: next });
+  }
+  const people = plan?.people ?? {};
+  const named = (id: number) => people[id]?.name ?? `#${id}`;
+  const squadByLine = entry ? [...entry.squad].sort((a, b) => (POS_ORDER[people[a]?.pos ?? "FWD"] - POS_ORDER[people[b]?.pos ?? "FWD"]) || (people[b]?.price ?? 0) - (people[a]?.price ?? 0)) : [];
 
   return (
     <div className="space-y-4">
@@ -173,7 +217,35 @@ export function MyTeam({ teams }: { teams: TeamLook }) {
               />
             </div>
             <Segmented label="Gameweeks ahead" value={horizon} options={[{ v: 3, l: "3" }, { v: 6, l: "6" }]} onChange={setHorizon} />
-            <Segmented label="Hits allowed per week" value={hits} options={[{ v: 0, l: "None" }, { v: 1, l: "1" }, { v: 2, l: "2" }]} onChange={setHits} />
+            <Segmented label="Hits allowed in the plan" value={hits} options={[{ v: 0, l: "None" }, { v: 1, l: "1" }, { v: 2, l: "2" }, { v: 4, l: "4" }]} onChange={setHits} />
+          </div>
+          <div className={cn("mt-3 grid gap-3", riskReady && "sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)]")}>
+            <div>
+              <div className="mb-1 text-micro text-chalk-3">Keep in the bank at the end (£m)</div>
+              <input
+                type="number"
+                step={0.5}
+                min={0}
+                value={minBank}
+                onChange={(e) => setMinBank(Math.max(0, Number(e.target.value)))}
+                aria-describedby="min-bank-note"
+                className="min-h-12 w-full rounded-md bg-stand-2 px-3 tab text-chalk focus:outline-none focus:ring-2 focus:ring-armband"
+              />
+              <p id="min-bank-note" className="mt-1 text-micro text-chalk-3">
+                Money saved for a move after GW{entry.gw + horizon - 1}.
+              </p>
+            </div>
+            {riskReady && (
+              <div className="sm:pt-5">
+                <label className="flex min-h-11 cursor-pointer items-center gap-2 text-[0.85rem] text-chalk-2">
+                  <input type="checkbox" checked={steady} onChange={(e) => setSteady(e.target.checked)} aria-describedby="steady-note" className="size-4 accent-armband" />
+                  Prefer steady scorers
+                </label>
+                <p id="steady-note" className="text-micro text-chalk-3">
+                  Picks players whose points vary less from week to week. It costs about 1% of expected points; the points shown stay expected points.
+                </p>
+              </div>
+            )}
           </div>
           <div className="mt-3 grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
             <Segmented label={`Chip in gameweek ${entry.gw}`} value={chip} options={chipOptions} onChange={setChip} />
@@ -182,8 +254,56 @@ export function MyTeam({ teams }: { teams: TeamLook }) {
               Compare chips (slower)
             </label>
           </div>
+          {plan && (
+            <div className="mt-4 border-t border-line pt-3">
+              <div className="text-micro text-chalk-3">Your players</div>
+              <p className="mt-0.5 text-[0.8rem] text-chalk-2">Tap a player to keep him every week, again to sell him now, a third time to leave him to the plan.</p>
+              <ul className="mt-2 flex flex-wrap gap-1.5">
+                {squadByLine.map((id) => {
+                  const s = stateOf(id);
+                  return (
+                    <li key={id}>
+                      <button
+                        type="button"
+                        onClick={() => cycle(id)}
+                        aria-label={`${named(id)}: ${s === "keep" ? "kept every week" : s === "sell" ? "sold now" : "left to the plan"}`}
+                        className={cn(
+                          "flex min-h-11 items-center gap-1.5 rounded-md border px-2.5 text-[0.82rem]",
+                          s === "keep" ? "border-armband bg-armband/15 text-chalk" : s === "sell" ? "border-flare bg-flare/15 text-chalk" : "border-line text-chalk-2 hover:text-chalk",
+                        )}
+                      >
+                        <span className="text-micro text-chalk-3">{people[id]?.pos ?? ""}</span>
+                        <span className="max-w-[8rem] truncate">{named(id)}</span>
+                        {s && <span className={cn("rounded-sm px-1 text-[0.65rem] font-bold text-night", s === "keep" ? "bg-armband" : "bg-flare")}>{s === "keep" ? "KEEP" : "SELL"}</span>}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+              {exclude.length > 0 && (
+                <div className="mt-3">
+                  <div className="text-micro text-chalk-3">Never buy</div>
+                  <ul className="mt-1 flex flex-wrap gap-1.5">
+                    {exclude.map((id) => (
+                      <li key={id}>
+                        <button
+                          type="button"
+                          onClick={() => setExclude((x) => x.filter((i) => i !== id))}
+                          aria-label={`Allow ${named(id)} again`}
+                          className="flex min-h-11 items-center gap-1.5 rounded-md border border-line px-2.5 text-[0.82rem] text-chalk-2 hover:text-chalk"
+                        >
+                          <span className="max-w-[8rem] truncate line-through decoration-flare">{named(id)}</span>
+                          <span aria-hidden className="text-chalk-3">×</span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
+          )}
           <button
-            onClick={() => runPlan(entry, { ft, bank, horizon, hits, chip, compare })}
+            onClick={() => runPlan(entry, current)}
             disabled={busy !== null}
             className="mt-4 min-h-11 w-full rounded-md border border-armband px-5 font-semibold text-armband hover:bg-armband/10 disabled:opacity-60 sm:w-auto"
           >
@@ -211,7 +331,7 @@ export function MyTeam({ teams }: { teams: TeamLook }) {
                 : "Best plan found within the time limit: the solver stopped before proving it optimal, so a slightly better plan may exist. A shorter horizon solves faster."}
             </p>
           )}
-          <PlanView plan={plan} people={plan.people} teams={teams} gws={plan.gws} />
+          <PlanView plan={plan} people={plan.people} teams={teams} gws={plan.gws} onExclude={busy === null ? excludeAndPlan : undefined} />
           {plan.chips && Object.keys(plan.chips).length > 0 && (
             <div className="rounded-lg bg-stand p-4">
               <h3 className="text-[0.95rem] text-chalk">When to play your chips</h3>

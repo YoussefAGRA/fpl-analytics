@@ -70,7 +70,7 @@ Historique du lot 1.1 : fait le 2026-12-18 sur la branche `lot-1-calibration` (c
 - Backtest inchangé (états identiques à 39 deadlines) ; sur une copie, seuls les 33 joueurs de retour changent, le classement des capitaines ne bouge pas.
 - Limites et piste (statuts FPL archivés par FPL-Core-Insights, téléchargement sur accord) : `docs/phase-2-plan.md`, lot 1.3. Tests 173 (6 nouveaux, `tests/test_returns.py`). Copie de travail : `scratchpad/l13`.
 
-**Lot 1.5 (garde-fou du backtest) : fait le 2026-12-19 sur la branche `lot-1.5-guard`, après l'accord de l'utilisateur (« Lance le lot 1.5 »). Non fusionné ; la fusion modifie le workflow.**
+**Lot 1.5 (garde-fou du backtest) : fait le 2026-12-19 sur la branche `lot-1.5-guard`, après l'accord de l'utilisateur (« Lance le lot 1.5 ») ; FUSIONNÉ dans `main` le 2026-12-19 vers 13:45 UTC avec son accord (« Fusionne-le »), informé que la fusion modifie le workflow.** Avance rapide `615bf4a..2057e40`, poussée ; déploiement Vercel réussi, pages 200 ; GitHub lit le nouveau workflow (« Refresh data » actif). La branche distante `lot-1.5-guard` existe encore : ne la supprimer qu'avec accord. Ce paragraphe sur la fusion n'est pas encore commité : il partira avec la branche du lot suivant.
 - `python -m fpl_edge backtest-due` : le passage quotidien relance le backtest quand le publié a 28 jours ou plus (premier passage automatique vers le 16 janvier 2027).
 - `snapshots.backtest_guard` : erreur moyenne du modèle, journée par journée, sur les journées que les deux backtests couvrent. Au-delà de +0,02 point, `export` garde le backtest publié et la dernière étape (`python -m fpl_edge guard`) met le passage en échec, après la publication des projections du jour. Entrée `accept_backtest` pour accepter un changement après examen.
 - Contrôle sur les vrais backtests : même code 0,0000 ; lot 1.1 → 1.2 +0,0003 ; phase 1 → lot 1.1 +0,016 (recalibrage volontaire, +0,051 de classement), sous le seuil mais de peu.
@@ -81,7 +81,7 @@ Historique du lot 1.1 : fait le 2026-12-18 sur la branche `lot-1-calibration` (c
 2. ~~Lot 1.1~~ : fusionné, backtest republié, production vérifiée.
 3. ~~Lot 1.2 (cotes)~~ : fusionné le 2026-12-19, backtest publié, README fusionné, production vérifiée. Reste une décision de l'utilisateur : un second passage quotidien l'après-midi (modification du workflow).
 4. ~~Lot 1.3 (minutes)~~ : fusionné le 2026-12-19. Au prochain passage du robot, vérifier dans le journal du robot la ligne « players back from an absence » et, dans `players.json`, les chances de titularisation des joueurs de retour.
-5. Lot 1.5 (garde-fou) : sur la branche `lot-1.5-guard`, fusion sur accord (elle modifie le workflow).
+5. ~~Lot 1.5 (garde-fou)~~ : fusionné le 2026-12-19. Au prochain passage, vérifier l'étape « Is a backtest due » (attendu : non, backtest publié le 19). Premier backtest automatique vers le 16 janvier 2027.
 6. Puis les lots 3 à 6 (décision 6 pour le lot 4).
 
 ## 00. Lot 1.6 (builds reproductibles), du 2026-12-09 au 2026-12-17 — lire cette section en premier, puis la section 0

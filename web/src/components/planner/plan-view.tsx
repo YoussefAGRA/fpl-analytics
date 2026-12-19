@@ -17,6 +17,7 @@ export function PlanView({
   gws,
   showTransfers = true,
   fromScratch = false,
+  onExclude,
 }: {
   plan: PlanResult;
   people: Record<number, Person>;
@@ -25,6 +26,8 @@ export function PlanView({
   showTransfers?: boolean;
   /** the first week is a squad built from nothing (Wildcard draft) */
   fromScratch?: boolean;
+  /** offer to exclude a player the plan buys, and plan again */
+  onExclude?: (id: number) => void;
 }) {
   const [k, setK] = useState(0);
   const week = plan.plan[k];
@@ -94,8 +97,21 @@ export function PlanView({
                 <div className="mb-1 text-micro text-chalk-3">Buy</div>
                 <ul className="space-y-0.5">
                   {week.in.map((id) => (
-                    <li key={id} className="truncate text-signal">
-                      {name(id)}
+                    <li key={id} className="flex items-center justify-between gap-1">
+                      <span className="truncate text-signal" title={name(id)}>
+                        {name(id)}
+                      </span>
+                      {onExclude && (
+                        <button
+                          type="button"
+                          onClick={() => onExclude(id)}
+                          aria-label={`Never buy ${name(id)}, and plan again`}
+                          title="Never buy, and plan again"
+                          className="-my-1 grid size-8 shrink-0 place-items-center rounded text-chalk-3 hover:bg-stand-2 hover:text-flare"
+                        >
+                          ×
+                        </button>
+                      )}
                     </li>
                   ))}
                 </ul>

@@ -1,6 +1,10 @@
 """Vercel Python function: plan transfers for an imported FPL squad.
 
-POST JSON {squad: [15 ids], bank, ft, sell: {id: price}, chip?, horizon?, max_hits?, locked?, banned?, compare_chips?}
+POST JSON {squad: [15 ids], bank, ft, sell: {id: price}, chip?, horizon?, max_hits?, max_total_hits?, min_bank?,
+           locked?, banned?, risk?, compare_chips?, chips_available?}
+locked: players kept every week; banned: players never bought (one in the squad is sold in the first week);
+min_bank: money left in the bank after the last week; max_total_hits: hits over the whole plan;
+risk: "balanced" (expected points) | "steady" (needs the per-week spread `sd` in players.json).
 Uses the engine's ILP (api/_ilp.py is a byte-for-byte copy of engine/fpl_edge/optimize/ilp.py, checked by the engine
 tests) and the projections exported to data/players.json. Nothing is stored.
 """
@@ -16,6 +20,11 @@ import _ilp  # noqa: E402
 
 DATA = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data")
 CHIPS = ("wildcard", "freehit", "bboost", "3xc")
+# Weight of each player's spread (standard deviation of his points) in what the plan maximises. The spread is
+# calibrated (backtest 2024-25 to 2026-27: 2.49 predicted, 2.57 realised). At -0.5 six-week plans keep 0.65% fewer
+# expected points for 1.8% less spread; a positive weight barely changes a plan (the players with the most upside
+# already have the most expected points), so no "upside" setting. See docs/phase-2-plan.md, lot 2.2.
+RISK = {"balanced": 0.0, "steady": -0.5}
 # Seconds for the transfer plan, then for the Wildcard comparison of the chip report. A solve cut short still
 # returns a good plan (at worst the quick RENS plan, typically within 1-2% of the best) and its proven gap.
 PLAN_SECONDS = 7.0
@@ -45,29 +54,48 @@ def plan(body: dict) -> dict:
     unknown = [s for s in squad if s not in by]
     if unknown:
         raise ValueError(f"Unknown player ids: {unknown}")
-    pool = [{"id": p["id"], "pos": p["pos"], "team": p["team"], "price": p["price"], "xp": p["xp"][: len(gws)]}
+    risk_name = body.get("risk") or "balanced"
+    if risk_name not in RISK:
+        raise ValueError(f"Unknown risk setting: {risk_name}.")
+    risk = RISK[risk_name]
+    spread = all(p.get("sd") for p in players if p.get("xp"))
+    if risk and not spread:
+        raise ValueError("Steady plans arrive with the next data update. Plan without that setting for now.")
+    n = len(gws)
+    pool = [{"id": p["id"], "pos": p["pos"], "team": p["team"], "price": p["price"], "xp": p["xp"][:n],
+             **({"sd": p["sd"][:n]} if p.get("sd") else {})}
             for p in players if p.get("xp") and p.get("status") != "u"]
     have = {p["id"] for p in pool}
     for s in squad:  # a player who left the league can still be sold
         if s not in have:
             p = by[s]
-            pool.append({"id": s, "pos": p["pos"], "team": p["team"], "price": p["price"], "xp": [0.0] * len(gws)})
+            pool.append({"id": s, "pos": p["pos"], "team": p["team"], "price": p["price"], "xp": [0.0] * n, "sd": [0.0] * n})
+    locked, banned = set(_ids(body.get("locked"))), set(_ids(body.get("banned")))
+    if locked & banned:
+        raise ValueError("A player cannot be both kept and excluded.")
+    if locked - {p["id"] for p in pool}:
+        raise ValueError("Only players with a projection can be kept.")
+    min_bank = round(max(0.0, min(100.0, float(body.get("min_bank") or 0))), 1)
+    total = body.get("max_total_hits")
+    total = None if total is None else max(0, min(12, int(total)))
     bank = float(body.get("bank") or 0)
     ft = max(0, min(5, int(body.get("ft") or 1)))
     sell = {int(k): float(v) for k, v in (body.get("sell") or {}).items() if int(k) in set(squad)}
     chip = body.get("chip")
     chips = {chip: gws[0]} if chip in CHIPS else None
     rules = meta["rules"]["squad"]
-    kw = dict(squad=squad, bank=bank, ft=ft, sell=sell, chips=chips, rules=rules,
-              max_hits=max(0, min(3, int(body.get("max_hits", 2)))),
-              locked=set(_ids(body.get("locked"))) or None, banned=set(_ids(body.get("banned"))) or None)
+    settings = dict(max_hits=max(0, min(3, int(body.get("max_hits", 2)))), max_total_hits=total, min_bank=min_bank,
+                    locked=sorted(locked) or None, banned=sorted(banned) or None, risk=risk)
+    kw = dict(squad=squad, bank=bank, ft=ft, sell=sell, chips=chips, rules=rules, **settings)
     res = _ilp.solve(pool, gws, time_limit=PLAN_SECONDS, **kw)
+    _settings_ok(res)
     if not res.get("plan") and len(gws) > 3:
         # no plan at all in time (a very busy machine): a three-week plan solves in a couple of seconds
         asked = len(gws)
         gws = gws[:3]
         pool = [{**p, "xp": p["xp"][:3]} for p in pool]
         res = _ilp.solve(pool, gws, time_limit=PLAN_SECONDS, **kw)
+        _settings_ok(res)
         res["note"] = f"The {asked}-gameweek plan took too long, so this one covers three gameweeks."
     if not res.get("plan"):
         raise TimeoutError(res.get("status") or "not solved")
@@ -75,8 +103,8 @@ def plan(body: dict) -> dict:
         avail = {c for c in (body.get("chips_available") or []) if c in CHIPS}
         if avail:
             res["chips"] = _ilp.chip_report(pool, gws, res, bank=bank, available=avail, rules=rules, sell=sell,
-                                            time_limit=WILDCARD_SECONDS)
-    ids = set(squad)
+                                            time_limit=WILDCARD_SECONDS, settings=settings)
+    ids = set(squad) | locked | banned  # names of the players the settings mention, even when the plan drops them
     for w in res.get("plan", []):
         ids |= set(w["squad"])
     for w in (res.get("chips") or {}).get("freehit", {}).get("by_gw", []):
@@ -85,7 +113,18 @@ def plan(body: dict) -> dict:
                          "photo": by[i].get("photo"), "xp": by[i]["xp"][: len(gws)]} for i in ids if i in by}
     res["gws"] = gws
     res["generated_at"] = meta["generated_at"]
+    res["settings"] = {"risk": risk_name, "min_bank": min_bank, "max_total_hits": total,
+                       "locked": sorted(locked), "banned": sorted(banned)}
     return res
+
+
+def _settings_ok(res: dict) -> None:
+    """Settings no squad can meet, or that contradict each other, are the caller's to change: a 400, not a 504."""
+    if res.get("status") == "infeasible":
+        raise ValueError("No legal plan meets these settings. Keep fewer players, keep less money in the bank, "
+                         "allow more hits or exclude fewer players.")
+    if res.get("status") == "invalid":
+        raise ValueError(f"These settings cannot be used together: {res.get('error')}.")
 
 
 class handler(BaseHTTPRequestHandler):

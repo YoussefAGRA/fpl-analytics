@@ -1,7 +1,8 @@
 """Player state as of a cutoff: minutes model + shrunk per-90 rates + penalty duty + availability.
 
 Minutes: P(start) comes from a logistic model on the latest team matches (START_COEF); P(60+ | start),
-P(sub appearance) and the minutes fractions from decayed, shrunk averages of the same matches.
+P(sub appearance) and the minutes fractions from decayed, shrunk averages of the same matches. Live, a run of
+matches missed through an injury or a ban that FPL flags leaves those matches (explained_absences).
 
 Everything is computed from rows strictly before ``cutoff`` (no leakage in backtests).
 """
@@ -29,6 +30,24 @@ POSITIONS = ["GKP", "DEF", "MID", "FWD"]
 START_ROWS = 15
 START_COEF = {"const": -0.168, "fast": 0.196, "slow": 0.45, "last_start": 0.856, "zero_streak": -0.636,
               "price": 0.194, "history": 0.11, "gkp": 0.497}
+
+# First match back after an absence that FPL's flag explains (lot 1.3). The zero_streak term above reads a run
+# of matches without a minute as a player left out; for an injured or banned regular that is wrong, and once
+# FPL lists him as available or doubtful again the model gave him almost no chance to start (a regular out for
+# 4 to 9 matches: 2 to 4 %). Live only: the run is dropped from the minutes history and P(start) is multiplied
+# by RETURN_FACTOR, by the run's length. Fitted on the first match back of 1,506 regulars (started 6 of their
+# 10 matches before the run) in 2022-23 to 2024-25, checked on 664 in 2025-26 and 2026-27: 57 % started,
+# 26 % predicted before, 60 % now (log-loss 1.02 -> 0.63). Measured on the players who played that match, so a
+# little generous for one left on the bench. From the second match back the run stays in the history: the
+# model is better calibrated with it (log-loss 0.604 against 0.614 without).
+RETURN_FACTOR = ((6, 0.51), (4, 0.58), (2, 0.74), (1, 0.90))  # (run of at least n matches, factor)
+
+
+def return_factor(k: int) -> float:
+    for n, f in RETURN_FACTOR:
+        if k >= n:
+            return f
+    return 1.0
 
 
 @dataclass
@@ -183,16 +202,51 @@ def start_probability(hist: pd.DataFrame, u: pd.DataFrame) -> pd.Series:
     return pd.Series(1.0 / (1.0 + np.exp(-eta)), index=u.index)
 
 
+def explained_absences(hist: pd.DataFrame, u: pd.DataFrame, ref: datetime) -> tuple[pd.Index, pd.Series]:
+    """The current run of matches without a minute, when FPL's flag explains it and the next match can be the
+    first one back: rows of `hist` to leave out of the minutes model, and the run's length per player (0 when
+    nothing is explained). A run is explained when the player is
+    - doubtful (status d),
+    - injured, banned or unavailable with a return date in the news (i, s, n),
+    - available again (status a, news cleared) and the flag was lifted after his latest match.
+    A player available before his latest match who still did not play was left out: nothing is explained.
+    u: players indexed by code, with status, news and news_added. Without them (the backtest, which has no
+    flags) nothing is explained. ref: the date the news is read at (for the year of a return date)."""
+    none = (hist.index[:0], pd.Series(0, index=u.index, dtype=int))
+    if not {"status", "news", "news_added"}.issubset(u.columns) or hist.empty:
+        return none
+    h = hist[hist["code"].isin(u.index)].sort_values(["code", "kickoff"], ascending=[True, False])
+    zero = (h["minutes"].fillna(0) <= 0).astype(int)
+    run = h[zero.groupby(h["code"]).cumprod().astype(bool)]
+    if run.empty:
+        return none
+    k = run.groupby("code").size()
+    latest = run.groupby("code")["kickoff"].max()
+    status = u["status"].reindex(k.index).fillna("a")
+    news = u["news"].reindex(k.index).fillna("").astype(str)
+    lifted = pd.to_datetime(u["news_added"].reindex(k.index), utc=True, errors="coerce", format="ISO8601")
+    dated = news.map(lambda s: return_date(s, ref) is not None)
+    ok = ((status == "d") | (status.isin(["i", "s", "n"]) & dated)
+          | ((status == "a") & (news == "") & (lifted > latest)))
+    codes = ok[ok].index
+    return run.index[run["code"].isin(codes)], k[codes].reindex(u.index).fillna(0).astype(int)
+
+
 def build_states(pm: pd.DataFrame, shots: pd.DataFrame, cutoff: pd.Timestamp, universe: pd.DataFrame,
                  params: PlayerParams | None = None) -> pd.DataFrame:
-    """universe: code, pos, team_code, value (price) [, selected, pen_order, status, chance_next, news]."""
+    """universe: code, pos, team_code, value (price) [, selected, pen_order, status, news, news_added]."""
     p = params or PlayerParams()
     u = universe.drop_duplicates("code").set_index("code").copy()
     hist = pm[(pm["kickoff"] < cutoff) & (pm["kickoff"] >= cutoff - pd.Timedelta(days=p.rate_window))]
     hist = hist[hist["code"].isin(u.index)]
+    # live only: an absence FPL's flag explains leaves the minutes model (lot 1.3, RETURN_FACTOR)
+    drop, back = explained_absences(hist, u, cutoff.to_pydatetime())
+    mhist = hist.drop(index=drop)
 
     # ---------------- minutes model (last N team matches, exponential decay)
-    h = hist.sort_values("kickoff", ascending=False)
+    shown = hist.sort_values("kickoff", ascending=False)
+    shown = shown[shown.groupby("code").cumcount() < 6]
+    h = mhist.sort_values("kickoff", ascending=False)
     h = h[h.groupby("code").cumcount() < p.min_rows].copy()
     h["w"] = p.min_decay ** h.groupby("code").cumcount()
     started = np.where(h["starts"].notna(), h["starts"].fillna(0) > 0, h["minutes"] >= 60)
@@ -206,15 +260,15 @@ def build_states(pm: pd.DataFrame, shots: pd.DataFrame, cutoff: pd.Timestamp, un
         w_subm=h["w"] * h["subapp"] * h["minutes"],
     ).groupby("code")[["w", "w_st", "w_nst", "w_sub", "w_60", "w_60m", "w_early", "w_earlym", "w_subm"]].sum()
     g = g.reindex(u.index).fillna(0.0)
-    u["p_start"] = start_probability(hist, u)
+    u["p_start"] = start_probability(mhist, u) * back.map(return_factor).to_numpy()
+    u["back_after"] = back
     (b60, p60_0), (bsub, sub_0) = p.p60_prior, p.sub_prior
     u["p60"] = (g["w_60"] + b60 * p60_0) / (g["w_st"] + b60)
     u["p_sub"] = (g["w_sub"] + bsub * sub_0) / (g["w_nst"] + bsub)
     u["frac60"] = np.clip(np.where(g["w_60"] > 0, g["w_60m"] / g["w_60"].replace(0, np.nan) / 90, 0.97), 0.67, 1.0)
     u["frac_early"] = np.clip(np.where(g["w_early"] > 0, g["w_earlym"] / g["w_early"].replace(0, np.nan) / 90, 0.5), 0.1, 0.66)
     u["frac_sub"] = np.clip(np.where(g["w_sub"] > 0, g["w_subm"] / g["w_sub"].replace(0, np.nan) / 90, 0.2), 0.03, 0.6)
-    last6 = h[h.groupby("code").cumcount() < 6]
-    u["mins_last6"] = last6.groupby("code")["minutes"].apply(list).reindex(u.index)
+    u["mins_last6"] = shown.groupby("code")["minutes"].apply(list).reindex(u.index)
     u["n_hist"] = h.groupby("code").size().reindex(u.index).fillna(0).astype(int)
 
     # ---------------- per-90 rates with recency weights, shrunk to a position x price prior

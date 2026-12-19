@@ -95,9 +95,9 @@ def unused_player_rows(bs: dict, fixtures: pd.DataFrame, have: set[int], season:
     The FPL fetch reads element-summary only for players with minutes, while the archived seasons hold a row
     for every squad player in every match. Without these rows an unused player (a third goalkeeper, a youth
     player) would look like a newcomer with no history to the minutes model, instead of a player left out of
-    every match. One row per finished match of the player's current team, in the shape of
-    ``fpl_player_gw``. A mid-season signing who has not played yet also gets rows from the start of the
-    season: FPL does not say when a player joined."""
+    every match. One row per finished match of the player's current team since he joined it
+    (``team_join_date``; a signing who has not played yet is not missing the matches before he arrived), in the
+    shape of ``fpl_player_gw``."""
     from ..sources.fpl import GW_COLUMNS, POS
 
     fin = fixtures[(fixtures["season"] == season) & fixtures["finished"] & fixtures["hg"].notna()]
@@ -106,6 +106,9 @@ def unused_player_rows(bs: dict, fixtures: pd.DataFrame, have: set[int], season:
         if e["code"] in have:
             continue
         mine = fin[(fin["home_code"] == e["team_code"]) | (fin["away_code"] == e["team_code"])]
+        joined = pd.to_datetime(e.get("team_join_date"), utc=True, errors="coerce")
+        if pd.notna(joined):
+            mine = mine[pd.to_datetime(mine["kickoff"], utc=True) >= joined]
         for f in mine.itertuples(index=False):
             home = f.home_code == e["team_code"]
             rows.append({

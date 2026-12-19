@@ -60,11 +60,22 @@ Historique du lot 1.1 : fait le 2026-12-18 sur la branche `lot-1-calibration` (c
   - `/captain`, `/scout`, `/planner`, `/teams`, `/backtest`, `/players/411` et `/teams/1` répondent 200, `/api/optimize` 405 à un GET ; console sans erreur.
   - Le rendu complet de la section (cinq lignes, poids par saison) a été vérifié sur une copie locale du site, avec le backtest de la copie.
 
+**Mise à jour du README (chiffres du lot 1.2) : FUSIONNÉE le 2026-12-19 avec l'accord de l'utilisateur (« Fusionne-le »).** Avance rapide `5fea29a..0331ed4`, poussée ; README affiché par GitHub et site vérifiés. La branche distante `lot-1.2-readme` existe encore : ne la supprimer qu'avec accord.
+
+**Lot 1.3 (minutes) : fait le 2026-12-19 sur la branche `lot-1.3-minutes`, après l'accord de l'utilisateur (« Oui, lance le 1.3 »). Non fusionné.**
+- Mesure sur une copie (62 457 cas, 5 saisons) : le modèle des minutes est déjà calibré au backtest (titularisation 52,5 % prévue pour 52,4 %, chaque composante à moins d'un point).
+- Raté principal, invisible au backtest : un joueur qui revient de blessure gardait quelques pour cent de chances d'être titulaire (João Pedro 1,7 %, Zubimendi 0,6 % en production), parce que la série de matchs manqués se lisait comme une mise à l'écart.
+- Correction, en production seulement (`players.explained_absences`, `RETURN_FACTOR`) : quand le statut FPL explique la série, ses matchs sortent de l'historique et un facteur de reprise s'applique (0,90 / 0,74 / 0,58 / 0,51 selon la longueur). Vérifié hors échantillon sur 664 retours : 57 % titulaires, 26 % prévus avant, 60 % maintenant (log-loss 1,02 → 0,63).
+- Recrues de mi-saison : leurs lignes à zéro minute commencent à `team_join_date`.
+- Backtest inchangé (états identiques à 39 deadlines) ; sur une copie, seuls les 33 joueurs de retour changent, le classement des capitaines ne bouge pas.
+- Limites et piste (statuts FPL archivés par FPL-Core-Insights, téléchargement sur accord) : `docs/phase-2-plan.md`, lot 1.3. Tests 173 (6 nouveaux, `tests/test_returns.py`). Copie de travail : `scratchpad/l13`.
+
 **Prochaines étapes** :
 1. ~~Lot 2.1~~ : aperçu vérifié, fusion faite, production vérifiée.
 2. ~~Lot 1.1~~ : fusionné, backtest republié, production vérifiée.
-3. ~~Lot 1.2 (cotes)~~ : fusionné le 2026-12-19, backtest publié, production vérifiée. Chiffres du README mis à jour sur la branche `lot-1.2-readme`, fusion en attente d'accord. Reste une décision de l'utilisateur : un second passage quotidien l'après-midi (modification du workflow).
-4. Suite du lot 1 : 1.3 minutes, 1.5 garde-fou. Puis les lots 3 à 6.
+3. ~~Lot 1.2 (cotes)~~ : fusionné le 2026-12-19, backtest publié, README fusionné, production vérifiée. Reste une décision de l'utilisateur : un second passage quotidien l'après-midi (modification du workflow).
+4. Lot 1.3 (minutes) : sur la branche `lot-1.3-minutes`, fusion sur accord. Après la fusion, vérifier dans le journal du robot la ligne « players back from an absence » et, dans `players.json`, les chances de titularisation des joueurs de retour.
+5. Suite du lot 1 : 1.5 garde-fou. Puis les lots 3 à 6.
 
 ## 00. Lot 1.6 (builds reproductibles), du 2026-12-09 au 2026-12-17 — lire cette section en premier, puis la section 0
 

@@ -53,7 +53,7 @@ flowchart LR
 
 - **Modèle d'équipes.** Dixon-Coles ajusté sur un mélange de buts (35 %) et de xG (65 %), avec une décroissance temporelle (demi-vie de 240 jours). Il donne les buts attendus, les probabilités de score et les clean sheets.
 - **Cotes des bookmakers.** Quand les cotes d'un match sont publiées avant la deadline (en général pour la prochaine journée), ses buts attendus mélangent ceux des cotes (70 %) et ceux du modèle d'équipes (30 %). Ce dosage est choisi sur les scores des saisons passées. Les cotes de clôture, fixées après la deadline, ne servent que de point de comparaison.
-- **Minutes.** Un modèle logistique prédit la titularisation à partir des 15 derniers matchs de l'équipe (titularisations récentes, série d'absences, prix, poste). Il est complété par les probabilités de jouer 60 minutes ou d'entrer en jeu.
+- **Minutes.** Un modèle logistique prédit la titularisation à partir des 15 derniers matchs de l'équipe (titularisations récentes, série d'absences, prix, poste). Il est complété par les probabilités de jouer 60 minutes ou d'entrer en jeu. Quand FPL signale qu'un joueur revient d'une blessure ou d'une suspension, les matchs manqués sortent de son historique et un facteur de reprise s'applique à son premier match : un titulaire qui revient est titulaire une fois sur deux, et non plus quelques fois sur cent.
 - **Production offensive.** npxG et xA par 90 minutes, pondérés dans le temps et ramenés vers un a priori poste × prix, puis convertis en buts et passes FPL par des facteurs propres à chaque poste.
 - **Simulation.** 20 000 tirages par défaut de chaque match, avec le barème FPL complet : temps de jeu, buts, passes, clean sheets, buts encaissés, arrêts, contributions défensives, bonus, cartons. Ils donnent l'espérance de points et les probabilités de 8 et 10 points ou plus. Les tirages sont reproductibles : à données égales, le résultat est identique.
 - **Optimiseur.** Programme linéaire en nombres entiers (PuLP + HiGHS) sur 1 à 6 journées : budget, 3 joueurs par club, transferts gratuits, hits et puces. Chaque plan indique son écart d'optimalité prouvé.
@@ -84,7 +84,7 @@ python3 -m venv .venv
 source .venv/bin/activate                # Windows : .venv\Scripts\activate
 pip install -r requirements.lock         # versions exactes, identiques à la CI
 pip install --no-deps -e .
-python -m pytest -q                      # 167 tests
+python -m pytest -q                      # 173 tests
 ```
 
 Le store (`engine/data/`) n'est pas versionné. Un premier lancement collecte tout :
@@ -159,6 +159,7 @@ La collecte reste polie : FotMob est lu par ses pages publiques uniquement (jama
 - Les joueurs les plus chers restent légèrement sous-estimés, d'environ 0,4 à 0,6 point par match.
 - Le mélange avec les cotes rend les probabilités de match plus justes, mais ne change pas les projections des joueurs en moyenne. Même mélangé, le modèle d'équipes reste un peu moins précis que les cotes de clôture, fixées au coup d'envoi (log-loss 1X2 de 0,976 contre 0,970).
 - Les cotes ne sont publiées que pour la prochaine journée. Au-delà, le modèle d'équipes travaille seul.
+- La correction des retours de blessure ne se mesure pas au backtest : les archives ne gardent pas le statut FPL de chaque journée. Elle est réglée sur l'historique des retours de titulaires. Elle est un peu généreuse pour un joueur laissé sur le banc à son retour, et les absences très longues (plus de 20 matchs) sont trop rares pour un réglage à part.
 - L'erreur moyenne n'est pas la mesure la plus flatteuse pour une prévision sans biais. Les points FPL sont très asymétriques, et l'erreur moyenne favorise une prévision plus basse que la moyenne.
 - Le xP archivé de FPL contient une fuite d'information (il intègre le résultat de la journée). Il est donc montré à part et n'est jamais classé.
 

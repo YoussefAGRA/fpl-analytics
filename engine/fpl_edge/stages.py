@@ -129,10 +129,12 @@ class Models:
 def fit_models(pm: pd.DataFrame, shots: pd.DataFrame, tm: pd.DataFrame, cutoff: pd.Timestamp,
                players: pd.DataFrame, teams: list[int], promoted: set[int], rules: S.Rules, season: str) -> Models:
     """Every fit of the build that depends on time, at `cutoff` (model_cutoff).
-    players: code, pos, team_code, value, pen_order of the current FPL players."""
+    players: code, pos, team_code, value, pen_order of the current FPL players [, status, news, news_added:
+    their flags, which let the minutes model leave out an absence FPL explains]."""
     dc = DC.fit(tm, cutoff, teams, promoted)
     lf = P.league_factors(pm, shots, tm, cutoff)
-    states = P.build_states(pm, shots, cutoff, players[["code", "pos", "team_code", "value", "pen_order"]])
+    flags = [c for c in ("status", "news", "news_added") if c in players.columns]  # live availability
+    states = P.build_states(pm, shots, cutoff, players[["code", "pos", "team_code", "value", "pen_order"] + flags])
     profiles = V.team_profiles(shots, pm, cutoff, teams)
     pprof = V.player_profiles(shots, cutoff, list(states["code"].astype(int).to_numpy()))
     hv = HV.evaluate(pm, cutoff, players[["code", "pos"]], season, lf.goal_factor, lf.assist_factor,
@@ -193,6 +195,8 @@ def build(store, now: datetime | None = None, n_sims: int | None = None) -> dict
     rules = S.Rules.from_scoring(fpl.scoring_rules(bs))
     models = fit_models(pm, shots, tm, cutoff, pl, teams, promoted, rules, season)
     dc, lf, states = models.dc, models.lf, models.states
+    back = states["back_after"] > 0
+    log.info("minutes: %d players back from an absence FPL's flag explains (first match back)", int(back.sum()))
     profiles, pprof, hv = models.team_profiles, models.player_profiles, models.hidden_value
     codes = states["code"].astype(int).to_numpy()
     plc = pl.set_index("code")

@@ -83,6 +83,7 @@ Historique du lot 1.1 : fait le 2026-12-18 sur la branche `lot-1-calibration` (c
 - Code : `ilp.py` et sa copie identique `web/api/_ilp.py` (chips sur plusieurs semaines, `chip_plan`), `stages.py` (`season_calendar`, `meta.json` gagne `calendar`, +2 Ko), `web/api/optimize.py` (`chips_left`, 25 s pour le plan des chips), route `/api/entry/[id]` (`chips_left`), `chip-plan.tsx` (nouveau), `my-team.tsx` (case « Plan my chips », décochée par défaut), `planner/page.tsx` (frise « Rest of the season »), `types.ts`.
 - Tests : 220/220 (17 nouveaux : `tests/test_chips.py` et 1 dans `test_api_settings.py`) ; `tsc` et `eslint` propres ; build, export et check sur la copie `l3` : OK.
 - Vérifié sur une copie du site (données `l3`, doubles et blanks de test ajoutés à la copie seulement) : équipe 11 (Wildcard GW15, +6,8, 11 s), équipe 1 (Bench Boost sur la double de test en GW20, 22 s), frise, mobile 375 px (un débordement corrigé), console sans erreur.
+- Commits `8d8ef66` (code) et `fc26c7c` (docs), poussés. Aperçu Vercel construit et vérifié le 2026-12-19 (connexion Vercel de l'utilisateur dans le navigateur intégré) : https://fpl-analytics-web-git-lot-3-chips-agras-projects-412d01dc.vercel.app — équipe 11 : Wildcard GW17, +6,5, 7,8 s ; avec les 8 chips (liste fictive) : +27,1 en 8,3 s ; erreurs 405 et 400 ; pages 200 ; console propre.
 - Le robot publiera `calendar` dans `meta.json` au premier passage après la fusion ; avant, la frise est masquée et le plan des chips voit des semaines sans double ni blank.
 - Détails et mesures : `docs/phase-2-plan.md`, lot 3.
 

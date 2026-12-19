@@ -393,6 +393,11 @@ Incident sans conséquence : le moniteur local s'est arrêté (`exit 4`) quand l
   - deux passages complets : sur 12 cas, la recommandation est à 0,1 point près la meilleure trouvée dans l'un ou l'autre passage 11 fois ; une fois, 2,4 points en dessous (28,1 contre 30,5), parce que la limite de temps a changé les calendriers résolus en entier ;
   - dans l'application (copie) : requête complète en 11 s (équipe avec un seul Wildcard à jouer) et 22 s (Bench Boost placé sur une double de test en GW20), sous la limite de 60 s de Vercel ;
   - mise en page mobile vérifiée (375 px) : un libellé caché pour les lecteurs d'écran débordait du tableau défilant, corrigé.
+- **Sur l'aperçu Vercel de la branche (2026-12-19)**, données du jour (GW17 à GW22) :
+  - équipe 11, un Wildcard qui expire : Wildcard en GW17, +6,5 points ; requête complète 7,8 s ;
+  - même équipe avec les 8 chips (liste fictive envoyée à l'API) : Wildcard GW17, Triple Captain GW18, Bench Boost GW19, +27,1 points, la Free Hit perdue faute de place (trois semaines pour quatre chips) ; plan des chips 3,8 s, requête 8,3 s, même résultat sur deux appels. Vercel est bien plus rapide que la machine locale ;
+  - GET 405 ; liste de chips mal formée 400 ; chip inconnue ignorée ; avec une chip imposée, l'ancienne comparaison ;
+  - parcours « Mon équipe » complet, pages 200, console sans erreur hors ces tests. La frise reste masquée tant que le robot n'a pas publié `calendar`.
 - **Contrôles.** 220 tests, dont 17 nouveaux : `tests/test_chips.py` (16 : chip jouée deux fois, Free Hit consécutives refusées, deux chips la même semaine refusées, chips qui expirent placées et chips qui attendent gardées, chip perdue faute de place, chip qui attend placée sur une double, Wildcard suivi d'un Bench Boost essayé, calendrier des doubles, blanks et matchs reportés, et 8 calendriers de chips tirés au hasard vérifiés par le contrôleur indépendant des tests de propriétés) et 1 dans `tests/test_api_settings.py` (le plan des chips par l'API). Build, export et check sur une copie des données : OK. `tsc` et `eslint` propres.
 
 ### Lot 4 : dashboard interactif « Mon équipe »

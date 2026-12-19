@@ -8,6 +8,7 @@ import { kitColor } from "@/lib/color";
 import { getMeta, getPlanner, playerMap, teamMap } from "@/lib/data";
 import { num } from "@/lib/format";
 import type { PlanResult } from "@/lib/types";
+import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = {
   title: "Planner",
@@ -42,6 +43,12 @@ export default function PlannerPage() {
   // the planner's risk setting needs the spread of every projection (exported from lot 2.2 on)
   const projected = [...players.values()].filter((p) => p.xp?.length);
   const riskReady = projected.length > 0 && projected.every((p) => (p.sd?.length ?? 0) >= p.xp.length);
+  // the rest of the season (lot 3): doubles, blanks and the half-season chip reset
+  const calendar = meta.calendar;
+  const chipEnd = Math.min(...meta.rules.squad.chips.filter((c) => c.start <= meta.state.next && c.stop >= meta.state.next).map((c) => c.stop), 99);
+  // the week the current chips expire, marked only when a new set opens the week after (the half-season reset)
+  const firstHalfEnd = calendar?.weeks.some((w) => w.gw === chipEnd + 1) ? chipEnd : null;
+  const clubs = (codes: number[]) => codes.map((c) => teams.get(c)?.short ?? c).join(", ");
   const freeHit: PlanResult = { status: "optimal", gws: planner?.gws ?? [], plan: fhPlans, total_xp: 0, hits: 0, seconds: 0 };
 
   return (
@@ -108,6 +115,49 @@ export default function PlannerPage() {
             </div>
             {planner.signals.every((s) => !s.doubles.length && !s.blanks.length) && (
               <p className="mt-2 text-micro text-chalk-3">Every club plays once in each of these gameweeks, so no chip has a fixture edge yet.</p>
+            )}
+            {calendar && calendar.weeks.length > 0 && (
+              <div className="mt-5">
+                <h3 className="text-[0.95rem] text-chalk">Rest of the season</h3>
+                <p className="mt-0.5 text-[0.82rem] text-chalk-2">
+                  {firstHalfEnd ? `Chips not played by the GW${firstHalfEnd} deadline are lost; a new set opens in GW${firstHalfEnd + 1}. ` : ""}
+                  Doubles (D) and blanks (B) are those known today.
+                </p>
+                <ol className="mt-2 flex flex-wrap gap-1" aria-label="Gameweeks left">
+                  {calendar.weeks.map((w) => {
+                    const d = w.doubles.length;
+                    const b = w.blanks.length;
+                    const label = [`GW${w.gw}`, d ? `${d} club${d > 1 ? "s" : ""} play twice: ${clubs(w.doubles)}` : "", b ? `${b} club${b > 1 ? "s" : ""} without a match: ${clubs(w.blanks)}` : ""]
+                      .filter(Boolean)
+                      .join(". ");
+                    return (
+                      <li
+                        key={w.gw}
+                        title={label}
+                        aria-label={label}
+                        className={cn(
+                          "w-[3.4rem] rounded-md bg-stand px-1 py-1.5 text-center",
+                          firstHalfEnd && w.gw === firstHalfEnd && "ring-1 ring-flare/70",
+                          firstHalfEnd && w.gw === firstHalfEnd + 1 && "ml-3",
+                        )}
+                      >
+                        <div className="text-[0.78rem] font-semibold text-chalk tab">{w.gw}</div>
+                        <div className="h-4 text-micro leading-4">
+                          {d > 0 && <span className="text-signal">D{d}</span>}
+                          {d > 0 && b > 0 && " "}
+                          {b > 0 && <span className="text-flare">B{b}</span>}
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ol>
+                <p className="mt-2 text-micro text-chalk-3">
+                  {calendar.weeks.every((w) => !w.doubles.length && !w.blanks.length) ? "No double or blank gameweek is scheduled yet. " : ""}
+                  {calendar.unscheduled > 0
+                    ? `${calendar.unscheduled} postponed match${calendar.unscheduled > 1 ? "es have" : " has"} no gameweek yet: a double follows when FPL sets the date.`
+                    : "Cup ties usually create blanks and doubles from February on."}
+                </p>
+              </div>
             )}
           </Section>
 

@@ -1,8 +1,9 @@
 "use client";
 
 import { useState, useSyncExternalStore } from "react";
+import { ChipPlan } from "@/components/planner/chip-plan";
 import { PlanView, type Person, type TeamLook } from "@/components/planner/plan-view";
-import type { PlanResult } from "@/lib/types";
+import type { ChipPlan as ChipPlanData, PlanResult } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 type Entry = {
@@ -15,10 +16,12 @@ type Entry = {
   ft: number;
   sell: Record<string, number>;
   chips_available: string[];
+  /** chips not played yet, with their windows (absent from an older entry route) */
+  chips_left?: { name: string; start: number; stop: number }[];
   unknown: number[];
 };
 type ChipReport = Record<string, { best: { gw: number; gain: number; player?: number } | null; by_gw: { gw: number; gain: number }[] }>;
-type Plan = PlanResult & { people: Record<number, Person>; gws: number[]; chips?: ChipReport; note?: string };
+type Plan = PlanResult & { people: Record<number, Person>; gws: number[]; chips?: ChipReport; chip_plan?: ChipPlanData; note?: string };
 type Opts = {
   ft: number;
   bank: number;
@@ -74,7 +77,7 @@ export function MyTeam({ teams, riskReady }: { teams: TeamLook; riskReady: boole
   const [horizon, setHorizon] = useState(6);
   const [hits, setHits] = useState(2);
   const [chip, setChip] = useState("none");
-  const [compare, setCompare] = useState(true);
+  const [compare, setCompare] = useState(false);
   const [minBank, setMinBank] = useState(0);
   const [steady, setSteady] = useState(false);
   const [keep, setKeep] = useState<number[]>([]);
@@ -104,6 +107,7 @@ export function MyTeam({ teams, riskReady }: { teams: TeamLook; riskReady: boole
           chip: opts.chip === "none" ? null : opts.chip,
           compare_chips: opts.compare,
           chips_available: e.chips_available,
+          chips_left: e.chips_left,
         }),
       });
       const data = await r.json().catch(() => ({ error: "The optimiser is not reachable." }));
@@ -251,7 +255,7 @@ export function MyTeam({ teams, riskReady }: { teams: TeamLook; riskReady: boole
             <Segmented label={`Chip in gameweek ${entry.gw}`} value={chip} options={chipOptions} onChange={setChip} />
             <label className="flex min-h-11 cursor-pointer items-center gap-2 text-[0.85rem] text-chalk-2">
               <input type="checkbox" checked={compare} onChange={(e) => setCompare(e.target.checked)} className="size-4 accent-armband" />
-              Compare chips (slower)
+              Plan my chips (about 30 s)
             </label>
           </div>
           {plan && (
@@ -314,7 +318,11 @@ export function MyTeam({ teams, riskReady }: { teams: TeamLook; riskReady: boole
 
       {busy === "plan" && (
         <div className="rounded-lg bg-stand p-4" aria-live="polite">
-          <p className="text-[0.9rem] text-chalk">Searching every legal squad for the best transfers. This takes a few seconds.</p>
+          <p className="text-[0.9rem] text-chalk">
+            {compare && chip === "none" && (entry?.chips_left?.length ?? 0) > 0
+              ? "Searching every legal squad for the best transfers, then the best weeks for your chips. This can take half a minute."
+              : "Searching every legal squad for the best transfers. This takes a few seconds."}
+          </p>
           <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-stand-2">
             <div className="h-full w-1/3 animate-[slide_1.4s_ease-in-out_infinite] rounded-full bg-armband" />
           </div>
@@ -332,7 +340,21 @@ export function MyTeam({ teams, riskReady }: { teams: TeamLook; riskReady: boole
             </p>
           )}
           <PlanView plan={plan} people={plan.people} teams={teams} gws={plan.gws} onExclude={busy === null ? excludeAndPlan : undefined} />
-          {plan.chips && Object.keys(plan.chips).length > 0 && (
+          {plan.chip_plan && <ChipPlan data={plan.chip_plan} people={plan.people} teams={teams} gws={plan.gws} />}
+          {!plan.chip_plan && !plan.chips && (entry?.chips_left ?? []).some((c) => c.start <= plan.gws[plan.gws.length - 1]) && (
+            <p className="rounded-lg bg-stand p-4 text-[0.85rem] text-chalk-2">
+              {(() => {
+                const last = plan.gws[plan.gws.length - 1];
+                const soon = (entry?.chips_left ?? []).filter((c) => c.stop <= last);
+                const names = [...new Set(soon.map((c) => CHIP_NAME[c.name] ?? c.name))].join(", ");
+                return soon.length
+                  ? `${names} expire${soon.length > 1 ? "" : "s"} after GW${Math.max(...soon.map((c) => c.stop))}, inside this plan. `
+                  : "You have chips left to play. ";
+              })()}
+              Tick “Plan my chips” to find the best week for each.
+            </p>
+          )}
+          {!plan.chip_plan && plan.chips && Object.keys(plan.chips).length > 0 && (
             <div className="rounded-lg bg-stand p-4">
               <h3 className="text-[0.95rem] text-chalk">When to play your chips</h3>
               <p className="mt-1 text-[0.82rem] text-chalk-2">Extra projected points over the plan above, if played in each gameweek.</p>

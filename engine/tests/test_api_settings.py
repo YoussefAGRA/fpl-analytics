@@ -77,3 +77,20 @@ def test_steady_waits_for_the_spread_in_the_data(api, squad):
         api.plan(body(squad, risk="steady"))
     res = api.plan(body(squad))  # the default (expected points) still works on data without the spread
     assert res["plan"] and res["settings"]["risk"] == "balanced"
+
+
+def test_chip_plan_through_the_api(api, squad):
+    """Lot 3: with the chips left and their windows, the API answers which chips to play and when."""
+    api.CHIP_PLAN_SECONDS = 15.0
+    api._cache["meta.json"]["calendar"] = {"weeks": [{"gw": g, "deadline": "", "fixtures": 10, "doubles": [], "blanks": []}
+                                                     for g in GWS], "unscheduled": 0}
+    left = [{"name": "bboost", "start": 1, "stop": GWS[1]}, {"name": "3xc", "start": 1, "stop": GWS[-1]},
+            {"name": "freehit", "start": 20, "stop": 38}, {"name": "bogus", "start": 1, "stop": 38}]
+    res = api.plan(body(squad, compare_chips=True, chips_left=left))
+    cp = res["chip_plan"]
+    assert {i["name"] for i in cp["instances"]} == {"bboost", "3xc"}  # the Free Hit's window opens later
+    assert set(cp["recommended"]["chips"]) == {"bboost", "3xc"} and "chips" not in res
+    for w in cp["recommended"]["plan"]["plan"]:
+        assert set(w["squad"]) <= set(res["people"])
+    forced = api.plan(body(squad, compare_chips=True, chips_left=left, chip="bboost"))
+    assert "chip_plan" not in forced and forced["plan"][0]["chip"] == "bboost"

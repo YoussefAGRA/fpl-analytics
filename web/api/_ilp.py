@@ -155,8 +155,9 @@ def solve(players: list[dict], gws: list[int], *, squad: list[int] | None = None
     players : [{id, pos, team, price, xp: [one value per gw in `gws`], name?}]
     squad   : current 15 player ids (None = build a fresh squad from `rules.budget`, e.g. Wildcard / Free Hit XI)
     sell    : {id: selling price} for the current squad (defaults to current price)
-    chips   : {"wildcard": gw, "freehit": gw, "bboost": gw, "3xc": gw} chips fixed to a gameweek
-              (where to play a chip is answered by `chip_report`, which is far cheaper than a MIP choice)
+    chips   : {"wildcard": gw, "freehit": gw, "bboost": gw, "3xc": gw} chips fixed to a gameweek, or a list of
+              gameweeks for a chip played twice in the window (one per half season); where to play them is answered
+              by `chip_report` / `chip_plan`, far cheaper than a MIP choice
     time_limit : seconds for the whole call; gap : relative optimality gap at which the search stops
     min_bank : money left in the bank after the last week;  max_total_hits : hits over the whole plan
     risk    : weight of each player's `sd` (standard deviation of his points, one per week) in what is maximised
@@ -198,10 +199,15 @@ def solve(players: list[dict], gws: list[int], *, squad: list[int] | None = None
     budget0 = float(R["budget"]) if fresh else float(bank)
     max_ft = 1 + int(R.get("max_extra_ft", 4))
     ft0 = max(1, min(int(ft), max_ft))
-    wc_t = gws.index(chips["wildcard"]) if chips.get("wildcard") in gws else None
-    fh_t = gws.index(chips["freehit"]) if chips.get("freehit") in gws else None
-    if fresh:
-        wc_t = 0 if fh_t != 0 else wc_t
+    def weeks(name: str) -> set[int]:
+        v = chips.get(name)
+        return {gws.index(g) for g in ([v] if isinstance(v, int) else list(v or [])) if g in gws}
+
+    wc_ts, fh_ts, bb_ts, tc_ts = weeks("wildcard"), weeks("freehit"), weeks("bboost"), weeks("3xc")
+    if fresh and 0 not in fh_ts:
+        wc_ts = wc_ts | {0}  # a squad built from nothing: the first week is free, like a Wildcard
+    if any(t + 1 in fh_ts and gws[t + 1] == gws[t] + 1 for t in fh_ts):
+        return invalid("two Free Hits in consecutive gameweeks (FPL does not allow it)")
 
     m = pulp.LpProblem("fpl", pulp.LpMaximize)
     B = pulp.LpBinary
@@ -214,8 +220,8 @@ def solve(players: list[dict], gws: list[int], *, squad: list[int] | None = None
     x = {(p, t): V(f"x_{p}_{t}", cat=B) for p in P for t in T}
     i = {(p, t): V(f"i_{p}_{t}", cat=B) for p in P for t in T}
     o = {(p, t): V(f"o_{p}_{t}", cat=B) for p in P for t in T}
-    y = {(p, fh_t): V(f"y_{p}", cat=B) for p in P} if fh_t is not None else {}
-    z = {(p, t): (y[(p, t)] if t == fh_t else x[(p, t)]) for p in P for t in T}
+    y = {(p, t): V(f"y_{p}_{t}", cat=B) for p in P for t in sorted(fh_ts)}
+    z = {(p, t): (y[(p, t)] if t in fh_ts else x[(p, t)]) for p in P for t in T}
     s = {(p, t): V(f"s_{p}_{t}", 0, 1) for p in P for t in T}  # continuous: see the module docstring
     c = {(p, t): V(f"c_{p}_{t}", 0, 1) for p in P for t in T}
     week_hits = max_hits if max_total_hits is None else min(max_hits, max_total_hits)
@@ -224,14 +230,15 @@ def solve(players: list[dict], gws: list[int], *, squad: list[int] | None = None
     bank_v = {t: V(f"bank_{t}", 0) for t in T}
     n = {t: pulp.lpSum(i[(p, t)] for p in P) for t in T}
 
-    bb = {t: int(chips.get("bboost") == gws[t]) for t in T}
-    tc = {t: int(chips.get("3xc") == gws[t]) for t in T}
+    bb = {t: int(t in bb_ts) for t in T}
+    tc = {t: int(t in tc_ts) for t in T}
+    played_wc = {t for t in wc_ts if not (fresh and t == 0)}
     for t in T:
-        if bb[t] + tc[t] + int(t == wc_t and not fresh) + int(t == fh_t) > 1:
-            return {"status": "invalid", "error": f"two chips in GW{gws[t]}", "seconds": 0}
+        if bb[t] + tc[t] + int(t in played_wc) + int(t in fh_ts) > 1:
+            return invalid(f"two chips in GW{gws[t]}")
     bbx = {(p, t): V(f"bbx_{p}_{t}", 0, 1) for p in P for t in T if bb[t]}
     tcx = {(p, t): V(f"tcx_{p}_{t}", 0, 1) for p in P for t in T if tc[t]}
-    paid = [t for t in T if t not in (wc_t, fh_t)]  # weeks where transfers count against free transfers
+    paid = [t for t in T if t not in wc_ts | fh_ts]  # weeks where transfers count against free transfers
 
     m += ftv[0] == ft0
     if max_total_hits is not None:
@@ -239,13 +246,13 @@ def solve(players: list[dict], gws: list[int], *, squad: list[int] | None = None
     if min_bank > 0:
         m += bank_v[H - 1] >= min_bank
     # an excluded player already owned leaves in the first week that allows transfers (and stays out)
-    first_sale = next((t for t in T if t != fh_t), None)
+    first_sale = next((t for t in T if t not in fh_ts), None)
     for p in banned & set(squad) & set(P):
         for t in T:
             if first_sale is not None and t >= first_sale:
                 m += x[(p, t)] == 0
-        if fh_t is not None:
-            m += y[(p, fh_t)] == 0
+        for t in fh_ts:
+            m += y[(p, t)] == 0
     for t in T:
         prev = (lambda p: x0[p]) if t == 0 else (lambda p, t=t: x[(p, t - 1)])
         bank_prev = budget0 if t == 0 else bank_v[t - 1]
@@ -253,7 +260,7 @@ def solve(players: list[dict], gws: list[int], *, squad: list[int] | None = None
             m += x[(p, t)] == prev(p) + i[(p, t)] - o[(p, t)]
             m += o[(p, t)] <= prev(p)  # only owned players can be sold, only others bought (tighter relaxation)
             m += i[(p, t)] <= 1 - prev(p)
-            if t == fh_t:
+            if t in fh_ts:
                 m += i[(p, t)] == 0
                 m += o[(p, t)] == 0
             if p in locked:
@@ -274,14 +281,14 @@ def solve(players: list[dict], gws: list[int], *, squad: list[int] | None = None
             m += hits[t] == 0
             m += ftv[t + 1] <= ftv[t]  # banked transfers are kept through Wildcard / Free Hit
         # squad validity (carried squad, and the Free Hit squad in that week)
-        squads = [(lambda p, t=t: x[(p, t)])] + ([lambda p, t=t: y[(p, t)]] if t == fh_t else [])
+        squads = [(lambda p, t=t: x[(p, t)])] + ([lambda p, t=t: y[(p, t)]] if t in fh_ts else [])
         for sq in squads:
             m += pulp.lpSum(sq(p) for p in P) == R["squad_size"]
             for pos, lim in R["positions"].items():
                 m += pulp.lpSum(sq(p) for p in P if by[p]["pos"] == pos) == lim["squad"]
             for team in {by[p]["team"] for p in P}:
                 m += pulp.lpSum(sq(p) for p in P if by[p]["team"] == team) <= R["club_limit"]
-        if t == fh_t:
+        if t in fh_ts:
             m += pulp.lpSum(price[p] * y[(p, t)] for p in P) <= bank_prev + pulp.lpSum(
                 sellv[p] * (x0[p] if t == 0 else x[(p, t - 1)]) for p in P)
         # starting XI and captain
@@ -394,7 +401,7 @@ def solve(players: list[dict], gws: list[int], *, squad: list[int] | None = None
             bench_gk = [p for p in zs if p not in xi and by[p]["pos"] == "GKP"]
             bench = bench_gk + sorted([p for p in zs if p not in xi and by[p]["pos"] != "GKP"],
                                       key=lambda p: (-by[p][key][t], p))
-            chip = ("wildcard" if t == wc_t and not fresh else "freehit" if t == fh_t
+            chip = ("wildcard" if t in played_wc else "freehit" if t in fh_ts
                     else "bboost" if bb[t] else "3xc" if tc[t] else None)
             xp = lambda p: by[p]["xp"][t]  # noqa: E731
             pts = sum(xp(p) for p in xi) + xp(cap) * (2 if chip == "3xc" else 1)
@@ -498,3 +505,168 @@ def chip_report(players: list[dict], gws: list[int], base: dict, *, bank: float,
             wc_d = sum(wk * (g["xp"] - 4 * g["hits"]) for wk, g in zip(w, wc["plan"]))
             out["wildcard"] = {"now_gain": round(wc_d - base_d, 2), "plan": wc}
     return out
+
+
+CHIPS = ("wildcard", "freehit", "bboost", "3xc")
+
+
+def chip_plan(players: list[dict], gws: list[int], base: dict, *, squad: list[int], bank: float, ft: int,
+              chips_left: list[dict], sell: dict | None = None, rules: dict | None = None,
+              special: dict | None = None, settings: dict | None = None, decay: float = 0.9,
+              time_limit: float = 25.0, top: int = 3) -> dict:
+    """Which chips to play in the window, and when, for a squad whose transfer plan without chips is `base`.
+
+    chips_left : chip instances not played yet, [{"name", "start", "stop"}] (FPL gives one of each per half season)
+    special    : {gw: {"doubles": n, "blanks": n}} teams with two matches / none in that week
+    1. An instance can be played in the weeks of `gws` inside its window. One whose window closes inside `gws`
+       ("expiring": stop <= last week) is played there or lost; one that can wait is only placed on a double
+       (Bench Boost, Triple Captain) or blank (Free Hit) week, since its value later is beyond the projections.
+    2. Quick gains against `base`: Bench Boost the planned bench, Triple Captain the planned captain, Free Hit the
+       best one-week squad minus the planned XI, an expiring Wildcard a full plan with it (one solve per week, while
+       time lasts).
+    3. Schedules: one chip a week, no Free Hits in consecutive weeks (FPL rules), as many expiring chips as fit;
+       the `top` best by summed quick gains, and the best that plays a Wildcard the week before a Bench Boost.
+    4. Each schedule is solved in full with its chips fixed; the one with the most expected points over the window
+       (hits included) is recommended. Its gain, and each alternative's, is measured against `base`. The best of the
+       schedules solved, not a proof over every schedule: each solve stops within its own tolerance (`gap`).
+    """
+    t0 = time.time()
+    deadline = t0 + time_limit
+    settings = {k: v for k, v in (settings or {}).items() if k != "chips"}
+    sell = {int(k): float(v) for k, v in (sell or {}).items()}
+    special = {int(g): v for g, v in (special or {}).items()}
+    by = {p["id"]: p for p in players}
+    plan, last = base["plan"], gws[-1]
+    base_total, base_obj = base["total_xp"], base["objective"]
+    common = dict(squad=squad, bank=bank, ft=ft, sell=sell, rules=rules, decay=decay, **settings)
+
+    insts = []
+    for c in chips_left:
+        weeks = [g for g in gws if c.get("name") in CHIPS and c["start"] <= g <= c["stop"]]
+        if weeks:
+            insts.append({"name": c["name"], "start": int(c["start"]), "stop": int(c["stop"]), "weeks": weeks,
+                          "expiring": c["stop"] <= last, "gains": {}})
+
+    # 2. quick gains
+    solved: dict = {}  # frozen schedule -> full solve
+    fh_gain: dict = {}
+    for k, g in enumerate(gws):
+        w = plan[k]
+        for ins in insts:
+            if g not in ins["weeks"]:
+                continue
+            if ins["name"] == "bboost":
+                ins["gains"][g] = round(sum(by[p]["xp"][k] for p in w["bench"]), 2)
+            elif ins["name"] == "3xc":
+                ins["gains"][g] = round(by[w["captain"]]["xp"][k], 2)
+            elif ins["name"] == "freehit":
+                if g not in fh_gain:
+                    prev = plan[k - 1] if k else None
+                    owned = prev["squad"] if prev else squad
+                    money = (prev["bank"] if prev else bank) + sum(sell.get(p, by[p]["price"]) for p in owned if p in by)
+                    fh = free_hit(players, gws, g, budget=round(money, 1), rules=rules,
+                                  banned=settings.get("banned"), risk=settings.get("risk", 0.0))
+                    fh_gain[g] = round(fh["plan"][0]["xp"] - w["xp"], 2) if fh.get("plan") else None
+                if fh_gain[g] is not None:
+                    ins["gains"][g] = fh_gain[g]
+    for ins in insts:
+        if ins["name"] != "wildcard" or not ins["expiring"]:
+            continue  # a Wildcard that can wait is never placed here: no full plan spent on it
+        for g in ins["weeks"]:
+            key = frozenset({("wildcard", g)})
+            if key not in solved:
+                left = deadline - time.time()
+                if left < 4.0:
+                    break
+                solved[key] = solve(players, gws, chips={"wildcard": g}, time_limit=min(6.0, left / 2), **common)
+            r = solved[key]
+            if r.get("plan"):
+                ins["gains"][g] = round(r["total_xp"] - base_total, 2)
+
+    # 3. schedules
+    def options(ins):
+        if ins["expiring"]:
+            return [g for g in ins["weeks"] if g in ins["gains"]]
+        if ins["name"] in ("bboost", "3xc"):
+            return [g for g in ins["weeks"] if g in ins["gains"] and special.get(g, {}).get("doubles")]
+        if ins["name"] == "freehit":
+            return [g for g in ins["weeks"] if g in ins["gains"] and special.get(g, {}).get("blanks")]
+        return []
+
+    found = []
+
+    def walk(j: int, taken: dict):
+        if j == len(insts):
+            placed = sum(1 for n, ins in enumerate(insts) if ins["expiring"] and n in taken)
+            found.append((placed, sum(insts[n]["gains"][g] for n, g in taken.items()), dict(taken)))
+            return
+        walk(j + 1, taken)
+        for g in options(insts[j]):
+            if g in taken.values():
+                continue
+            if insts[j]["name"] == "freehit" and any(
+                    insts[n]["name"] == "freehit" and abs(h - g) == 1 for n, h in taken.items()):
+                continue
+            taken[j] = g
+            walk(j + 1, taken)
+            del taken[j]
+
+    walk(0, {})
+    found.sort(key=lambda f: (-f[0], -f[1]))
+    picks, seen = [], set()
+
+    def add(f):
+        key = frozenset((insts[n]["name"], g) for n, g in f[2].items())
+        if key and key not in seen:
+            seen.add(key)
+            picks.append(key)
+
+    for f in found[:top]:
+        add(f)
+    combo = next((f for f in found if any(insts[a]["name"] == "wildcard" and insts[b]["name"] == "bboost"
+                                          and g2 - g1 == 1 for a, g1 in f[2].items() for b, g2 in f[2].items())), None)
+    if combo:
+        add(combo)
+
+    # 4. full solves
+    cands = []
+    for n, key in enumerate(picks):
+        if key not in solved:
+            left = deadline - time.time()
+            if left < 2.0:
+                break
+            chips: dict = {}
+            for name, g in sorted(key, key=lambda x: x[1]):
+                chips.setdefault(name, []).append(g)
+            solved[key] = solve(players, gws, chips=chips, time_limit=max(2.0, min(7.0, left / (len(picks) - n))),
+                                **common)
+        r = solved[key]
+        if not r.get("plan"):
+            continue
+        chips = {}
+        for name, g in sorted(key, key=lambda x: x[1]):
+            chips.setdefault(name, []).append(g)
+        cands.append({"chips": chips, "gain": round(r["total_xp"] - base_total, 2),
+                      "objective_gain": round(r["objective"] - base_obj, 2), "status": r["status"],
+                      "proven_gap": r.get("proven_gap"), "result": r})
+    cands.sort(key=lambda c: -c["gain"])
+    best = cands[0] if cands and (cands[0]["gain"] > 0 or any(i["expiring"] for i in insts)) else None
+    played = {(name, g) for name, gs in (best["chips"] if best else {}).items() for g in gs}
+    used = set()
+    for ins in insts:  # which instance each recommended (chip, week) is: the expiring one first
+        ins["recommended"] = None
+    for ins in sorted(insts, key=lambda i: (not i["expiring"], i["stop"])):
+        for g in ins["weeks"]:
+            if (ins["name"], g) in played and (ins["name"], g) not in used:
+                ins["recommended"] = g
+                used.add((ins["name"], g))
+                break
+    return {
+        "instances": [{"name": i["name"], "start": i["start"], "stop": i["stop"], "expiring": i["expiring"],
+                       "weeks": i["weeks"], "gains": [{"gw": g, "gain": i["gains"][g]} for g in i["weeks"] if g in i["gains"]],
+                       "recommended": i["recommended"],
+                       "lost": i["expiring"] and i["recommended"] is None} for i in insts],
+        "recommended": None if best is None else {k: v for k, v in best.items() if k != "result"} | {"plan": best["result"]},
+        "alternatives": [{k: v for k, v in c.items() if k != "result"} for c in cands[1:]],
+        "special": special, "seconds": round(time.time() - t0, 2),
+    }

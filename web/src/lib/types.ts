@@ -27,6 +27,8 @@ export type Meta = {
   };
   horizon: number[];
   deadlines: Record<string, string>;
+  /** every gameweek left with its doubles and blanks (from lot 3; absent in older snapshots) */
+  calendar?: SeasonCalendar;
   teams: TeamMeta[];
   shot_legend: { fields: string[]; outcome: string[]; body: string[]; situation: string[] };
   zones: Record<string, string>;
@@ -429,6 +431,30 @@ export type PlanWeek = {
   vice: number;
   xp: number;
   value: number;
+};
+
+export type SeasonCalendar = {
+  weeks: { gw: number; deadline: string; fixtures: number; doubles: number[]; blanks: number[] }[];
+  /** matches postponed without a new gameweek yet */
+  unscheduled: number;
+};
+
+export type ChipName = "wildcard" | "freehit" | "bboost" | "3xc";
+
+export type ChipPlan = {
+  instances: {
+    name: ChipName;
+    start: number;
+    stop: number;
+    expiring: boolean;
+    weeks: number[];
+    gains: { gw: number; gain: number }[];
+    recommended: number | null;
+    lost: boolean;
+  }[];
+  recommended: { chips: Partial<Record<ChipName, number[]>>; gain: number; objective_gain: number; status: string; proven_gap: number | null; plan: PlanResult } | null;
+  alternatives: { chips: Partial<Record<ChipName, number[]>>; gain: number; objective_gain: number; status: string; proven_gap: number | null }[];
+  seconds: number;
 };
 
 export type PlanResult = {

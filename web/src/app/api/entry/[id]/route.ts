@@ -86,6 +86,10 @@ export async function GET(_req: Request, ctx: RouteContext<"/api/entry/[id]">) {
     const available = meta.rules.squad.chips
       .filter((c) => gw >= c.start && gw <= c.stop && !used.some((u) => u.name === c.name && u.event >= c.start && u.event <= c.stop))
       .map((c) => c.name);
+    // every chip still to play, with its window: the planner's chip plan places them (lot 3)
+    const left = meta.rules.squad.chips
+      .filter((c) => c.stop >= gw && !used.some((u) => u.name === c.name && u.event >= c.start && u.event <= c.stop))
+      .map((c) => ({ name: c.name, start: c.start, stop: c.stop }));
 
     return Response.json(
       {
@@ -100,6 +104,7 @@ export async function GET(_req: Request, ctx: RouteContext<"/api/entry/[id]">) {
         ft,
         sell,
         chips_available: [...new Set(available)],
+        chips_left: left,
         chips_used: used,
       },
       { headers: { "Cache-Control": "no-store" } },

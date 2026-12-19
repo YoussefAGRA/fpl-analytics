@@ -1,7 +1,9 @@
 """Vercel Python function: plan transfers for an imported FPL squad.
 
 POST JSON {squad: [15 ids], bank, ft, sell: {id: price}, chip?, horizon?, max_hits?, max_total_hits?, min_bank?,
-           locked?, banned?, risk?, compare_chips?, chips_available?}
+           locked?, banned?, risk?, compare_chips?, chips_available?, chips_left?}
+compare_chips with chips_left ([{name, start, stop}], chips not played yet with their windows) and no chip forced:
+the chip plan (which chips to play in the window, and when; lot 3). Without chips_left: the older chip report.
 locked: players kept every week; banned: players never bought (one in the squad is sold in the first week);
 min_bank: money left in the bank after the last week; max_total_hits: hits over the whole plan;
 risk: "balanced" (expected points) | "steady" (needs the per-week spread `sd` in players.json).
@@ -29,6 +31,7 @@ RISK = {"balanced": 0.0, "steady": -0.5}
 # returns a good plan (at worst the quick RENS plan, typically within 1-2% of the best) and its proven gap.
 PLAN_SECONDS = 7.0
 WILDCARD_SECONDS = 3.0
+CHIP_PLAN_SECONDS = 25.0  # the chip plan: quick gains, then a few full plans with chips fixed (maxDuration is 60 s)
 _cache: dict = {}
 
 
@@ -99,7 +102,15 @@ def plan(body: dict) -> dict:
         res["note"] = f"The {asked}-gameweek plan took too long, so this one covers three gameweeks."
     if not res.get("plan"):
         raise TimeoutError(res.get("status") or "not solved")
-    if body.get("compare_chips") and res.get("plan"):
+    left = [{"name": c["name"], "start": int(c["start"]), "stop": int(c["stop"])}
+            for c in (body.get("chips_left") or [])[:8] if isinstance(c, dict) and c.get("name") in CHIPS]
+    if body.get("compare_chips") and res.get("plan") and left and not chips:
+        weeks = (meta.get("calendar") or {}).get("weeks") or []
+        special = {w["gw"]: {"doubles": len(w["doubles"]), "blanks": len(w["blanks"])} for w in weeks if w["gw"] in gws}
+        res["chip_plan"] = _ilp.chip_plan(pool, gws, res, squad=squad, bank=bank, ft=ft, chips_left=left, sell=sell,
+                                          rules=rules, special=special, settings=settings,
+                                          time_limit=CHIP_PLAN_SECONDS)
+    elif body.get("compare_chips") and res.get("plan"):
         avail = {c for c in (body.get("chips_available") or []) if c in CHIPS}
         if avail:
             res["chips"] = _ilp.chip_report(pool, gws, res, bank=bank, available=avail, rules=rules, sell=sell,
@@ -109,6 +120,8 @@ def plan(body: dict) -> dict:
         ids |= set(w["squad"])
     for w in (res.get("chips") or {}).get("freehit", {}).get("by_gw", []):
         ids |= set(w.get("squad") or [])
+    for w in (((res.get("chip_plan") or {}).get("recommended") or {}).get("plan") or {}).get("plan", []):
+        ids |= set(w["squad"])
     res["people"] = {i: {"name": by[i]["name"], "team": by[i]["team"], "pos": by[i]["pos"], "price": by[i]["price"],
                          "photo": by[i].get("photo"), "xp": by[i]["xp"][: len(gws)]} for i in ids if i in by}
     res["gws"] = gws

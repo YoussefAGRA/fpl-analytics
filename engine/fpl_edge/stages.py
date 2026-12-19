@@ -416,6 +416,7 @@ def build(store, now: datetime | None = None, n_sims: int | None = None) -> dict
     meta = {
         "generated_at": now, "season": season, "state": state, "horizon": horizon,
         "deadlines": {g: ev.loc[g, "deadline"] for g in horizon},
+        "calendar": season_calendar(fx_season, ev, nxt),
         "teams": [{k: t[k] for k in ("code", "id", "name", "short", "colors", "badge")} for t in teams_out],
         "shot_legend": PR.SHOT_LEGEND, "zones": {z: D.ZONE_LABEL[z] for z in D.ZONES},
         "rules": {"scoring": fpl.scoring_rules(bs), "squad": fpl.squad_rules(bs)},
@@ -440,6 +441,22 @@ def build(store, now: datetime | None = None, n_sims: int | None = None) -> dict
     store.put_raw("build", "live", live, season)
     log.info("build done in %.1fs: %d players, GW%d-%d", time.time() - t0, len(index), horizon[0], horizon[-1])
     return live
+
+
+def season_calendar(fx: pd.DataFrame, ev: pd.DataFrame, nxt: int) -> dict:
+    """Every gameweek left, with the clubs that play twice (doubles) or not at all (blanks), from the fixture list:
+    a postponed match loses its gameweek (a blank, counted in `unscheduled`) until FPL sets a new one (often a
+    double). The planner's chip plan and the chip calendar read it."""
+    teams = sorted({int(t) for t in fx["home_code"]} | {int(t) for t in fx["away_code"]})
+    weeks = []
+    for g in (int(g) for g in ev.index if g >= nxt):
+        f = fx[fx["event"] == g]
+        n = pd.concat([f["home_code"], f["away_code"]]).astype(int).value_counts()
+        weeks.append({"gw": g, "deadline": ev.loc[g, "deadline"], "fixtures": int(len(f)),
+                      "doubles": sorted(int(t) for t in n[n >= 2].index),
+                      "blanks": sorted(t for t in teams if t not in n.index)})
+    open_ = ~_bool(fx["finished"]) if "finished" in fx else pd.Series(True, index=fx.index)
+    return {"weeks": weeks, "unscheduled": int((fx["event"].isna() & open_).sum())}
 
 
 def planner(index: list[dict], horizon: list[int], rules: dict, team_fx: dict,

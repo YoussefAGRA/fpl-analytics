@@ -54,8 +54,9 @@ def best_xi_points(squad: list[int], k: int, by: dict, key: str = "xp") -> float
 
 def check_plan(res: dict, by: dict, *, squad: list[int], bank: float, ft: int, sell: dict, max_hits: int,
                chip: str | None, chip_gw: int | None, locked: set, banned: set, min_bank: float = 0.0,
-               max_total_hits: int | None = None, key: str = "xp") -> None:
-    """`key`: what the XI and the captain are chosen by ("score" = expected points + risk x sd)."""
+               max_total_hits: int | None = None, key: str = "xp", chips_by_gw: dict | None = None) -> None:
+    """`key`: what the XI and the captain are chosen by ("score" = expected points + risk x sd).
+    `chips_by_gw`: {gw: chip} for a plan with several chips (lot 3), in place of `chip` and `chip_gw`."""
     assert res["status"] in ("optimal", "time_limit"), res
     prev, money, free = set(squad), bank, max(1, min(ft, 5))
     sold = banned & set(squad)  # excluded players already owned: never in a squad shown
@@ -75,7 +76,7 @@ def check_plan(res: dict, by: dict, *, squad: list[int], bank: float, ft: int, s
         assert by[w["captain"]][key][k] == max(by[p][key][k] for p in xi)
         assert not sold & set(sq)
         assert set(bench) == set(sq) - set(xi) and len(bench) == 4 and by[bench[0]]["pos"] == "GKP"
-        this_chip = chip if chip_gw == w["gw"] else None
+        this_chip = chips_by_gw.get(w["gw"]) if chips_by_gw is not None else chip if chip_gw == w["gw"] else None
         assert w["chip"] == this_chip
         pts = sum(by[p]["xp"][k] for p in xi) + by[w["captain"]]["xp"][k] * (2 if this_chip == "3xc" else 1)
         if this_chip == "bboost":

@@ -15,7 +15,7 @@ FPL Edge prévoit les points de chaque joueur sur les six prochaines journées, 
 | **Accueil** `/` | Capitaine recommandé et le détail de ses points attendus, pronostics de la journée, meilleurs choix par poste, joueurs « dus » |
 | **Captain** `/captain` | Classement des capitaines à partir de milliers de matchs simulés, choix populaires et différentiels |
 | **Scout** `/scout` | Tous les joueurs projetés sur six journées, avantages de matchup, joueurs « dus » |
-| **Planner** `/planner` | Import de votre équipe par ID FPL, plan de transferts optimal sur 1 à 6 journées selon vos réglages (joueurs à garder, à vendre ou à ne jamais acheter, argent à garder, hits, joueurs réguliers), Wildcard et meilleur XI Free Hit |
+| **Planner** `/planner` | Import de votre équipe par ID FPL, plan de transferts optimal sur 1 à 6 journées selon vos réglages (joueurs à garder, à vendre ou à ne jamais acheter, argent à garder, hits, joueurs réguliers), plan des chips (quelle puce jouer et quelle semaine, chips perdues après la GW19), calendrier de la saison (doubles et blanks), Wildcard et meilleur XI Free Hit |
 | **Teams** `/teams` | Difficulté du calendrier selon notre modèle, et points faibles de chaque défense |
 | **Fiches** `/players/[id]`, `/teams/[id]` | Historique, projections et profil de tir de chaque joueur et de chaque équipe |
 | **Backtest** `/backtest` | Performance des projections journée par journée sur cinq saisons, face au xP officiel de FPL |
@@ -57,6 +57,7 @@ flowchart LR
 - **Production offensive.** npxG et xA par 90 minutes, pondérés dans le temps et ramenés vers un a priori poste × prix, puis convertis en buts et passes FPL par des facteurs propres à chaque poste.
 - **Simulation.** 20 000 tirages par défaut de chaque match, avec le barème FPL complet : temps de jeu, buts, passes, clean sheets, buts encaissés, arrêts, contributions défensives, bonus, cartons. Ils donnent l'espérance de points et les probabilités de 8 et 10 points ou plus. Les tirages sont reproductibles : à données égales, le résultat est identique.
 - **Optimiseur.** Programme linéaire en nombres entiers (PuLP + HiGHS) sur 1 à 6 journées : budget, 3 joueurs par club, transferts gratuits, hits et puces. Chaque plan indique son écart d'optimalité prouvé. Vos réglages s'y ajoutent : joueurs à garder ou à exclure, argent à garder en banque, hits sur tout le plan, et une option qui préfère les joueurs réguliers. Elle s'appuie sur l'écart-type simulé des points de chaque joueur, calibré sur trois saisons.
+- **Chips.** Pour les chips qui vous restent, le plan des chips choisit la semaine de chacune dans la fenêtre. Il suit les règles FPL : deux jeux de chips par saison, ceux de la première moitié perdus après la GW19, une chip par semaine et pas deux Free Hit de suite. Une chip qui expire est jouée dans la fenêtre. Une chip qui peut attendre n'y est placée que sur une double ou une blank gameweek. Les meilleurs calendriers sont résolus en entier, chips en place, et le meilleur est recommandé.
 
 ## Démarrage rapide
 

@@ -63,6 +63,9 @@ jobs:
           npm ci
           npm run build
 
+      - name: Chromium libraries (README, "Sous Fedora", tests de l'interface)
+        run: dnf install -y nss nspr atk at-spi2-atk cups-libs libdrm libxkbcommon libXcomposite libXdamage libXfixes libXrandr mesa-libgbm pango cairo alsa-lib
+
       - name: Interface tests (README, "Tests de l'interface")
         working-directory: web
         run: |

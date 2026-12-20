@@ -68,7 +68,7 @@ Une défense positive concède plus que la moyenne.
 
 La vraisemblance est une Poisson pondérée, minimisée par L-BFGS avec gradient exact. La matrice des scores va jusqu'à 10 buts par équipe. Elle donne les probabilités de victoire, de nul, de clean sheet et de plus de 2,5 buts.
 
-Le réglage (0,35, 240 jours, 0,5) a été remis en question au lot 1.1 : aucune autre combinaison testée ne faisait mieux.
+Ce réglage (0,35, 240 jours, 0,5) a été réévalué au lot 1.1 : aucune autre combinaison testée ne faisait mieux.
 
 ### Cotes des bookmakers
 
@@ -89,7 +89,7 @@ log λ = w · log λ_cotes + (1 − w) · log λ_Dixon-Coles,   w = 0,7
 
 Fichier : `models/players.py`.
 
-Le temps de jeu est la première source d'erreur d'une prévision FPL. Au lot 1.1, le biais d'ensemble venait d'abord des minutes : points d'apparition −0,13, clean sheets −0,09.
+Le temps de jeu pèse lourd dans l'erreur : connaître les minutes réelles ramènerait l'erreur moyenne du backtest de 1,666 à 1,280 point (mesure du lot 1.3), et au lot 1.1 le biais d'ensemble venait d'abord des minutes (points d'apparition −0,13, clean sheets −0,09). L'essentiel de ce qui reste tient à des choix d'entraîneur que rien n'annonce avant la deadline.
 
 ### Titularisation
 
@@ -162,7 +162,7 @@ Les buts et passes FPL ne suivent pas exactement le xG et le xA Opta. Des facteu
 
 - Part des penalties de son équipe tirés par le joueur, pondérée dans le temps (demi-vie 200 jours) : ses penalties / (penalties de l'équipe + 1). Seuls comptent ceux tirés pour son club actuel.
 - En production, l'ordre officiel FPL s'y ajoute : premier tireur au moins 0,85, deuxième au moins 0,10. La part est plafonnée à 0,95.
-- Buts sur penalty attendus par match : part × penalties par match d'équipe dans la ligue × (λ du match / λ moyen de la ligue) × taux de réussite (0,78 par défaut, mesuré dès 20 penalties).
+- Buts sur penalty attendus par match : part × penalties par match d'équipe dans la ligue × (λ du match / λ moyen de la ligue) × taux de réussite (mesuré au-delà de 20 penalties dans la fenêtre, 0,78 sinon).
 
 ## 6. Simulation
 
@@ -214,7 +214,7 @@ Fichier : `models/hidden_value.py`.
 
 Contrôle au backtest, sur les 3 journées qui suivent le signal, contre les réguliers non signalés (tout le monde revient vers sa moyenne : un signal doit faire mieux que cela) :
 
-| Groupe | Cas | Points par match avant | Après | Variation |
+| Groupe | Cas | Points par match joué, 6 derniers | 3 journées suivantes | Variation |
 |---|---:|---:|---:|---:|
 | Non signalés | 33 882 | 3,11 | 2,98 | −0,13 |
 | Sous-évalués | 1 537 | 2,67 | 3,26 | +0,58 |
@@ -226,7 +226,7 @@ Fichier : `optimize/ilp.py` (copie synchronisée dans `web/api/_ilp.py`, testée
 
 - **Programme linéaire en nombres entiers** (PuLP et HiGHS) sur 1 à 6 journées. Il gère l'effectif de 15 par poste, 3 joueurs par club au plus, une formation valide, le budget avec les prix de revente, les transferts gratuits mis de côté, les hits, une chip par semaine, le Wildcard, la Free Hit, le Bench Boost et le Triple Captain.
 - **Réglages de l'utilisateur** : joueurs gardés ou exclus, argent à garder en banque, plafonds de hits par semaine et sur le plan.
-- **Option « Prefer steady scorers »** : le plan maximise les points attendus moins 0,5 × l'écart-type simulé de chaque joueur. Les points affichés restent des points attendus. Cet écart-type est calibré : sur 35 483 prévisions du backtest, 2,49 prévu pour 2,57 observé, et prévu et observé concordent dans chaque décile.
+- **Option « Prefer steady scorers »** : le plan maximise les points attendus moins 0,5 × l'écart-type simulé de chaque joueur. Les points affichés restent des points attendus. Cet écart-type est calibré : sur 35 483 prévisions du backtest (2024-25 à 2026-27, lot 2.2), 2,49 prévu pour 2,57 observé, et prévu et observé concordent dans chaque décile.
 - **Optimalité prouvée** : chaque plan donne `proven_gap`, l'écart maximal prouvé avec le meilleur plan possible. Le site l'affiche quand la limite de temps arrête la recherche.
 - **Calendrier des chips** :
   - chaque calendrier candidat respecte les règles FPL : une chip par semaine, pas de Free Hit deux semaines de suite, chips de la première moitié perdues après la GW19 ;
@@ -334,9 +334,9 @@ Six classes sur huit sont à 2 points ou moins de l'observé. Les classes de 23,
 ## 12. Limites
 
 - **Joueurs chers.** Les joueurs de 7 M£ et plus restent sous-estimés d'environ 0,4 à 0,6 point par match : finition au-dessus du xG, passes au-dessus du xA, bonus. Des multiplicateurs individuels ont été essayés au lot 1.1, sans gain hors échantillon.
-- **Grands favoris.** Le modèle d'équipes reste un peu trop confiant pour eux : au-delà de 2,1 buts attendus, 2,45 prévus pour 2,30 marqués ; la classe des clean sheets prévues à 53 % en moyenne se réalise à 38,5 % (52 cas). Le mélange avec les cotes ne corrige pas ce point.
+- **Grands favoris.** Le modèle d'équipes reste un peu trop confiant pour eux : au-delà de 2,1 buts attendus, 2,45 prévus pour 2,30 marqués (backtest du lot 1.2) ; la classe des clean sheets prévues à 53 % en moyenne se réalise à 38,5 % (52 cas). Le mélange avec les cotes ne corrige pas ce point.
 - **Cotes.** Elles ne sont publiées que pour la prochaine journée ; au-delà, le modèle d'équipes travaille seul. Elles sont relevées le vendredi après-midi pour le week-end et le mardi après-midi pour la semaine. Le passage quotidien du robot, programmé à 06:17 UTC, part en pratique vers midi UTC : le dernier passage avant une deadline du samedi à 11:00 UTC, le vendredi vers midi, peut donc calculer cette journée sans ses cotes. Le journal du passage indique combien de matchs à venir en ont (`bookmaker odds blended into N of M`).
-- **Effet des cotes sur les joueurs.** Le mélange rend les probabilités de match plus justes, mais ne change pas l'erreur moyenne des joueurs (écart +0,0002 point sur 124 journées).
+- **Effet des cotes sur les joueurs.** Le mélange rend les probabilités de match plus justes, mais ne change pas l'erreur moyenne des joueurs (écart +0,0002 point sur les 124 journées qui ont des cotes, mesure du lot 1.2).
 - **Nouvelles d'avant-match.** Le backtest ne les voit pas : la disponibilité et la correction des retours de blessure ne sont pas mesurées sur le passé. Les facteurs de reprise sont mesurés sur des joueurs qui ont joué leur premier match de retour, donc un peu généreux pour un joueur laissé sur le banc. Les absences de plus de 20 matchs sont trop rares pour un réglage à part.
 - **Événements non simulés.** Cartons rouges, buts contre son camp, penalties manqués et penalties arrêtés ne sont pas tirés. Ils comptent peu en moyenne mais existent dans les points réels.
 - **Mesure d'erreur.** Les points FPL sont très asymétriques (beaucoup de 0 à 2, quelques gros scores). L'erreur absolue moyenne est minimale pour la médiane, pas pour la moyenne : elle favorise une prévision plus basse que la moyenne. Le moteur vise la moyenne, dont l'optimiseur et le choix du capitaine ont besoin. Retirer le biais au lot 1.1 a fait monter le MAE de 0,017 point, alors que l'erreur à décalage optimal a baissé (1,585 contre 1,622).

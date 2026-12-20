@@ -119,6 +119,12 @@ Build de production : `npm run build` (environ 715 pages statiques, 1 à 2 minut
 
 Tests de l'interface (Playwright, sur le build de production) : `npx playwright install chromium` une fois, puis `npm run test:ui`. Avec Chrome déjà installé sur la machine, `PW_CHANNEL=chrome npm run test:ui` évite ce téléchargement.
 
+Sous Fedora, que Playwright ne prend pas officiellement en charge, il télécharge son Chromium pour Ubuntu. Celui-ci a besoin de ces bibliothèques :
+
+```bash
+sudo dnf install -y nss nspr atk at-spi2-atk cups-libs libdrm libxkbcommon libXcomposite libXdamage libXfixes libXrandr mesa-libgbm pango cairo alsa-lib
+```
+
 ### Configuration
 
 | Variable | Défaut | Rôle |

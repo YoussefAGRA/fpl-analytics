@@ -66,8 +66,8 @@ flowchart LR
 
 | Outil | Version |
 |---|---|
-| Python | 3.11 minimum, validé en 3.14 (version de la CI) |
-| Node.js | 20.9 minimum, 24 recommandé (`web/.nvmrc`) |
+| Python | 3.11 minimum, validé en 3.14 (CI) et 3.15 (Fedora 45) |
+| Node.js | 20.9 minimum, 24 recommandé (`web/.nvmrc`), validé aussi en 22 (Fedora 45) |
 | Git | toute version récente |
 
 Sous Fedora :
@@ -76,7 +76,7 @@ Sous Fedora :
 sudo dnf install -y git python3 python3-devel gcc gcc-c++ nodejs npm
 ```
 
-Ces commandes n'ont pas encore été exécutées sur une machine Fedora. Le projet est validé sous Windows 11 et sur Ubuntu 24.04 (CI). Si la version de Node fournie par la distribution est trop ancienne, installez Node 24 avec [fnm](https://github.com/Schniz/fnm).
+Les commandes d'installation, de test et de build de cette section (pas la collecte des données ni les serveurs de développement) sont exécutées telles quelles sur la dernière Fedora par le workflow [`readme-fedora.yml`](.github/workflows/readme-fedora.yml), dans un conteneur `fedora:latest`. Le 2026-12-20, sur Fedora 45 (Python 3.15, Node 22) : installation, 219 tests du moteur (le seul test ignoré a besoin d'un cache local), build du site et 22 tests de l'interface passent. Le projet est aussi validé sous Windows 11 et sur Ubuntu 24.04 (CI). Si la version de Node fournie par la distribution est trop ancienne, installez Node 24 avec [fnm](https://github.com/Schniz/fnm).
 
 ### Moteur
 
@@ -86,7 +86,7 @@ python3 -m venv .venv
 source .venv/bin/activate                # Windows : .venv\Scripts\activate
 pip install -r requirements.lock         # versions exactes, identiques à la CI
 pip install --no-deps -e .
-python -m pytest -q                      # 220 tests
+python -m pytest -q                      # 220 tests (1 ignoré sans cache local)
 ```
 
 Le store (`engine/data/`) n'est pas versionné. Un premier lancement collecte tout :

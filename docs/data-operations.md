@@ -10,7 +10,7 @@ Toutes les commandes du moteur se lancent depuis `engine/`, venv activé (`sourc
 |---|---|---|---|
 | `engine/data/` | non | `fetch`, `parse`, `build`, `backtest` | Cache de collecte (SQLite, parquet, journaux). Peut être perdu : tout se reconstruit, sauf la référence ci-dessous. |
 | `engine/reference/` | oui | `build`, `reference` | xP FPL relevé avant chaque deadline. Irremplaçable : jamais supprimé, jamais modifié à la main. |
-| `web/data/` | oui | `export` | Snapshots JSON lus par le site. Sur `main`, ils appartiennent au robot une fois le workflow réactivé. |
+| `web/data/` | oui | `export` | Snapshots JSON lus par le site. Sur `main`, ils appartiennent au robot (workflow actif depuis le 2026-12-17). |
 
 Le cache du workflow (cache GitHub Actions) et le cache local (`engine/data/`) sont **indépendants** : ils ne se voient pas. Seuls les fichiers versionnés (`web/data/`, `engine/reference/`) circulent de l'un à l'autre.
 
@@ -42,7 +42,7 @@ Le cache du workflow (cache GitHub Actions) et le cache local (`engine/data/`) s
 - **Envoi** : un commit, puis `git pull --rebase` et push, avec 3 tentatives. En cas de conflit, le rebase est annulé, rien n'est poussé et l'étape échoue. **Jamais de push forcé.**
 - **Sortie pour le workflow** : `status` et `changed` sont écrits dans la sortie GitHub. Le hook Vercel ne part que si un commit a été poussé.
 
-## 3. Mettre à jour les données en local (workflow suspendu)
+## 3. Mettre à jour les données en local
 
 ```bash
 python -m fpl_edge fetch       # incrémental si le cache existe (~6 min) ; à froid : plusieurs heures (FotMob)
@@ -54,11 +54,16 @@ python -m fpl_edge check       # doit afficher "snapshot check: ok"
 
 - Ne lancez pas `fetch` sur un cache vide sans raison : c'est une collecte complète.
 - Avant la deadline de chaque journée, un `build` suffit à relever le xP FPL. C'est la seule donnée qui ne se rattrape pas après coup.
-- Pour publier ces données à la main : commit de `web/data/` et `engine/reference/`, seulement si le workflow est suspendu, et après `git pull`.
+- Ces commandes écrivent dans les vrais dossiers (`engine/data/`, `web/data/`, `engine/reference/`). Tant que le robot est actif, travaillez sur une copie (`FPL_EDGE_DATA`, `FPL_EDGE_OUT`, `FPL_EDGE_REFERENCE`) : c'est lui qui publie (section 7).
+- Publier ces données à la main (commit de `web/data/` et `engine/reference/`) ne se fait que si le workflow est suspendu, et après `git pull`.
 
 ## 4. Le workflow « Refresh data »
 
 État au 2026-12-17 : **actif** (cron quotidien à 06:17 UTC), avec l'accord du propriétaire du dépôt. Suspendu du 7 au 17 décembre. Avant l'activation, il a tourné quatre fois, lancé à la main : le dry run du 7 décembre, puis trois lancements le 17 décembre (un échec aux tests corrigé par `056bbfe`, la première publication réelle `c7cbe67`, un passage sans rien à publier). Pour le suspendre : onglet Actions, « Refresh data », « Disable workflow ».
+
+Le cron est programmé à 06:17 UTC, mais GitHub démarre les tâches planifiées quand il a de la place : les passages planifiés du 18, du 19 et du 20 décembre sont partis à 12:42, 12:02 et 12:12 UTC. Conséquences :
+- le jour d'une deadline à 11:00 UTC, le passage arrive après elle. La dernière capture du xP FPL et les dernières projections d'avant-match sont alors celles de la veille ;
+- ne comptez pas sur une heure précise pour fusionner ou vérifier : regardez l'état des passages (section 7).
 
 ```bash
 gh workflow enable  "Refresh data" -R YoussefAGRA/fpl-analytics
@@ -138,18 +143,59 @@ cd engine && python -m fpl_edge check               # doit être "ok"
 - Jamais de `git reset --hard` sur une branche partagée, jamais de push forcé.
 - Si le cache local est perdu, rien à restaurer pour la référence : `python -m fpl_edge reference` la réimporte depuis les fichiers versionnés.
 
-## 7. Travailler à côté du robot (règle du lot 0.6)
+## 7. Travailler à côté du robot (règles de collaboration)
 
-- `web/data/` appartient au robot sur `main` dès que le workflow est actif. Ne committez pas d'export local en même temps : les fichiers sont du JSON minifié sur une ligne, et un conflit porterait sur le fichier entier.
-- Toujours `git pull --rebase` avant de committer.
-- En cas de conflit sur `web/data/` pendant un `git pull --rebase`, gardez la version du robot :
+Le robot (`github-actions[bot]`, workflow « Refresh data ») pousse sur `main` presque chaque jour. Ces règles évitent qu'un travail sur le code et une publication de données se gênent.
 
-  ```bash
-  git checkout --ours -- web/data   # pendant un rebase, "ours" = la branche distante
-  git add web/data && git rebase --continue
-  ```
+### Ce que fait le robot
 
-- Le robot ne touche jamais au code, aux docs ni à `REPRISE.md`.
+- Il ne commite que `web/data/` et `engine/reference/`. Il ne touche jamais au code, aux docs ni à `REPRISE.md`.
+- Il ne supprime aucun fichier et ne force jamais un push : `publish` commite, fait `git pull --rebase`, puis pousse, en réessayant. Un conflit arrête le passage sans rien écraser.
+- Il calcule avec le code de `main` au moment où il démarre. Un commit de code poussé sur `main` pendant son passage est repris par son rebase, et sert au passage suivant.
+- Son heure de départ varie de plusieurs heures (section 4).
+
+### Règles pour le travail sur le code
+
+1. **Partir de `origin/main` à jour** : `git fetch origin`, puis une branche par lot (`lot-<n>-<sujet>`), créée depuis `origin/main`.
+2. **Ne jamais commiter `web/data/` ni `engine/reference/` depuis une machine de travail**, sur aucune branche. Pour tester un export ou un build, faites pointer `FPL_EDGE_DATA`, `FPL_EDGE_OUT` et `FPL_EDGE_REFERENCE` vers une copie. Les fichiers JSON sont minifiés sur une ligne : un conflit porterait sur le fichier entier.
+3. **Fusionner une branche dans `main`**, uniquement par avance rapide :
+
+   ```bash
+   git fetch origin
+   git checkout lot-x && git rebase origin/main        # le robot a pu publier depuis la création de la branche
+   # retester : tests du moteur, build du site, tests de l'interface
+   git push --force-with-lease origin lot-x             # sa propre branche de lot seulement
+   git checkout main && git merge --ff-only origin/main && git merge --ff-only lot-x
+   git push origin main
+   ```
+
+   - Jamais de push forcé sur `main`. Si `git push origin main` est refusé, le robot vient de publier : recommencez au `git fetch`.
+   - Les tests de l'interface (`ui.yml`) tournent sur chaque push d'une branche `lot-*` : attendez qu'ils passent sur le commit rejoué avant de fusionner.
+4. **Conflit sur `web/data/` pendant un rebase** : gardez la version du robot.
+
+   ```bash
+   git checkout --ours -- web/data   # pendant un rebase, "ours" = la branche sur laquelle on rejoue (origin/main)
+   git add web/data && git rebase --continue
+   ```
+
+5. **Nouveau champ dans les snapshots** : le site doit fonctionner sans lui tant que le robot ne l'a pas publié. C'est ainsi que l'option « Prefer steady scorers » (champ `sd`, lot 2.2) et la frise « Rest of the season » (champ `calendar`, lot 3) sont restées masquées jusqu'au premier passage du robot après leur fusion. Vérifiez le site après ce passage.
+6. **Changement du modèle** : le garde-fou peut refuser le prochain backtest (section 5). Examinez l'écart, puis acceptez-le avec `accept_backtest=true` si le changement est voulu.
+7. **Le workflow lui-même** : toute modification de `refresh.yml` passe par `python tools/workflow_check.py`. Tout lancement manuel, toute désactivation ou réactivation se fait sur décision du propriétaire du dépôt.
+8. **`REPRISE.md`** : sur `main`, une note de fin de lot qui n'est pas encore commitée part avec la branche du lot suivant, plutôt qu'en commit direct sur `main`.
+
+### Vérifier un passage du robot
+
+```bash
+gh run list --workflow "Refresh data" -R YoussefAGRA/fpl-analytics --limit 5
+gh run view <id> -R YoussefAGRA/fpl-analytics --log | grep -E "backtest due|players back from|odds blended|nothing to publish"
+git fetch origin && git log --oneline -3 origin/main -- web/data
+```
+
+- `backtest due: no (published backtest … days old …)` : le backtest n'était pas dû, les étapes Backtest et Backtest guard sont sautées.
+- `minutes: N players back from an absence …` : la correction des retours de blessure du lot 1.3.
+- `bookmaker odds blended into N of M upcoming matches` : le nombre de matchs à venir qui ont des cotes.
+- `no data change … nothing to publish` : aucune donnée nouvelle, aucun commit.
+- Un passage rouge à la seule étape « Backtest guard » veut dire que les projections du jour sont publiées, mais que le nouveau backtest a été refusé (section 5).
 
 ## 8. Mettre à jour les dépendances
 
@@ -231,7 +277,7 @@ Vérifié en CI le 2026-12-17 (étape 7) :
 
 Ce qui reste :
 - **Données FPL** : la propriété (`own`), les prix et les blessures changent chaque jour. Ce sont de vraies données, présentes dans chaque profil joueur : un passage quotidien publie donc les profils réellement touchés. Les mesures du 7 décembre donnent environ 48 joueurs par jour pour `own` et 17 changements de prix. Sortir `own` des profils (option 8 du lot 1.6) a été écarté le 2026-12-16 : le gain serait faible.
-- **Activation quotidienne** : faite le 2026-12-17 à 17:35 UTC, avec l'accord du propriétaire du dépôt. Le premier passage planifié (2026-12-18, 06:17 UTC) n'a pas démarré : aucun run planifié ce jour-là. GitHub met parfois du temps à reprendre le planning d'un workflow réactivé (constat de la communauté, pas de documentation officielle). Avec l'accord du propriétaire, un passage manuel l'a remplacé (run `50294292212`, 12:22 UTC) et a publié `3f6c623`.
+- **Activation quotidienne** : faite le 2026-12-17 à 17:35 UTC, avec l'accord du propriétaire du dépôt. Le 2026-12-18, aucun passage planifié n'avait démarré à 12:20 UTC. Avec l'accord du propriétaire, un passage manuel a été lancé (run `50294292212`, 12:22 UTC) et a publié `3f6c623`. Le passage planifié est finalement parti à 12:42 UTC (run `50297611851`), avec six heures de retard ; les suivants aussi partent vers midi UTC (section 4).
 - **Taille d'une publication quotidienne** : ce passage a changé 642 fichiers, pour environ 0,9 Mo d'historique Git compressé (mesuré avec `git bundle`). Le changement de statut d'un seul joueur modifie les simulations de toute son équipe (un flux aléatoire par équipe et par match), donc les profils de tous ses coéquipiers. C'est voulu : le résultat reste reproductible à données égales. Pour 7,7 Mo de snapshots, cela fait environ 30 Mo par mois dans l'historique.
 
 ## 11. Données dérivées : correctifs appliqués sans toucher aux données

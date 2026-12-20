@@ -36,7 +36,7 @@ Chaque prévision est refaite comme à l'époque (*walk-forward*) : pour chaque 
 - Biais quasi nul : −0,06 point par joueur et par match sur l'ensemble des cinq saisons (156 journées, 62 855 prévisions).
 - Les probabilités de gros score (8 points ou plus) sont fiables à 2 points près pour 6 groupes de prévisions sur 8.
 
-La méthode, les mesures et les pistes écartées sont détaillées dans [`docs/phase-2-plan.md`](docs/phase-2-plan.md) (lot 1.1).
+Les modèles, le protocole, le traitement du xP FPL et toutes les mesures sont décrits dans [`docs/methodology.md`](docs/methodology.md). Les pistes écartées, lot par lot, sont dans [`docs/phase-2-plan.md`](docs/phase-2-plan.md).
 
 ## Comment ça marche
 
@@ -86,7 +86,7 @@ python3 -m venv .venv
 source .venv/bin/activate                # Windows : .venv\Scripts\activate
 pip install -r requirements.lock         # versions exactes, identiques à la CI
 pip install --no-deps -e .
-python -m pytest -q                      # 203 tests
+python -m pytest -q                      # 220 tests
 ```
 
 Le store (`engine/data/`) n'est pas versionné. Un premier lancement collecte tout :
@@ -134,7 +134,7 @@ Pour travailler sans toucher aux vraies données, pointez `FPL_EDGE_DATA`, `FPL_
 
 ## Données et mise à jour
 
-Le workflow [`refresh.yml`](.github/workflows/refresh.yml) tourne chaque jour à 06:17 UTC sur GitHub Actions. Il enchaîne : tests → `fetch` → `backtest` (s'il est dû) → `build` → `reference` → `export` → `check` → `publish` → garde-fou. Le site se redéploie automatiquement sur Vercel à chaque publication.
+Le workflow [`refresh.yml`](.github/workflows/refresh.yml) tourne chaque jour sur GitHub Actions. Il est programmé à 06:17 UTC, mais GitHub le démarre souvent plusieurs heures plus tard (vers midi UTC en décembre 2026). Il enchaîne : tests → `fetch` → `backtest` (s'il est dû) → `build` → `reference` → `export` → `check` → `publish` → garde-fou. Le site se redéploie automatiquement sur Vercel à chaque publication.
 
 Garde-fous :
 - une étape en échec arrête tout, et rien n'est publié ;
@@ -189,7 +189,7 @@ web/                       Application Next.js 16 (App Router, TypeScript, Tailw
 ├── tests/                 Tests de l'interface (Playwright, axe)
 └── data/                  Snapshots JSON, publiés par le workflow
 docs/                      Documentation technique
-.github/workflows/         Mise à jour quotidienne, tests de l'interface
+.github/workflows/         Mise à jour quotidienne, tests de l'interface, installation sous Fedora
 ```
 
 ## Qualité
@@ -213,8 +213,9 @@ Les tests de l'interface ([`ui.yml`](.github/workflows/ui.yml)) tournent sur Git
 | Document | Contenu |
 |---|---|
 | [`docs/step0-report.md`](docs/step0-report.md) | Audit des sources, architecture et direction artistique « Floodlit » |
+| [`docs/methodology.md`](docs/methodology.md) | Modèles, protocole walk-forward, fuite du xP FPL, résultats et limites |
 | [`docs/phase-2-plan.md`](docs/phase-2-plan.md) | Feuille de route, méthodes et mesures de chaque lot |
-| [`docs/data-operations.md`](docs/data-operations.md) | Mise à jour, récupération et restauration des données |
+| [`docs/data-operations.md`](docs/data-operations.md) | Mise à jour, récupération et restauration des données, règles de travail à côté du robot |
 | [`docs/deployment.md`](docs/deployment.md) | Déploiement Vercel et rafraîchissement automatique |
 | [`engine/reference/README.md`](engine/reference/README.md) | Référence xP FPL avant deadline |
 | [`REPRISE.md`](REPRISE.md) | Journal de travail, état courant |

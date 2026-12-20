@@ -1,0 +1,77 @@
+# The README's setup, run as written on a clean Fedora (lot 6): the current release (container image
+# fedora:latest), with the system packages the README installs through dnf, then the engine's venv and tests, the
+# site's npm install and production build, and the interface tests.
+#
+# Nothing is collected (no fetch) and nothing is published: the site is built from the snapshots in the
+# repository. Runs when the README, the dependencies or this file change on a lot branch, and on demand.
+
+name: README on Fedora
+
+on:
+  push:
+    branches:
+      - "lot-*"
+    paths:
+      - "README.md"
+      - "engine/requirements.lock"
+      - "engine/pyproject.toml"
+      - "web/package.json"
+      - "web/package-lock.json"
+      - ".github/workflows/readme-fedora.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: readme-fedora-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  fedora:
+    runs-on: ubuntu-24.04
+    container: fedora:latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: System packages (README, "Sous Fedora")
+        run: dnf install -y git python3 python3-devel gcc gcc-c++ nodejs npm
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Versions
+        run: |
+          cat /etc/fedora-release
+          python3 --version
+          node --version
+          npm --version
+
+      - name: Engine (README, "Moteur")
+        working-directory: engine
+        run: |
+          python3 -m venv .venv
+          source .venv/bin/activate
+          pip install -r requirements.lock
+          pip install --no-deps -e .
+          python -m pytest -q
+
+      - name: Site (README, "Application web")
+        working-directory: web
+        run: |
+          npm ci
+          npm run build
+
+      - name: Interface tests (README, "Tests de l'interface")
+        working-directory: web
+        run: |
+          npx playwright install chromium
+          npm run test:ui
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: fedora-playwright-report
+          path: web/playwright-report/
+          retention-days: 14

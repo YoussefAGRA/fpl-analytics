@@ -64,7 +64,7 @@ export function Compare({
       id="compare"
       action={
         chosen.length > 0 ? (
-          <button type="button" onClick={onClear} className="min-h-9 px-2 text-[0.82rem] text-chalk-2 hover:text-chalk">
+          <button type="button" onClick={onClear} className="min-h-11 px-2 text-[0.82rem] text-chalk-2 hover:text-chalk">
             Clear
           </button>
         ) : undefined
@@ -116,13 +116,13 @@ export function Compare({
                 </th>
                 {chosen.map((p) => (
                   <th key={p.id} className="px-3 py-2 text-right align-bottom font-normal">
-                    <Link href={`/players/${p.id}`} className="block truncate text-[0.92rem] text-chalk hover:underline">
-                      {p.name}
+                    <Link href={`/players/${p.id}`} className="group flex min-h-11 flex-col justify-center">
+                      <span className="block truncate text-[0.92rem] text-chalk group-hover:underline">{p.name}</span>
+                      <span className="block text-micro text-chalk-3">
+                        {clubs[p.team]?.short} · {POS[p.pos]}
+                      </span>
                     </Link>
-                    <span className="block text-micro text-chalk-3">
-                      {clubs[p.team]?.short} · {POS[p.pos]}
-                    </span>
-                    <button type="button" onClick={() => onToggle(p.id)} className="min-h-8 text-micro text-chalk-3 hover:text-chalk" aria-label={`Remove ${p.name}`}>
+                    <button type="button" onClick={() => onToggle(p.id)} className="min-h-11 min-w-11 text-micro text-chalk-3 hover:text-chalk" aria-label={`Remove ${p.name}`}>
                       Remove
                     </button>
                   </th>

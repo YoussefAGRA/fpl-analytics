@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PageTitle, Section } from "@/components/bits";
+import { SectionTabs } from "@/components/shell/section-tabs";
 import { TeamBadge } from "@/components/team-badge";
 import { FdrGrid, type FdrTeam } from "@/components/teams/fdr-grid";
 import { getMeta, getTeams } from "@/lib/data";
@@ -20,6 +21,7 @@ export default function TeamsPage() {
   return (
     <>
       <PageTitle title="Teams" sub="Fixture difficulty comes from our own goal model, not a fixed 1-to-5 table: it moves with form, venue and opponent." />
+      <SectionTabs group="fixtures" />
       <FdrGrid teams={slim} gws={meta.horizon} all={all} />
 
       <Section title="Strength" sub="Expected goals for and against per match, from our model, adjusted for opponents and venue." id="strength">

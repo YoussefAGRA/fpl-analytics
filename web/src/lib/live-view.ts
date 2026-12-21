@@ -1,8 +1,10 @@
 import "server-only";
 import { getMeta } from "./data";
 import { bootstrap, entry, entryPicks, FplError, gwFixtures, gwLive, type Boot } from "./fpl";
+import { matchSides, type GameweekView } from "./gameweek";
 import {
   bonusAwarded,
+  bonusByMatch,
   liveTotal,
   matchState,
   playerState,
@@ -143,6 +145,21 @@ export async function buildLive(id: number): Promise<LiveView> {
     pending: t.pending,
     players: rows,
     matches: g.matches,
+    ...g.clock,
+  };
+}
+
+/** The gameweek's matches for everyone, no FPL ID needed (lot 11): scores, scorers, assists, red cards and bonus. */
+export async function buildGameweek(): Promise<GameweekView> {
+  const { boot, gw } = await currentGameweek();
+  const g = await readGameweek(boot, gw);
+  const raw = new Map(g.fixtures.map((f) => [f.id, f]));
+  const provisional = bonusByMatch(g.fixtures, g.awarded);
+  const name = (id: number) => boot.elements.get(id)?.name ?? `#${id}`;
+  const team = (id: number) => boot.elements.get(id)?.team;
+  return {
+    gw,
+    matches: g.matches.map((m) => ({ ...m, sides: matchSides(raw.get(m.id)!, name, team, provisional.get(m.id)), bonusFinal: g.awarded.has(m.id) })),
     ...g.clock,
   };
 }

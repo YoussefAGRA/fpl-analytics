@@ -423,6 +423,15 @@ Sources, toutes publiques et lues au moment de la demande : `event/{gw}/live/` (
 - **Rangs** : ceux de FPL, mis à jour par FPL pendant la journée. Aucune estimation du rang en direct (décision de l'utilisateur, 2026-12-21).
 - Contrôle sur la GW16 (équipe en tête du classement général, 2026-12-21) : 80 points. C'est le chiffre actuel du résumé de l'équipe sur FPL ; la composition renvoyée par FPL affichait encore 81, avec un point de retard.
 
+### Scores de la journée (page Fixtures, lot 11)
+
+Fichiers : `web/src/lib/gameweek.ts` (règles), route `/api/gameweek`. Tests : `web/tests/gameweek-logic.spec.ts`.
+
+- Buteurs, passeurs et cartons rouges viennent des statistiques de `fixtures/?event={gw}`. Un but contre son camp est rangé du côté qui en profite, avec la mention « own goal ».
+- Le bonus est celui de FPL dès qu'il est dans les points des joueurs ; avant, c'est le bonus provisoire ci-dessus, affiché « Bonus so far ».
+- La page s'ouvre sur la journée en cours, ou sur la suivante quand tous ses matchs sont finis. FPL a le dernier mot : si une nouvelle journée a commencé depuis le dernier passage du robot, c'est elle qui s'ouvre.
+- Contrôle du 2026-12-21, pendant un match : les 10 matchs de la GW16 comparés aux réponses brutes de FPL (scores, buteurs, passeurs, cartons, bonus), aucun écart.
+
 ## 15. Mini-ligues en direct (lot 9)
 
 Fichiers : `web/src/lib/league.ts` (règles, sans dépendance), `web/src/lib/league-view.ts` (assemblage), routes `/api/leagues/[entry]` et `/api/league/[id]`. Tests : `web/tests/league-logic.spec.ts`. Les points de chaque équipe suivent exactement les règles de la section 14.

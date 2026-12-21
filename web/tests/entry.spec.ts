@@ -1,0 +1,114 @@
+import { expect, test, type Page } from "@playwright/test";
+import { checkShown, watchErrors } from "./helpers";
+import { makeEntry } from "./team";
+
+// Lot 11: the FPL ID is asked once and kept on the device; every page about the reader's team uses it.
+
+const KEY = "fpl-edge:entry";
+const saved = (page: Page) => page.evaluate((k) => window.localStorage.getItem(k), KEY);
+
+/** /api/entry answers for the teams 123 and 456 only; returns the addresses asked for */
+async function serve(page: Page) {
+  const asked: string[] = [];
+  const teams: Record<string, string> = { "123": "Test XI", "456": "Second XI" };
+  await page.route(/\/api\/(entry|live|optimize|leagues)\b/, (r) => {
+    const url = new URL(r.request().url()).pathname;
+    asked.push(url);
+    const id = url.split("/").pop()!;
+    if (url.startsWith("/api/entry/") && teams[id]) return r.fulfill({ json: makeEntry(Number(id), teams[id]) });
+    if (url.startsWith("/api/entry/")) return r.fulfill({ status: 404, json: { error: "No FPL team with that ID." } });
+    return r.fulfill({ status: 502, json: { error: "Not part of this test." } });
+  });
+  return asked;
+}
+
+test("a first visit gives the ID on the home page, once", async ({ page }) => {
+  const asked = await serve(page);
+  await page.goto("/", { waitUntil: "networkidle" });
+  const box = page.locator("section", { has: page.locator("#follow") }).or(page.locator("section#follow")).first();
+  const field = page.getByLabel("Your FPL ID");
+  const alert = page.locator("p[role=alert]");
+
+  await field.fill("my team");
+  await page.getByRole("button", { name: "Follow" }).click();
+  await expect(alert).toContainText("Enter the number");
+  expect(asked).toEqual([]);
+
+  // a number FPL does not know is not remembered
+  await field.fill("999");
+  await page.getByRole("button", { name: "Follow" }).click();
+  await expect(alert).toContainText("No FPL team with that ID");
+  expect(await saved(page)).toBeNull();
+
+  await field.fill("123");
+  await page.getByRole("button", { name: "Follow" }).click();
+  await page.waitForURL("**/live");
+  expect(await saved(page)).toBe("123");
+  await expect.poll(() => asked).toContain("/api/live/123");
+
+  await page.goto("/", { waitUntil: "networkidle" });
+  await expect(box).toHaveCount(0);
+  await expect(field).toHaveCount(0);
+});
+
+for (const path of ["/team", "/planner"]) {
+  test(`${path} opens on the saved team`, async ({ page }) => {
+    const errors = watchErrors(page);
+    const asked = await serve(page);
+    await page.addInitScript((k) => window.localStorage.setItem(k, "123"), KEY);
+    await page.goto(path, { waitUntil: "networkidle" });
+    await expect(page.getByRole("heading", { name: "Test XI" })).toBeVisible();
+    await expect(page.getByLabel("Your FPL ID")).toHaveCount(0);
+    expect(asked, "the slow transfer plan waits to be asked for").toEqual(["/api/entry/123"]);
+    await checkShown(page, `${path} with a team`, errors);
+  });
+}
+
+test("My team with a swap and two players compared", async ({ page }) => {
+  const errors = watchErrors(page);
+  await serve(page);
+  await page.addInitScript((k) => window.localStorage.setItem(k, "123"), KEY);
+  await page.goto("/team", { waitUntil: "networkidle" });
+  for (const n of [0, 1]) await page.getByRole("button", { name: "Compare", exact: true }).nth(n).click();
+  await page.getByRole("button", { name: "Swap", exact: true }).first().click();
+  await checkShown(page, "/team, choosing a replacement", errors);
+  await page.locator("#swap-picker li button").first().click();
+  await expect(page.locator("main")).toContainText("What if");
+  await checkShown(page, "/team after a swap", errors);
+
+  // a look at another page does not undo the swap
+  await page.locator('nav a[href="/leagues"]:visible').first().click();
+  await page.waitForURL("**/leagues");
+  await page.locator('nav a[href="/team"]:visible').first().click();
+  await page.waitForURL("**/team");
+  await expect(page.getByRole("button", { name: "Undo all" })).toBeVisible();
+});
+
+test("a change of ID on one page is known on the others", async ({ page }) => {
+  await serve(page);
+  await page.goto("/team");
+  await page.getByLabel("Your FPL ID").fill("123");
+  await page.getByRole("button", { name: "Load my team" }).click();
+  await expect(page.getByRole("heading", { name: "Test XI" })).toBeVisible();
+
+  // the planner knows the team already
+  const go = (href: string) => page.locator(`nav a[href="${href}"]:visible`).first().click();
+  await go("/planner");
+  await page.waitForURL("**/planner");
+  const main = page.locator("main");
+  await expect(main.getByRole("heading", { name: "Test XI" }).filter({ visible: true })).toBeVisible();
+
+  const change = main.getByRole("button", { name: "Change FPL ID" }).filter({ visible: true });
+  await change.click();
+  await main.getByRole("button", { name: "Cancel" }).filter({ visible: true }).click();
+  await change.click();
+  await main.getByLabel("Your FPL ID").filter({ visible: true }).fill("456");
+  await main.getByRole("button", { name: "Load my team" }).filter({ visible: true }).click();
+  await expect(main.getByRole("heading", { name: "Second XI" }).filter({ visible: true })).toBeVisible();
+  expect(await saved(page)).toBe("456");
+
+  // back on My team, kept alive by the router: it follows
+  await go("/team");
+  await page.waitForURL("**/team");
+  await expect(main.getByRole("heading", { name: "Second XI" }).filter({ visible: true }).first()).toBeVisible();
+});

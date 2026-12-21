@@ -156,7 +156,8 @@ test("no league, and an unknown team", async ({ page }) => {
   await page.goto("/leagues");
   await expect(page.locator("main")).toContainText("Test XI plays in no classic league yet.");
   await page.route("**/api/leagues/*", (r) => r.fulfill({ status: 404, json: { error: "No FPL team with that ID." } }));
+  await page.getByRole("button", { name: "Change FPL ID" }).click();
   await page.getByLabel("Your FPL ID").fill("999");
-  await page.getByRole("button", { name: "Show" }).click();
+  await page.getByRole("button", { name: "Show my leagues" }).click();
   await expect(page.locator("p[role=alert]")).toContainText("No FPL team with that ID");
 });

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { PageTitle } from "@/components/bits";
 import type { TeamLook } from "@/components/planner/plan-view";
+import { SectionTabs } from "@/components/shell/section-tabs";
 import { TeamDashboard } from "@/components/team/dashboard";
 import type { Fixtures, Lines, Lite } from "@/components/team/squad";
 import { kitColor } from "@/lib/color";
@@ -53,6 +54,7 @@ export default function TeamPage() {
         title="My team"
         sub={`Your FPL squad against our projections for gameweeks ${meta.horizon[0]} to ${meta.horizon.at(-1)}: the best lineup and captain, what to watch, what-if swaps, transfers and chips, and your season so far.`}
       />
+      <SectionTabs group="team" />
       <TeamDashboard
         players={players}
         teams={look}

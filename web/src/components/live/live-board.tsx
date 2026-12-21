@@ -1,15 +1,15 @@
 "use client";
 
-import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Section, Stat } from "@/components/bits";
-import { CHIPS, EntryForm, fmt, LivePitch, opponents, scoring, status, UpdatedBar, useRefresh, type Club } from "@/components/live/parts";
-import { ENTRY_KEY } from "@/components/planner/my-team";
+import { EntryBar, saveEntry, useEntry } from "@/components/entry";
+import { CHIPS, fmt, LivePitch, opponents, scoring, status, UpdatedBar, useRefresh, type Club } from "@/components/live/parts";
 import { TeamBadge } from "@/components/team-badge";
 import { kickoffLabel } from "@/lib/format";
 import type { LiveMatch, LiveView } from "@/lib/live";
 import { cn } from "@/lib/utils";
 
-const noSubscribe = () => () => {};
+
 function PointsTable({ view, clubs, matches }: { view: LiveView; clubs: Record<number, Club>; matches: Map<number, LiveMatch> }) {
   const groups = [
     { label: "Counting", rows: view.players.filter((p) => p.counting) },
@@ -95,11 +95,8 @@ function Matches({ view, clubs }: { view: LiveView; clubs: Record<number, Club> 
   );
 }
 
-/** Live points for the team whose FPL ID is saved on this device (shared with My team and the planner). */
+/** Live points for the team whose FPL ID is saved on this device. */
 export function LiveBoard({ clubs }: { clubs: Record<number, Club> }) {
-  const saved = useSyncExternalStore(noSubscribe, () => window.localStorage.getItem(ENTRY_KEY) ?? "", () => "");
-  const [typed, setTyped] = useState<string | null>(null);
-  const id = typed ?? saved;
   const [view, setView] = useState<LiveView | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -110,23 +107,29 @@ export function LiveBoard({ clubs }: { clubs: Record<number, Club> }) {
       const r = await fetch(`/api/live/${entryId}`, { cache: "no-store" });
       const data = await r.json().catch(() => ({ error: "The FPL website did not answer. Try again shortly." }));
       if (!r.ok) throw new Error(data.error ?? "Could not load that team.");
-      window.localStorage.setItem(ENTRY_KEY, entryId);
       setView(data as LiveView);
       setError(null);
+      return true;
     } catch (err) {
       setError((err as Error).message);
+      return false;
     } finally {
       setBusy(false);
     }
   }, []);
 
-  // a team saved on this device loads by itself
+  // the team saved on this device loads by itself, and again when the ID changes on another page
+  const saved = useEntry();
+  const fresh = useRef<string | null>(null);
   useEffect(() => {
-    const s = window.localStorage.getItem(ENTRY_KEY);
-    if (!s || !/^\d+$/.test(s)) return;
-    const t = window.setTimeout(() => void fetchLive(s), 0);
+    if (!saved) return;
+    if (fresh.current === saved) {
+      fresh.current = null; // this page has just loaded it from the form
+      return;
+    }
+    const t = window.setTimeout(() => void fetchLive(saved), 0);
     return () => window.clearTimeout(t);
-  }, [fetchLive]);
+  }, [saved, fetchLive]);
 
   const viewId = view?.id;
   const refresh = useCallback(() => {
@@ -134,14 +137,13 @@ export function LiveBoard({ clubs }: { clubs: Record<number, Club> }) {
   }, [viewId, fetchLive]);
   useRefresh(view, busy, refresh);
 
-  function submit(ev: React.FormEvent) {
-    ev.preventDefault();
-    const clean = id.trim();
-    if (!/^\d+$/.test(clean)) {
-      setError("Enter the number from your FPL points page address, for example 1234567.");
-      return;
+  async function follow(id: string) {
+    const ok = await fetchLive(id);
+    if (ok && id !== saved) {
+      fresh.current = id;
+      saveEntry(id);
     }
-    void fetchLive(clean);
+    return ok;
   }
 
   const matches = new Map((view?.matches ?? []).map((m) => [m.id, m]));
@@ -149,7 +151,7 @@ export function LiveBoard({ clubs }: { clubs: Record<number, Club> }) {
 
   return (
     <div>
-      <EntryForm id={id} onChange={setTyped} onSubmit={submit} busy={busy} label={busy && !view ? "Loading" : view ? "Show" : "Show live points"} />
+      <EntryBar onSubmit={follow} busy={busy} label="Show live points" onReload={view || !saved ? undefined : () => void fetchLive(saved)} />
 
       {error && (
         <p role="alert" className="mt-4 rounded-md border border-flare/50 bg-flare/10 px-4 py-3 text-[0.9rem] text-chalk">

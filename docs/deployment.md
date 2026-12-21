@@ -16,6 +16,7 @@ Ce qui est déployé :
 - la route `/api/entry/[id]` (Next.js), qui lit une équipe sur l'API publique FPL ;
 - la route `/api/live/[id]` (Next.js, lot 8), qui calcule les points en direct d'une équipe à partir de l'API publique FPL. Chaque instance garde les réponses de FPL en mémoire quelques instants (`web/src/lib/fpl.ts` : 30 s pour les points et les matchs, 5 min pour la liste des joueurs et la composition, 10 min pour le nom de l'équipe) : la page, qui se met à jour chaque minute pendant les matchs, ne multiplie pas les appels à FPL. Rien n'est stocké ;
 - les routes `/api/leagues/[entry]` et `/api/league/[id]` (Next.js, lot 9), qui lisent les ligues d'une équipe et calculent le classement en direct d'une ligue. Une ligue demande un appel à FPL par équipe (50 au plus, 8 à la fois), gardé 6 h en mémoire : la composition ne change plus après la deadline. Le classement de FPL est gardé 2 min ;
+- la route `/api/gameweek` (Next.js, lot 11), les scores de la journée pour la page Fixtures, sans ID FPL. Elle lit les mêmes réponses de FPL gardées 30 s : elle n'ajoute presque aucun appel ;
 - la fonction Python `/api/optimize` (`web/api/optimize.py`) :
   - Python 3.14, imposé par `web/.python-version` : c'est la version des tests du moteur, dont `web/api/_ilp.py` est une copie identique ;
   - dépendances `web/requirements.txt`, avec des wheels Linux vérifiées pour glibc 2.34 ;

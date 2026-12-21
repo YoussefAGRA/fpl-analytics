@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Section, Stat } from "@/components/bits";
-import { ENTRY_KEY, MyTeam } from "@/components/planner/my-team";
+import { EntryBar, saveEntry, useEntry } from "@/components/entry";
+import { MyTeam } from "@/components/planner/my-team";
 import type { TeamLook } from "@/components/planner/plan-view";
 import { Compare } from "@/components/team/compare";
 import { NextGameweek } from "@/components/team/next-gameweek";
@@ -14,7 +15,6 @@ import type { EntryData } from "@/lib/types";
 
 export type Clubs = Record<number, { short: string; name: string }>;
 
-const noSubscribe = () => () => {};
 const rank = (n: number | null | undefined) => (n == null ? "–" : n.toLocaleString("en-GB"));
 
 export function TeamDashboard({
@@ -41,10 +41,7 @@ export function TeamDashboard({
   /** the gameweek being played, if its matches are not all finished */
   live: number | null;
 }) {
-  // the last ID used on this device (shared with the planner) pre-fills the field after hydration
-  const saved = useSyncExternalStore(noSubscribe, () => window.localStorage.getItem(ENTRY_KEY) ?? "", () => "");
-  const [typed, setTyped] = useState<string | null>(null);
-  const id = typed ?? saved;
+  const saved = useEntry();
   const [entry, setEntry] = useState<EntryData | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -55,29 +52,35 @@ export function TeamDashboard({
   const byId = useMemo(() => new Map(players.map((p) => [p.id, p])), [players]);
   const pick = (ids: number[]) => ids.map((i) => byId.get(i)).filter((p): p is Lite => p != null);
 
-  async function load(ev?: React.FormEvent) {
-    ev?.preventDefault();
-    const clean = id.trim();
-    if (!/^\d+$/.test(clean)) {
-      setError("Enter the number from your FPL points page address, for example 1234567.");
-      return;
-    }
+  /** the ID whose team is on screen: coming back to the page must not undo the what-if swaps */
+  const loaded = useRef<string | null>(null);
+  const load = useCallback(async (id: string) => {
     setBusy(true);
     setError(null);
     try {
-      const r = await fetch(`/api/entry/${clean}`);
+      const r = await fetch(`/api/entry/${id}`);
       const data = await r.json().catch(() => ({ error: "The FPL website did not answer. Try again shortly." }));
       if (!r.ok) throw new Error(data.error ?? "Could not load that team.");
-      window.localStorage.setItem(ENTRY_KEY, clean);
+      loaded.current = id;
+      saveEntry(id);
       setEntry(data);
       setSwaps([]);
       setCaptainId(null);
+      return true;
     } catch (err) {
       setError((err as Error).message);
+      return false;
     } finally {
       setBusy(false);
     }
-  }
+  }, []);
+
+  // the team saved on this device loads by itself, and again when the ID changes on another page
+  useEffect(() => {
+    if (!saved || loaded.current === saved) return;
+    const t = window.setTimeout(() => void load(saved), 0);
+    return () => window.clearTimeout(t);
+  }, [saved, load]);
 
   const base = entry ? pick(entry.squad) : [];
   const squad = entry ? pick(applySwaps(entry.squad, swaps)) : [];
@@ -108,26 +111,7 @@ export function TeamDashboard({
 
   return (
     <div>
-      <form onSubmit={load} className="flex flex-wrap items-end gap-2 rounded-lg bg-stand p-4">
-        <label className="min-w-0 flex-1">
-          <span className="mb-1 block text-[0.85rem] text-chalk-2">Your FPL ID</span>
-          <input
-            value={id}
-            onChange={(e) => setTyped(e.target.value)}
-            inputMode="numeric"
-            autoComplete="off"
-            placeholder="e.g. 1234567"
-            className="min-h-11 w-full rounded-md border border-line bg-night px-3 text-chalk placeholder:text-chalk-3 focus:border-armband focus:outline-none"
-          />
-        </label>
-        <button type="submit" disabled={busy} className="min-h-11 rounded-md bg-armband px-5 font-semibold text-night disabled:opacity-60">
-          {busy ? "Loading team" : entry ? "Reload" : "Load my team"}
-        </button>
-        <p className="w-full text-micro text-chalk-3">
-          Find it in the address of your Points page: fantasy.premierleague.com/entry/<strong className="text-chalk-2">1234567</strong>/event/14. Only public
-          team data is read from FPL; the ID stays on this device and nothing is stored on our side.
-        </p>
-      </form>
+      <EntryBar onSubmit={load} busy={busy} label="Load my team" onReload={() => saved && void load(saved)} />
 
       {live != null && (
         <Link href="/live" className="mt-3 flex min-h-11 items-center justify-between gap-3 rounded-lg border border-signal/40 bg-signal/10 px-4 text-[0.9rem] text-chalk hover:bg-signal/15">
@@ -147,7 +131,7 @@ export function TeamDashboard({
 
       {!entry && !error && (
         <p className="mt-4 text-[0.9rem] text-chalk-2" aria-live="polite">
-          {busy ? "Reading your team from FPL." : "Load your team to see your best lineup, captain, warnings and season."}
+          {busy ? "Reading your team from FPL." : saved === "" ? "Your best lineup, captain, warnings and season appear here." : ""}
         </p>
       )}
 

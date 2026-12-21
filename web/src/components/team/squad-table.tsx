@@ -107,7 +107,7 @@ export function SquadTable({
               role="radio"
               aria-checked={pos === v}
               onClick={() => setPos(v)}
-              className={cn("min-h-10 min-w-11 rounded px-2.5 text-[0.82rem]", pos === v ? "bg-armband font-semibold text-night" : "text-chalk-2 hover:text-chalk")}
+              className={cn("min-h-11 min-w-11 rounded px-2.5 text-[0.82rem]", pos === v ? "bg-armband font-semibold text-night" : "text-chalk-2 hover:text-chalk")}
             >
               {v === "all" ? "All" : POS_SHORT[v]}
             </button>
@@ -139,13 +139,13 @@ export function SquadTable({
             {rows.map(({ p, flags: fl, total }) => (
               <tr key={p.id} className={cn("border-b border-line align-top last:border-0", picking === p.id && "bg-armband/5")}>
                 <th scope="row" className="sticky left-0 z-10 max-w-[13rem] bg-stand px-3 py-2 text-left font-normal">
-                  <Link href={`/players/${p.id}`} className="block truncate text-[0.9rem] text-chalk hover:underline">
-                    {p.name}
+                  <Link href={`/players/${p.id}`} className="group flex min-h-11 flex-col justify-center">
+                    <span className="block truncate text-[0.9rem] text-chalk group-hover:underline">{p.name}</span>
+                    <span className="block text-micro text-chalk-3">
+                      {clubs[p.team]?.short} · {POS_SHORT[p.pos]} · £{p.price.toFixed(1)}m
+                      {fresh.has(p.id) && <span className="ml-1.5 rounded-sm bg-signal px-1 text-[0.6rem] font-bold text-night">IN</span>}
+                    </span>
                   </Link>
-                  <span className="block text-micro text-chalk-3">
-                    {clubs[p.team]?.short} · {POS_SHORT[p.pos]} · £{p.price.toFixed(1)}m
-                    {fresh.has(p.id) && <span className="ml-1.5 rounded-sm bg-signal px-1 text-[0.6rem] font-bold text-night">IN</span>}
-                  </span>
                   {fl.length > 0 && (
                     <ul className="mt-1 flex flex-wrap gap-1">
                       {fl.map((f) => (
@@ -185,7 +185,7 @@ export function SquadTable({
                       onClick={() => (picking === p.id ? setPicking(null) : openPicker(p.id))}
                       aria-expanded={picking === p.id}
                       aria-controls="swap-picker"
-                      className="min-h-9 rounded-md border border-line px-2 text-[0.78rem] text-chalk-2 hover:border-armband hover:text-chalk"
+                      className="min-h-11 rounded-md border border-line px-2 text-[0.78rem] text-chalk-2 hover:border-armband hover:text-chalk"
                     >
                       Swap
                     </button>
@@ -194,7 +194,7 @@ export function SquadTable({
                       onClick={() => onCompare(p.id)}
                       aria-pressed={compare.includes(p.id)}
                       className={cn(
-                        "min-h-9 rounded-md border px-2 text-[0.78rem]",
+                        "min-h-11 rounded-md border px-2 text-[0.78rem]",
                         compare.includes(p.id) ? "border-armband bg-armband/15 text-chalk" : "border-line text-chalk-2 hover:text-chalk",
                       )}
                     >
@@ -219,7 +219,7 @@ export function SquadTable({
         <div id="swap-picker" className="mt-3 rounded-lg border border-armband/40 bg-stand p-4 animate-in fade-in-0 slide-in-from-top-1 duration-200">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h3 className="text-[0.95rem] text-chalk">Replace {out.name}</h3>
-            <button type="button" onClick={() => setPicking(null)} className="min-h-9 px-2 text-[0.82rem] text-chalk-2 hover:text-chalk">
+            <button type="button" onClick={() => setPicking(null)} className="min-h-11 px-2 text-[0.82rem] text-chalk-2 hover:text-chalk">
               Cancel
             </button>
           </div>
@@ -267,7 +267,7 @@ export function SquadTable({
         <div className="mt-3 rounded-lg bg-stand p-4 animate-in fade-in-0 slide-in-from-top-1 duration-200" aria-live="polite">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h3 className="text-[0.95rem] text-chalk">What if</h3>
-            <button type="button" onClick={onReset} className="min-h-9 px-2 text-[0.82rem] text-chalk-2 hover:text-chalk">
+            <button type="button" onClick={onReset} className="min-h-11 px-2 text-[0.82rem] text-chalk-2 hover:text-chalk">
               Undo all
             </button>
           </div>
@@ -277,12 +277,14 @@ export function SquadTable({
                 <button
                   type="button"
                   onClick={() => onRemoveSwap(k)}
-                  aria-label={`Undo: ${byId.get(s.out)?.name} out, ${byId.get(s.in)?.name} in`}
                   className="flex min-h-11 items-center gap-1.5 rounded-md border border-line px-2.5 text-[0.82rem] text-chalk-2 hover:text-chalk"
                 >
+                  <span className="sr-only">Undo: </span>
                   <span className="text-flare">{byId.get(s.out)?.name}</span>
                   <span aria-hidden>→</span>
+                  <span className="sr-only"> out, </span>
                   <span className="text-signal">{byId.get(s.in)?.name}</span>
+                  <span className="sr-only"> in</span>
                   <span aria-hidden className="text-chalk-3">×</span>
                 </button>
               </li>

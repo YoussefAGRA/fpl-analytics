@@ -3,6 +3,7 @@ import { Chips, Opp, Section } from "@/components/bits";
 import { Breakdown } from "@/components/breakdown";
 import { Histogram } from "@/components/charts/histogram";
 import { FixtureBoard } from "@/components/fixture-board";
+import { FollowTeam } from "@/components/follow-team";
 import { PlayerLine } from "@/components/player-line";
 import { PlayerPhoto } from "@/components/player-photo";
 import { Why } from "@/components/why";
@@ -108,10 +109,15 @@ export default function Home() {
         </div>
       </section>
 
+      <FollowTeam />
+
       {/* Desktop: fixtures and the backtest teaser stack on the left, picks run down the right. Phone: DOM order. */}
       <div className="mt-10 grid gap-x-8 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:grid-rows-[auto_1fr]">
         <Section title={`Gameweek ${gw} predictions`} sub="Expected goals and outcome odds from our team model, blended with the bookmakers' odds once they are out. The big score is the likeliest score of the likeliest result; the likeliest exact scores are listed under each match." id="fixtures" className="lg:col-start-1 lg:row-start-1">
           <FixtureBoard fixtures={fixtures} teams={teams} />
+          <Link href="/fixtures" className="mt-3 flex min-h-11 items-center justify-center rounded-md border border-line text-[0.85rem] text-chalk hover:bg-stand-2">
+            Live scores and the next gameweeks
+          </Link>
         </Section>
 
         <div className="max-lg:mt-10 lg:col-start-2 lg:row-span-2 lg:row-start-1">

@@ -134,32 +134,6 @@ export function LivePitch({ view, clubs, matches }: { view: LiveView; clubs: Rec
   );
 }
 
-/** The reader's FPL ID, saved on the device and shared by every page that needs it. */
-export function EntryForm({ id, onChange, onSubmit, busy, label }: { id: string; onChange: (v: string) => void; onSubmit: (ev: React.FormEvent) => void; busy: boolean; label: string }) {
-  return (
-    <form onSubmit={onSubmit} className="flex flex-wrap items-end gap-2 rounded-lg bg-stand p-4">
-      <label className="min-w-0 flex-1">
-        <span className="mb-1 block text-[0.85rem] text-chalk-2">Your FPL ID</span>
-        <input
-          value={id}
-          onChange={(e) => onChange(e.target.value)}
-          inputMode="numeric"
-          autoComplete="off"
-          placeholder="e.g. 1234567"
-          className="min-h-11 w-full rounded-md border border-line bg-night px-3 text-chalk placeholder:text-chalk-3 focus:border-armband focus:outline-none"
-        />
-      </label>
-      <button type="submit" disabled={busy} className="min-h-11 rounded-md bg-armband px-5 font-semibold text-night disabled:opacity-60">
-        {label}
-      </button>
-      <p className="w-full text-micro text-chalk-3">
-        The number in the address of your Points page: fantasy.premierleague.com/entry/<strong className="text-chalk-2">1234567</strong>/event/16. It stays
-        on this device, shared with My team and the planner.
-      </p>
-    </form>
-  );
-}
-
 /**
  * Reads again every minute while a match is on; otherwise once, a minute after the next kick-off (if within a day).
  * A tab in the background waits, and catches up when it comes back. `busy` re-arms the timer after each attempt, so

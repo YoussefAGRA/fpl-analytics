@@ -1,16 +1,15 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Section, Stat } from "@/components/bits";
+import { EntryBar, saveEntry, useEntry } from "@/components/entry";
 import { Compare } from "@/components/leagues/compare";
 import { LeagueTable } from "@/components/leagues/league-table";
 import { MatchFeed } from "@/components/leagues/match-feed";
-import { EntryForm, fmt, UpdatedBar, useRefresh, type Club } from "@/components/live/parts";
-import { ENTRY_KEY } from "@/components/planner/my-team";
+import { fmt, UpdatedBar, useRefresh, type Club } from "@/components/live/parts";
 import type { LeagueList, LeagueTeam, LeagueView } from "@/lib/league";
 
 const LEAGUE_KEY = "fpl-edge:league";
-const noSubscribe = () => () => {};
 const NO_ANSWER = "The FPL website did not answer. Try again shortly.";
 
 async function read<T>(url: string): Promise<T> {
@@ -39,9 +38,6 @@ function standing(view: LeagueView, me: LeagueTeam): string {
 
 /** The mini-leagues of the team whose FPL ID is saved on this device, as the gameweek stands (lot 9). */
 export function LeagueBoard({ clubs }: { clubs: Record<number, Club> }) {
-  const saved = useSyncExternalStore(noSubscribe, () => window.localStorage.getItem(ENTRY_KEY) ?? "", () => "");
-  const [typed, setTyped] = useState<string | null>(null);
-  const id = typed ?? saved;
   const [list, setList] = useState<LeagueList | null>(null);
   const [league, setLeague] = useState<number | null>(null);
   const [view, setView] = useState<LeagueView | null>(null);
@@ -72,8 +68,7 @@ export function LeagueBoard({ clubs }: { clubs: Record<number, Club> }) {
       setBusy(true);
       try {
         const l = await read<LeagueList>(`/api/leagues/${entry}`);
-        if (turn !== latest.current) return;
-        window.localStorage.setItem(ENTRY_KEY, entry);
+        if (turn !== latest.current) return false;
         setList(l);
         setView(null);
         setRival(null);
@@ -82,8 +77,10 @@ export function LeagueBoard({ clubs }: { clubs: Record<number, Club> }) {
         const first = l.leagues.find((x) => x.id === last) ?? l.leagues[0];
         setLeague(first?.id ?? null);
         if (first) await fetchLeague(first.id, l.id);
+        return true;
       } catch (err) {
         if (turn === latest.current) setError((err as Error).message);
+        return false;
       } finally {
         if (turn === latest.current) setBusy(false);
       }
@@ -91,13 +88,18 @@ export function LeagueBoard({ clubs }: { clubs: Record<number, Club> }) {
     [fetchLeague],
   );
 
-  // a team saved on this device loads by itself
+  // the team saved on this device loads by itself, and again when the ID changes on another page
+  const saved = useEntry();
+  const fresh = useRef<string | null>(null);
   useEffect(() => {
-    const s = window.localStorage.getItem(ENTRY_KEY);
-    if (!s || !/^\d+$/.test(s)) return;
-    const t = window.setTimeout(() => void fetchList(s), 0);
+    if (!saved) return;
+    if (fresh.current === saved) {
+      fresh.current = null; // this page has just loaded it from the form
+      return;
+    }
+    const t = window.setTimeout(() => void fetchList(saved), 0);
     return () => window.clearTimeout(t);
-  }, [fetchList]);
+  }, [saved, fetchList]);
 
   const entry = list?.id;
   const refresh = useCallback(() => {
@@ -105,14 +107,13 @@ export function LeagueBoard({ clubs }: { clubs: Record<number, Club> }) {
   }, [league, entry, fetchLeague]);
   useRefresh(view, busy, refresh);
 
-  function submit(ev: React.FormEvent) {
-    ev.preventDefault();
-    const clean = id.trim();
-    if (!/^\d+$/.test(clean)) {
-      setError("Enter the number from your FPL points page address, for example 1234567.");
-      return;
+  async function follow(id: string) {
+    const ok = await fetchList(id);
+    if (ok && id !== saved) {
+      fresh.current = id;
+      saveEntry(id);
     }
-    void fetchList(clean);
+    return ok;
   }
 
   function choose(leagueId: number) {
@@ -132,7 +133,7 @@ export function LeagueBoard({ clubs }: { clubs: Record<number, Club> }) {
 
   return (
     <div>
-      <EntryForm id={id} onChange={setTyped} onSubmit={submit} busy={busy} label={busy && !list ? "Loading" : list ? "Show" : "Show my leagues"} />
+      <EntryBar onSubmit={follow} busy={busy} label="Show my leagues" onReload={list || !saved ? undefined : () => void fetchList(saved)} />
 
       {error && (
         <p role="alert" className="mt-4 rounded-md border border-flare/50 bg-flare/10 px-4 py-3 text-[0.9rem] text-chalk">

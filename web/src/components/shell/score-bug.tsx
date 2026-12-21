@@ -23,8 +23,8 @@ export function ScoreBug() {
           <span className="num text-[2.6rem]">{gw}</span>
           <span className="sr-only">, home</span>
         </Link>
-        <div className="flex min-w-0 flex-col justify-center pr-3 pl-3">
-          <span className="text-micro text-chalk-3">Deadline {kickoffLabel(deadline, { day: "numeric", month: "short" })}</span>
+        <div className="flex min-w-0 flex-col sm:shrink-0 justify-center pr-3 pl-3">
+          <span className="text-micro whitespace-nowrap text-chalk-3">Deadline {kickoffLabel(deadline, { day: "numeric", month: "short" })}</span>
           <Countdown to={deadline} className="num text-[1.6rem] text-chalk" />
         </div>
         {/* focusable, so the strip can be scrolled from the keyboard when it overflows */}

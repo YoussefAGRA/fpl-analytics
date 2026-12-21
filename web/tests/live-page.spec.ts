@@ -1,0 +1,75 @@
+import { expect, test } from "@playwright/test";
+import type { LivePlayer, LiveView } from "../src/lib/live";
+import { checkShown, watchErrors } from "./helpers";
+
+// The Live page (lot 8) with a made-up team, served in place of the FPL API: nothing leaves the test.
+
+const ARS = 3, LIV = 14, MCI = 43, CHE = 8, NEW = 4, AVL = 7;
+const M = { ars_liv: 1, mci_che: 2, new_avl: 3 };
+const at = (team: number) => (team === ARS || team === LIV ? [M.ars_liv] : team === MCI || team === CHE ? [M.mci_che] : [M.new_avl]);
+
+function player(position: number, name: string, pos: LivePlayer["pos"], team: number, over: Partial<LivePlayer> = {}): LivePlayer {
+  const state = team === ARS || team === LIV ? "done" : team === MCI || team === CHE ? "live" : "upcoming";
+  return { id: position, name, pos, team, photo: "", position, counting: position <= 11, mult: position <= 11 ? 1 : 0, captain: false, vice: false,
+    points: 0, bonus: 0, minutes: state === "upcoming" ? 0 : 90, state, sub: null, breakdown: [], matches: at(team), ...over };
+}
+
+const players: LivePlayer[] = [
+  player(1, "Keeper A", "GKP", ARS, { points: 6, breakdown: [{ stat: "minutes", value: 90, points: 2 }, { stat: "clean_sheets", value: 1, points: 4 }] }),
+  player(2, "Back A", "DEF", ARS, { points: 6 }),
+  player(3, "Back B", "DEF", LIV, { minutes: 0, counting: false, mult: 0, sub: "out" }),
+  player(4, "Back C", "DEF", MCI, { points: 2, minutes: 63 }),
+  player(5, "Mid A", "MID", CHE, { points: 1, minutes: 63, bonus: 1 }),
+  player(6, "Mid B", "MID", ARS, { points: 13, vice: true, breakdown: [{ stat: "goals_scored", value: 1, points: 5 }, { stat: "assists", value: 1, points: 3 }] }),
+  player(7, "Mid C", "MID", NEW),
+  player(8, "Mid D", "MID", AVL),
+  player(9, "Fwd A", "FWD", MCI, { points: 9, minutes: 63, captain: true, mult: 2, bonus: 3 }),
+  player(10, "Fwd B", "FWD", LIV, { points: 2 }),
+  player(11, "Fwd C", "FWD", NEW),
+  player(12, "Keeper B", "GKP", AVL),
+  player(13, "Back D", "DEF", CHE, { points: 2, minutes: 63, counting: true, mult: 1, sub: "in" }),
+  player(14, "Mid E", "MID", LIV, { points: 1, minutes: 12 }),
+  player(15, "Fwd D", "FWD", MCI, { points: 1, minutes: 20 }),
+];
+
+const view: LiveView = {
+  gw: 16, id: 123, team: "Test XI", manager: "Test Manager", chip: null, hits: 4, points: 50, net: 46, benchPoints: 2, total: 1046,
+  rank: 123456, gwRank: 98765, counts: { done: 4, live: 4, upcoming: 3 }, pending: false, players,
+  matches: [
+    { id: M.ars_liv, home: ARS, away: LIV, kickoff: "2026-12-19T12:30:00Z", state: "done", minutes: 90, score: [2, 1] },
+    { id: M.mci_che, home: MCI, away: CHE, kickoff: "2026-12-21T19:00:00Z", state: "live", minutes: 63, score: [1, 0] },
+    { id: M.new_avl, home: NEW, away: AVL, kickoff: "2026-12-21T21:00:00Z", state: "upcoming", minutes: 0, score: null },
+  ],
+  anyLive: true, nextKickoff: "2026-12-21T21:00:00Z", finished: false, updated: "2026-12-21T20:03:00Z",
+};
+
+test("a team's live gameweek", async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.route("**/api/live/*", (r) => r.fulfill({ json: view }));
+  await page.addInitScript(() => window.localStorage.setItem("fpl-edge:entry", "123"));
+  await page.goto("/live", { waitUntil: "networkidle" });
+  const head = page.locator("section", { has: page.locator("#live-team") });
+  await expect(head).toContainText("Test XI");
+  await expect(head).toContainText("46");
+  await expect(head).toContainText("after a 4-point hit (50 before it)");
+  await expect(head).toContainText("4 played");
+  await expect(head).toContainText("4 playing now");
+  await expect(head).toContainText("3 still to play");
+  const table = page.getByRole("region", { name: "Points table" });
+  await expect(table.locator("tbody").first().locator("tr")).toHaveCount(12); // the group label and 11 who count
+  await expect(table).toContainText("9 ×2 = 18");
+  await expect(table).toContainText("Bonus (provisional) +3");
+  await expect(table).toContainText("came on");
+  await expect(table).toContainText("went off");
+  await expect(page.locator("#live-matches")).toContainText("Live 63'");
+  await checkShown(page, "/live with a team", errors);
+});
+
+test("an FPL error is shown, not swallowed", async ({ page }) => {
+  await page.route("**/api/live/*", (r) => r.fulfill({ status: 404, json: { error: "No FPL team with that ID, or it has no team for this gameweek." } }));
+  await page.goto("/live");
+  await page.getByLabel("Your FPL ID").fill("999");
+  await page.getByRole("button", { name: "Show live points" }).click();
+  // (Next's route announcer is an alert too)
+  await expect(page.locator("p[role=alert]")).toContainText("No FPL team with that ID");
+});

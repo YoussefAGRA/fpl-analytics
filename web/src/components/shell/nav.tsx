@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Binoculars, ClipboardList, Crown, House, Shield, Shirt, Target } from "lucide-react";
+import { Binoculars, ClipboardList, Crown, House, Radio, Shield, Shirt, Target } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const TABS = [
   { href: "/", label: "Home", icon: House },
+  { href: "/live", label: "Live", icon: Radio },
   { href: "/captain", label: "Captain", icon: Crown },
   { href: "/scout", label: "Scout", icon: Binoculars },
   { href: "/planner", label: "Planner", icon: ClipboardList },
@@ -62,7 +63,7 @@ export function BottomTabs() {
       aria-label="Main"
       className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-night/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
     >
-      <ul className="grid h-[var(--tab-h)] grid-cols-6">
+      <ul className="grid h-[var(--tab-h)] grid-cols-7">
         {TABS.map(({ href, label, icon: Icon }) => {
           const on = active(path, href);
           return (

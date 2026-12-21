@@ -16,6 +16,8 @@ const nextConfig: NextConfig = {
   // the entry route reads the squad's player profiles (lot 4): ship them with its server function
   outputFileTracingIncludes: {
     "/api/entry/\\[id\\]": ["./data/players/*.json", "./data/players.json", "./data/meta.json"],
+    // lot 8: the live route reads the squad rules from the snapshot metadata
+    "/api/live/\\[id\\]": ["./data/meta.json"],
   },
   images: {
     remotePatterns: [

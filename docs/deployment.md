@@ -14,6 +14,7 @@ Détails d'exploitation du site en production. Le README en donne le résumé ; 
 Ce qui est déployé :
 - le site Next.js. Version de Node : champ `engines` de `web/package.json` (≥ 20.9) ; Vercel prend alors la dernière version majeure disponible et l'indique par un avertissement sans gravité. En local, `.nvmrc` = 24.
 - la route `/api/entry/[id]` (Next.js), qui lit une équipe sur l'API publique FPL ;
+- la route `/api/live/[id]` (Next.js, lot 8), qui calcule les points en direct d'une équipe à partir de l'API publique FPL. Chaque instance garde les réponses de FPL en mémoire quelques instants (`web/src/lib/fpl.ts` : 30 s pour les points et les matchs, 5 min pour la liste des joueurs et la composition, 10 min pour le nom de l'équipe) : la page, qui se met à jour chaque minute pendant les matchs, ne multiplie pas les appels à FPL. Rien n'est stocké ;
 - la fonction Python `/api/optimize` (`web/api/optimize.py`) :
   - Python 3.14, imposé par `web/.python-version` : c'est la version des tests du moteur, dont `web/api/_ilp.py` est une copie identique ;
   - dépendances `web/requirements.txt`, avec des wheels Linux vérifiées pour glibc 2.34 ;

@@ -1,0 +1,238 @@
+// Live gameweek scoring (lot 8): provisional bonus from the bonus points system, projected automatic
+// substitutions, captaincy and chips. Pure functions over the shapes of the public FPL API, shared by the live
+// route (and the mini-leagues of lot 9) and tested in tests/live-logic.spec.ts. No framework imports here.
+
+export type Pos = "GKP" | "DEF" | "MID" | "FWD";
+export const POS_OF_TYPE: Record<number, Pos> = { 1: "GKP", 2: "DEF", 3: "MID", 4: "FWD" };
+
+export type BpsRow = { value: number; element: number };
+export type FplFixture = {
+  id: number;
+  event: number | null;
+  kickoff_time: string | null;
+  team_h: number;
+  team_a: number;
+  team_h_score: number | null;
+  team_a_score: number | null;
+  started: boolean | null;
+  finished: boolean;
+  finished_provisional: boolean;
+  minutes: number;
+  stats: { identifier: string; h: BpsRow[]; a: BpsRow[] }[];
+};
+export type FplLiveElement = {
+  id: number;
+  stats: { minutes: number; total_points: number; bonus: number; [k: string]: unknown };
+  explain: { fixture: number; stats: { identifier: string; points: number; value: number }[] }[];
+};
+export type FplPick = { element: number; position: number; multiplier: number; is_captain: boolean; is_vice_captain: boolean };
+export type Lines = Record<Pos, { min: number; max: number }>;
+
+export type MatchState = "done" | "live" | "upcoming";
+/** a player's gameweek: every match of his team finished, one being played, one still to come, or no match at all */
+export type PlayerState = MatchState | "blank";
+
+/** A match counts as done once FPL marks it provisionally finished; bonus may still be confirmed later. */
+export function matchState(f: Pick<FplFixture, "started" | "finished" | "finished_provisional">): MatchState {
+  if (f.finished || f.finished_provisional) return "done";
+  return f.started ? "live" : "upcoming";
+}
+
+/** FPL's bonus from one match's BPS: 3, 2 and 1 for the top three; tied players share the higher award and the
+ * next award is skipped (two tied first: 3, 3, then 1; two tied second: 3, 2, 2, nobody gets 1). */
+export function bonusFromBps(rows: BpsRow[]): Map<number, number> {
+  const out = new Map<number, number>();
+  for (const r of rows) {
+    const rank = 1 + rows.filter((o) => o.value > r.value).length;
+    const pts = rank === 1 ? 3 : rank === 2 ? 2 : rank === 3 ? 1 : 0;
+    if (pts > 0) out.set(r.element, (out.get(r.element) ?? 0) + pts);
+  }
+  return out;
+}
+
+/** Bonus not yet in FPL's points: matches under way, or finished before FPL adds the bonus (its "bonus" list is
+ * still empty then). Once FPL adds it, it is part of the player's total_points and nothing is added here. */
+export function provisionalBonus(fixtures: FplFixture[]): Map<number, number> {
+  const out = new Map<number, number>();
+  for (const f of fixtures) {
+    if (matchState(f) === "upcoming") continue;
+    const given = f.stats.find((s) => s.identifier === "bonus");
+    if (given && given.h.length + given.a.length > 0) continue;
+    const bps = f.stats.find((s) => s.identifier === "bps");
+    if (!bps) continue;
+    for (const [el, pts] of bonusFromBps([...bps.h, ...bps.a])) out.set(el, (out.get(el) ?? 0) + pts);
+  }
+  return out;
+}
+
+/** A player's state over his team's matches this gameweek (two in a double gameweek). */
+export function playerState(teamFixtures: FplFixture[]): PlayerState {
+  if (teamFixtures.length === 0) return "blank";
+  const states = teamFixtures.map(matchState);
+  if (states.includes("live")) return "live";
+  if (states.includes("upcoming")) return "upcoming";
+  return "done";
+}
+
+export type PlayerLive = { id: number; pos: Pos; minutes: number; points: number; state: PlayerState };
+
+/** Certain not to play: every match of his team is over (or he has none) and he has not played a minute. */
+export const isOut = (p: PlayerLive | undefined) => !p || (p.minutes === 0 && (p.state === "done" || p.state === "blank"));
+const hasPlayed = (p: PlayerLive | undefined) => (p?.minutes ?? 0) > 0;
+
+function validLineup(ids: number[], players: Map<number, PlayerLive>, lines: Lines): boolean {
+  const n: Record<Pos, number> = { GKP: 0, DEF: 0, MID: 0, FWD: 0 };
+  for (const id of ids) {
+    const p = players.get(id);
+    if (p) n[p.pos] += 1;
+  }
+  return (Object.keys(n) as Pos[]).every((k) => n[k] >= lines[k].min && n[k] <= lines[k].max);
+}
+
+export type TeamLive = {
+  /** the players whose points count, in team-sheet order, after the projected substitutions */
+  counting: number[];
+  /** the players left on the bench, in bench order */
+  bench: number[];
+  subs: { out: number; in: number }[];
+  /** a substitution still depends on a bench player who has not played yet but still can */
+  pending: boolean;
+  captain: number | null;
+  multiplier: Map<number, number>;
+  points: number;
+  benchPoints: number;
+  counts: { done: number; live: number; upcoming: number };
+};
+
+/**
+ * The gameweek as it stands, with FPL's end-of-week rules applied early where the outcome is already certain:
+ * - a starter certain not to play is replaced by the first bench player, in bench order, who has played and keeps
+ *   a valid formation (the goalkeeper only by the bench goalkeeper);
+ * - a bench player who may still play holds the queue: the substitution waits (`pending`);
+ * - a captain certain not to play passes the armband to the vice-captain, unless he is certain not to play too;
+ * - Bench Boost counts all fifteen, without substitutions; Triple Captain triples the captain.
+ */
+export function scoreTeam(picks: FplPick[], chip: string | null, players: Map<number, PlayerLive>, lines: Lines, xiSize = 11): TeamLive {
+  const sheet = picks.toSorted((a, b) => a.position - b.position);
+  let xi = sheet.filter((p) => p.position <= xiSize).map((p) => p.element);
+  const reserves = sheet.filter((p) => p.position > xiSize).map((p) => p.element);
+  const subs: { out: number; in: number }[] = [];
+  let pending = false;
+
+  if (chip !== "bboost") {
+    const used = new Set<number>();
+    let outfieldHeld = false;
+    for (const starter of [...xi]) {
+      const sp = players.get(starter);
+      if (!isOut(sp)) continue;
+      const keeper = sp?.pos === "GKP";
+      if (!keeper && outfieldHeld) continue;
+      for (const cand of reserves) {
+        const cp = players.get(cand);
+        if (used.has(cand) || !cp || (cp.pos === "GKP") !== keeper) continue;
+        if (hasPlayed(cp)) {
+          const next = xi.map((e) => (e === starter ? cand : e));
+          if (!validLineup(next, players, lines)) continue;
+          xi = next;
+          used.add(cand);
+          subs.push({ out: starter, in: cand });
+          break;
+        }
+        if (isOut(cp)) continue;
+        // this bench player may still come on: until he has, nobody behind him can be sent on
+        pending = true;
+        if (!keeper) outfieldHeld = true;
+        break;
+      }
+    }
+  }
+
+  const counting = chip === "bboost" ? sheet.map((p) => p.element) : xi;
+  const bench = chip === "bboost" ? [] : reserves.filter((e) => !xi.includes(e));
+  const capMult = chip === "3xc" ? 3 : 2;
+  const cap = sheet.find((p) => p.is_captain)?.element ?? null;
+  const vice = sheet.find((p) => p.is_vice_captain)?.element ?? null;
+  let captain: number | null = cap;
+  if (cap != null && (isOut(players.get(cap)) || !counting.includes(cap))) {
+    captain = vice != null && counting.includes(vice) && !isOut(players.get(vice)) ? vice : null;
+  }
+
+  const multiplier = new Map<number, number>();
+  let points = 0;
+  const counts = { done: 0, live: 0, upcoming: 0 };
+  for (const id of counting) {
+    const m = id === captain ? capMult : 1;
+    multiplier.set(id, m);
+    const p = players.get(id);
+    points += (p?.points ?? 0) * m;
+    const s = p?.state ?? "blank";
+    counts[s === "blank" ? "done" : s] += 1;
+  }
+  for (const id of bench) multiplier.set(id, 0);
+  const benchPoints = bench.reduce((t, id) => t + (players.get(id)?.points ?? 0), 0);
+  return { counting, bench, subs, pending, captain, multiplier, points, benchPoints, counts };
+}
+
+/** The season total as it stands. FPL's total already holds FPL's own figure for this week (its week is gross, its
+ * total net of any hit), so that week is swapped for ours. */
+export const liveTotal = (fplTotal: number, fplWeek: number, ourWeek: number) => fplTotal - fplWeek + ourWeek;
+
+// ------------------------------------------------------------------ what the live route sends to the browser
+
+export type LiveMatch = {
+  id: number;
+  /** club codes, as in the snapshots */
+  home: number;
+  away: number;
+  kickoff: string | null;
+  state: MatchState;
+  minutes: number;
+  score: [number, number] | null;
+};
+
+export type LivePlayer = {
+  id: number;
+  name: string;
+  pos: Pos;
+  team: number;
+  photo: string;
+  /** 1 to 11 the starting XI as picked, 12 to 15 the bench in order */
+  position: number;
+  counting: boolean;
+  mult: number;
+  captain: boolean;
+  vice: boolean;
+  /** this week's points before the multiplier, provisional bonus included */
+  points: number;
+  bonus: number;
+  minutes: number;
+  state: PlayerState;
+  sub: "in" | "out" | null;
+  /** FPL's own breakdown, summed over the player's matches: one row per scoring statistic */
+  breakdown: { stat: string; value: number; points: number }[];
+  matches: number[];
+};
+
+export type LiveView = {
+  gw: number;
+  id: number;
+  team: string;
+  manager: string;
+  chip: string | null;
+  hits: number;
+  /** the week's points before the hit, then after it */
+  points: number;
+  net: number;
+  benchPoints: number;
+  total: number;
+  rank: number | null;
+  gwRank: number | null;
+  counts: { done: number; live: number; upcoming: number };
+  pending: boolean;
+  players: LivePlayer[];
+  matches: LiveMatch[];
+  anyLive: boolean;
+  nextKickoff: string | null;
+  finished: boolean;
+  updated: string;
+};

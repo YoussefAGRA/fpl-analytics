@@ -373,3 +373,22 @@ python -m fpl_edge backtest     # walk-forward complet (15 à 25 min), à partir
 - Le backtest lit le store (`engine/data/`), qu'un premier `fetch` doit avoir rempli.
 - Pour ne toucher à aucune donnée réelle, faites pointer `FPL_EDGE_DATA`, `FPL_EDGE_OUT` et `FPL_EDGE_REFERENCE` vers une copie (voir [`data-operations.md`](data-operations.md)).
 - Même code et mêmes données donnent les mêmes chiffres : les graines sont fixes, et une copie locale a reproduit le backtest du robot à 0,0000 près au lot 1.5.
+
+## 14. Points en direct (lot 8)
+
+Fichiers : `web/src/lib/live.ts` (règles, sans dépendance), `web/src/lib/live-view.ts` (assemblage), route `/api/live/[id]`. Tests : `web/tests/live-logic.spec.ts`.
+
+Sources, toutes publiques et lues au moment de la demande : `event/{gw}/live/` (points et minutes de chaque joueur, avec le détail de FPL), `fixtures/?event={gw}` (état des matchs, scores, BPS et bonus attribués), `entry/{id}/event/{gw}/picks/` (composition, chip, hits, rangs) et `bootstrap-static/` (journée en cours, postes, clubs).
+
+- **Points d'un joueur** : les points de FPL, plus le **bonus provisoire** des matchs où FPL ne l'a pas encore ajouté (sa liste « bonus » est vide). Ce bonus est tiré des BPS avec les règles d'égalité de FPL : à égalité, les joueurs reçoivent la récompense la plus haute et la suivante saute (deux premiers ex aequo : 3, 3, puis 1 ; deux deuxièmes ex aequo : 3, 2, 2, puis personne). Vérifié sur les 9 matchs terminés de la GW16 : le calcul donne exactement le bonus attribué par FPL.
+- **État d'un joueur** : tous les matchs de son club sont finis (au sens provisoire de FPL), l'un est en cours, l'un reste à jouer, ou son club ne joue pas.
+- **Remplacements automatiques**, appliqués dès que leur issue est certaine :
+  - un titulaire est **certain de ne pas jouer** quand tous les matchs de son club sont finis (ou qu'il n'en a pas) et qu'il n'a pas joué une minute ;
+  - il est remplacé, dans l'ordre de la feuille de match, par le premier remplaçant, dans l'ordre du banc, qui a joué et garde une formation valide (1 gardien, au moins 3 défenseurs, 2 milieux, 1 attaquant). Le gardien ne peut être remplacé que par le gardien remplaçant ;
+  - un remplaçant qui n'a pas encore joué mais le peut encore bloque la file : le remplacement attend (« pending »), comme FPL attendrait la fin de la journée ;
+  - Bench Boost : les quinze comptent, sans remplacement.
+- **Capitaine** : ses points comptent double, triple avec Triple Captain. S'il est certain de ne pas jouer, le vice-capitaine prend le brassard, sauf s'il est lui aussi certain de ne pas jouer.
+- **Total de la journée** : la somme des joueurs qui comptent, multiplicateurs compris ; le net retire les hits. **Total de la saison** : le total de FPL, dont on remplace la journée de FPL par la nôtre (la journée de FPL est brute, son total est net des hits). Vérifié sur l'historique de trois équipes avec hits.
+- **Rangs** : ceux de FPL, mis à jour par FPL pendant la journée. Aucune estimation du rang en direct (décision de l'utilisateur, 2026-12-21).
+- Contrôle sur la GW16 (équipe en tête du classement général, 2026-12-21) : 80 points. C'est le chiffre actuel du résumé de l'équipe sur FPL ; la composition renvoyée par FPL affichait encore 81, avec un point de retard.
+

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo, useState, useSyncExternalStore } from "react";
 import { Section, Stat } from "@/components/bits";
 import { ENTRY_KEY, MyTeam } from "@/components/planner/my-team";
@@ -127,6 +128,16 @@ export function TeamDashboard({
           team data is read from FPL; the ID stays on this device and nothing is stored on our side.
         </p>
       </form>
+
+      {live != null && (
+        <Link href="/live" className="mt-3 flex min-h-11 items-center justify-between gap-3 rounded-lg border border-signal/40 bg-signal/10 px-4 text-[0.9rem] text-chalk hover:bg-signal/15">
+          <span>
+            <span aria-hidden className="mr-2 inline-block size-2 animate-pulse rounded-full bg-signal align-middle" />
+            Gameweek {live} is being played: follow your points live
+          </span>
+          <span aria-hidden>→</span>
+        </Link>
+      )}
 
       {error && (
         <p role="alert" className="mt-4 rounded-md border border-flare/50 bg-flare/10 px-4 py-3 text-[0.9rem] text-chalk">

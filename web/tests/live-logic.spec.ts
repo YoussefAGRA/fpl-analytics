@@ -1,0 +1,154 @@
+import { expect, test } from "@playwright/test";
+import {
+  bonusFromBps,
+  liveTotal,
+  matchState,
+  playerState,
+  provisionalBonus,
+  scoreTeam,
+  type FplFixture,
+  type FplPick,
+  type Lines,
+  type PlayerLive,
+  type PlayerState,
+  type Pos,
+} from "../src/lib/live";
+
+// Live scoring rules (lot 8), without a browser: run once, in the desktop project.
+test.beforeEach(({}, info) => test.skip(info.project.name !== "desktop", "pure logic: one run is enough"));
+
+const LINES: Lines = { GKP: { min: 1, max: 1 }, DEF: { min: 3, max: 5 }, MID: { min: 2, max: 5 }, FWD: { min: 1, max: 3 } };
+
+function fixture(over: Partial<FplFixture> = {}): FplFixture {
+  return { id: 1, event: 16, kickoff_time: null, team_h: 1, team_a: 2, team_h_score: 0, team_a_score: 0, started: true, finished: false,
+    finished_provisional: false, minutes: 60, stats: [], ...over };
+}
+const bps = (rows: [number, number][]) => rows.map(([element, value]) => ({ element, value }));
+
+test.describe("bonus", () => {
+  test("FPL's tie rules", () => {
+    const award = (rows: [number, number][]) => Object.fromEntries(bonusFromBps(bps(rows)));
+    expect(award([[1, 40], [2, 30], [3, 20], [4, 10]])).toEqual({ 1: 3, 2: 2, 3: 1 });
+    expect(award([[1, 40], [2, 40], [3, 20], [4, 10]])).toEqual({ 1: 3, 2: 3, 3: 1 });
+    expect(award([[1, 40], [2, 40], [3, 40], [4, 10]])).toEqual({ 1: 3, 2: 3, 3: 3 });
+    expect(award([[1, 40], [2, 30], [3, 30], [4, 10]])).toEqual({ 1: 3, 2: 2, 3: 2 });
+    expect(award([[1, 40], [2, 30], [3, 20], [4, 20]])).toEqual({ 1: 3, 2: 2, 3: 1, 4: 1 });
+  });
+
+  test("provisional only where FPL has not added it yet", () => {
+    const rows = { identifier: "bps", h: bps([[10, 50], [11, 20]]), a: bps([[20, 35], [21, 5]]) };
+    const given = { identifier: "bonus", h: bps([[10, 3]]), a: bps([[20, 2]]) };
+    const live = fixture({ id: 1, stats: [rows] });
+    const confirmed = fixture({ id: 2, finished: true, stats: [given, { ...rows, h: bps([[30, 60]]), a: [] }] });
+    const waiting = fixture({ id: 3, finished_provisional: true, stats: [{ identifier: "bonus", h: [], a: [] }, { identifier: "bps", h: bps([[10, 30]]), a: [] }] });
+    const notStarted = fixture({ id: 4, started: false, minutes: 0, stats: [{ identifier: "bps", h: bps([[40, 99]]), a: [] }] });
+    const got = provisionalBonus([live, confirmed, waiting, notStarted]);
+    // player 10 plays twice (a double gameweek): 3 from the live match, 3 from the one waiting for its bonus
+    expect(Object.fromEntries(got)).toEqual({ 10: 6, 20: 2, 11: 1 });
+  });
+});
+
+test("match and player states", () => {
+  expect(matchState({ started: false, finished: false, finished_provisional: false })).toBe("upcoming");
+  expect(matchState({ started: true, finished: false, finished_provisional: false })).toBe("live");
+  expect(matchState({ started: true, finished: false, finished_provisional: true })).toBe("done");
+  expect(playerState([])).toBe("blank");
+  expect(playerState([fixture({ finished: true }), fixture({ started: false })])).toBe("upcoming");
+  expect(playerState([fixture({ finished: true }), fixture()])).toBe("live");
+  expect(playerState([fixture({ finished: true })])).toBe("done");
+});
+
+// A 4-4-2: 1 keeper, 2-5 defenders, 6-9 midfielders, 10-11 forwards; bench 12 keeper, 13 defender, 14 midfielder, 15 forward.
+const SHEET: Pos[] = ["GKP", "DEF", "DEF", "DEF", "DEF", "MID", "MID", "MID", "MID", "FWD", "FWD", "GKP", "DEF", "MID", "FWD"];
+function team(over: Record<number, Partial<PlayerLive>> = {}, sheet = SHEET) {
+  const players = new Map<number, PlayerLive>();
+  sheet.forEach((pos, i) => {
+    const id = i + 1;
+    players.set(id, { id, pos, minutes: 90, points: 2, state: "done" as PlayerState, ...over[id] });
+  });
+  const picks: FplPick[] = sheet.map((_, i) => ({ element: i + 1, position: i + 1, multiplier: i < 11 ? 1 : 0, is_captain: i === 9, is_vice_captain: i === 5 }));
+  return { players, picks };
+}
+const out = { minutes: 0, points: 0, state: "done" as PlayerState };
+const toCome = { minutes: 0, points: 0, state: "upcoming" as PlayerState };
+
+test.describe("automatic substitutions", () => {
+  test("a starter who did not play makes way for the first bench player who did", () => {
+    const { players, picks } = team({ 3: out });
+    const r = scoreTeam(picks, null, players, LINES);
+    expect(r.subs).toEqual([{ out: 3, in: 13 }]);
+    expect(r.counting).toContain(13);
+    expect(r.bench).toEqual([12, 14, 15]);
+    expect(r.pending).toBe(false);
+  });
+
+  test("a bench player who may still play holds the queue", () => {
+    const { players, picks } = team({ 3: out, 13: toCome });
+    const r = scoreTeam(picks, null, players, LINES);
+    expect(r.subs).toEqual([]);
+    expect(r.pending).toBe(true);
+    expect(r.counting).toContain(3);
+  });
+
+  test("a bench player who cannot play any more is passed over", () => {
+    const { players, picks } = team({ 3: out, 13: out });
+    expect(scoreTeam(picks, null, players, LINES).subs).toEqual([{ out: 3, in: 14 }]);
+  });
+
+  test("the formation stays valid", () => {
+    // a 3-5-2 (bench: keeper, midfielder, defender, forward): a defender who did not play can only go for the defender
+    const sheet: Pos[] = ["GKP", "DEF", "DEF", "DEF", "MID", "MID", "MID", "MID", "MID", "FWD", "FWD", "GKP", "MID", "DEF", "FWD"];
+    const { players, picks } = team({ 2: out }, sheet);
+    expect(scoreTeam(picks, null, players, LINES).subs).toEqual([{ out: 2, in: 14 }]);
+  });
+
+  test("keepers only swap with keepers", () => {
+    const { players, picks } = team({ 1: out });
+    expect(scoreTeam(picks, null, players, LINES).subs).toEqual([{ out: 1, in: 12 }]);
+    const both = team({ 1: out, 12: out });
+    expect(scoreTeam(both.picks, null, both.players, LINES).subs).toEqual([]);
+  });
+
+  test("Bench Boost counts all fifteen, without substitutions", () => {
+    const { players, picks } = team({ 3: out });
+    const r = scoreTeam(picks, "bboost", players, LINES);
+    expect(r.counting).toHaveLength(15);
+    expect(r.subs).toEqual([]);
+    expect(r.points).toBe(14 * 2 + 2); // the captain's 2 points count twice
+  });
+});
+
+test.describe("captaincy and points", () => {
+  test("the captain's points count twice, three times with Triple Captain", () => {
+    const { players, picks } = team({ 10: { points: 10 } });
+    expect(scoreTeam(picks, null, players, LINES).points).toBe(10 * 2 + 10 * 2);
+    expect(scoreTeam(picks, "3xc", players, LINES).points).toBe(10 * 3 + 10 * 2);
+  });
+
+  test("a captain who did not play passes the armband to the vice-captain", () => {
+    const { players, picks } = team({ 10: out, 6: { points: 7 } });
+    const r = scoreTeam(picks, null, players, LINES);
+    expect(r.captain).toBe(6);
+    expect(r.multiplier.get(6)).toBe(2);
+    // the first bench player who played and keeps a valid formation comes on: the defender
+    expect(r.subs).toEqual([{ out: 10, in: 13 }]);
+  });
+
+  test("a captain still to play keeps it; without captain nor vice, nobody doubles", () => {
+    const later = team({ 10: toCome });
+    expect(scoreTeam(later.picks, null, later.players, LINES).captain).toBe(10);
+    const neither = team({ 10: out, 6: out, 14: out, 15: out });
+    expect(scoreTeam(neither.picks, null, neither.players, LINES).captain).toBeNull();
+  });
+
+  test("players done, playing and still to play", () => {
+    const { players, picks } = team({ 2: { state: "live", minutes: 30 }, 7: toCome, 8: { state: "blank", minutes: 0, points: 0 } });
+    // 8 has no match: he goes off for the first bench outfielder, the defender (13)
+    expect(scoreTeam(picks, null, players, LINES).counts).toEqual({ done: 9, live: 1, upcoming: 1 });
+  });
+
+  test("the season total swaps FPL's week for ours", () => {
+    // FPL's week is gross and its total net of the hit: 100 before the week, 61 points, a 4-point hit
+    expect(liveTotal(157, 61, 65)).toBe(100 + 65 - 4);
+  });
+});

@@ -38,7 +38,7 @@ Les captures servent d'exemple de fonctions, pas de modèle graphique : le site 
 - Les probabilités du modèle ne changent pas : seul le choix du score affiché change.
 - Moteur (`fixtures.json` : `score`, `p_score`, `pick`, `top`), site (carte de match), méthodologie, tests.
 
-**État du lot 7 (2026-12-21) : fait sur la branche `lot-7-predictor`, pas encore fusionné.**
+**État du lot 7 (2026-12-21) : fait sur la branche `lot-7-predictor`, fusionné dans `main` le même jour (`9b22fdd`) avec l'accord de l'utilisateur.**
 - Moteur : `dixon_coles.score_pick`, appelée par `stages.build`. `fixtures.json` gagne `p_score`, `pick` et `top`, et `score` change de sens. Tests : `tests/test_score_pick.py`.
 - Site : carte de match avec le score prédit, l'issue choisie mise en avant et la ligne « Likeliest scores ». Les snapshots d'avant le lot (sans `pick`) restent affichés comme avant.
 - `FPL_EDGE_DATA_DIR` permet à un serveur local de lire une copie des snapshots. Vérifié ainsi sur une copie de `web/data` dont `fixtures.json` a été recalculé avec la nouvelle règle : sur la GW17, 2–1, 1–0, 0–1, 1–2… au lieu de dix 1–1. Pas de débordement à 375 px.
@@ -62,6 +62,25 @@ Les captures servent d'exemple de fonctions, pas de modèle graphique : le site 
   - les compteurs **joueurs déjà passés / en jeu / à jouer** ;
   - le rang officiel FPL (pas d'estimation).
 - Le site se met à jour toutes les 60 secondes pendant les matchs, et pas du tout en dehors.
+
+**État du lot 8 (2026-12-21) : fait sur la branche `lot-8-live`, pas encore fusionné.**
+- Règles dans `web/src/lib/live.ts`, sans dépendance, pour servir aussi aux mini-ligues ; assemblage dans `web/src/lib/live-view.ts` ; route `/api/live/[id]` ; lecture de l'API FPL avec un cache en mémoire par instance (`web/src/lib/fpl.ts`).
+- Page `/live` :
+  - points nets de la journée, total de la saison en direct, rangs officiels, points du banc ;
+  - compteurs de joueurs déjà passés, en jeu et à jouer ;
+  - terrain avec les points, le capitaine, les entrées et sorties, et l'état de chaque joueur ;
+  - tableau du détail des points de FPL, bonus provisoire signalé ;
+  - matchs de la journée.
+  - Mise à jour chaque minute pendant les matchs, puis à la prochaine coupe d'envoi, en pause quand l'onglet est caché.
+- Onglet « Live » dans la navigation (7 onglets sur téléphone, 54 px chacun). Lien vers le direct dans « My team » pendant une journée.
+- Tests :
+  - 14 tests des règles (`tests/live-logic.spec.ts`) ;
+  - 2 tests de la page avec une équipe fictive servie à la place de l'API FPL (`tests/live-page.spec.ts`) ;
+  - `/live` ajoutée aux contrôles de chaque section ;
+  - les contrôles communs sont passés dans `tests/helpers.ts` ;
+  - 44 tests de l'interface passent.
+- Vérifié sur les vraies données de la GW16 : bonus identique à celui de FPL sur les 9 matchs terminés ; 80 points pour une équipe, comme le résumé de FPL.
+- Pas encore vu pendant un match en cours : le prochain est TOT–LEE, le 2026-12-21 à 20:00 UTC.
 
 ### Lot 9 : mini-ligues
 

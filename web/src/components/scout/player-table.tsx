@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useDeferredValue, useMemo, useState } from "react";
 import { ArrowDown, Search, TrendingDown, TrendingUp } from "lucide-react";
+import { Choice, FitToggle, PriceSelect } from "@/components/scout/filters";
 import { cn } from "@/lib/utils";
 
 export type ScoutRow = {
@@ -33,12 +34,12 @@ const COLS: { key: Key; label: string; short: string; digits: number }[] = [
   { key: "own", label: "Selected by", short: "Owned", digits: 1 },
   { key: "price", label: "Price", short: "Price", digits: 1 },
 ];
-const POS = ["All", "GKP", "DEF", "MID", "FWD"] as const;
-const PRICES = [15.5, 12, 10, 8, 6.5, 5, 4.5];
+type PosFilter = "All" | ScoutRow["pos"];
+const POS = (["All", "GKP", "DEF", "MID", "FWD"] as PosFilter[]).map((p) => ({ value: p, label: p }));
 
 export function PlayerTable({ rows, horizon }: { rows: ScoutRow[]; horizon: number[] }) {
-  const [pos, setPos] = useState<(typeof POS)[number]>("All");
-  const [max, setMax] = useState(15.5);
+  const [pos, setPos] = useState<PosFilter>("All");
+  const [max, setMax] = useState(Infinity);
   const [q, setQ] = useState("");
   const [onlyFit, setOnlyFit] = useState(true);
   const [sort, setSort] = useState<Key>("six");
@@ -57,29 +58,8 @@ export function PlayerTable({ rows, horizon }: { rows: ScoutRow[]; horizon: numb
   return (
     <div>
       <div className="mb-3 flex flex-wrap items-center gap-2">
-        <div role="radiogroup" aria-label="Position" className="flex rounded-md bg-stand p-1">
-          {POS.map((p) => (
-            <button
-              key={p}
-              role="radio"
-              aria-checked={pos === p}
-              onClick={() => setPos(p)}
-              className={cn("min-h-11 min-w-11 rounded px-2.5 text-[0.85rem]", pos === p ? "bg-armband font-semibold text-night" : "text-chalk-2 hover:text-chalk")}
-            >
-              {p === "All" ? "All" : p}
-            </button>
-          ))}
-        </div>
-        <label className="flex min-h-11 items-center gap-2 rounded-md bg-stand px-3 text-[0.85rem] text-chalk-2">
-          Max price
-          <select value={max} onChange={(e) => setMax(Number(e.target.value))} className="min-h-11 rounded bg-stand-2 px-2 text-chalk">
-            {PRICES.map((p) => (
-              <option key={p} value={p}>
-                {p === 15.5 ? "Any" : `£${p}m`}
-              </option>
-            ))}
-          </select>
-        </label>
+        <Choice label="Position" options={POS} value={pos} onChange={setPos} />
+        <PriceSelect value={max} onChange={setMax} />
         <label className="flex min-h-11 flex-1 items-center gap-2 rounded-md bg-stand px-3 text-[0.85rem] focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-armband sm:max-w-64">
           <Search className="size-4 text-chalk-3" aria-hidden />
           <span className="sr-only">Search players</span>
@@ -93,10 +73,7 @@ export function PlayerTable({ rows, horizon }: { rows: ScoutRow[]; horizon: numb
             className="min-h-11 w-full bg-transparent text-chalk placeholder:text-chalk-3 focus:outline-none"
           />
         </label>
-        <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-md bg-stand px-3 text-[0.85rem] text-chalk-2">
-          <input type="checkbox" checked={onlyFit} onChange={(e) => setOnlyFit(e.target.checked)} className="size-4 accent-armband" />
-          Likely to play
-        </label>
+        <FitToggle checked={onlyFit} onChange={setOnlyFit} />
       </div>
 
       <div className="scroll-x rounded-lg bg-stand">

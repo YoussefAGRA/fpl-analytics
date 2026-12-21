@@ -3,11 +3,13 @@ import { Chips, EmptyNote, FdrCell, Opp, PageTitle, Section } from "@/components
 import { ValueScatter } from "@/components/charts/value-scatter";
 import { PlayerLine } from "@/components/player-line";
 import { PlayerTable, type ScoutRow } from "@/components/scout/player-table";
+import { VulnerabilityChart } from "@/components/scout/vulnerability-chart";
 import { kitColor } from "@/lib/color";
 import { getMatchups, getMeta, getPlayers, getValue, playerMap, teamMap } from "@/lib/data";
 import { num, pct, signed } from "@/lib/format";
 import type { FlagStat, ValueRow } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import type { VulnPoint } from "@/lib/vulnerability";
 import { available, teamFixtures } from "@/lib/view";
 
 export const metadata: Metadata = { title: "Scout", description: "Every player projected six gameweeks ahead, matchup edges and players due a turn." };
@@ -42,6 +44,29 @@ export default function ScoutPage() {
       };
     });
   const mu = getMatchups();
+  const vulnerable: VulnPoint[] = (mu.index ?? []).flatMap((r) => {
+    const p = players.get(r.id);
+    if (!p || p.pos === "GKP" || p.npxg90 == null || p.xa90 == null) return [];
+    const t = teams.get(p.team);
+    return {
+      key: `${r.id}-${r.opp}-${r.home ? "h" : "a"}`,
+      id: p.id,
+      name: p.name,
+      team: t?.short ?? "",
+      kit: kitColor(t),
+      pos: p.pos,
+      price: p.price,
+      minutes: p.minutes,
+      avail: available(p),
+      opp: teams.get(r.opp)?.short ?? "?",
+      home: r.home,
+      index: r.index,
+      rate: r.rate,
+      mult: r.mult,
+      np: p.npxg90,
+      ga: p.npxg90 + p.xa90,
+    };
+  });
   const value = getValue();
   const under = value.rows.filter((r) => r.flag === "undervalued");
   const over = value.rows.filter((r) => r.flag === "overvalued");
@@ -59,7 +84,41 @@ export default function ScoutPage() {
         sub={`Projected points for gameweeks ${meta.horizon[0]} to ${meta.horizon.at(-1)}, built from shot-level data, minutes and our fixture model.`}
       />
 
+      <nav aria-label="On this page" className="mb-5 flex flex-wrap gap-2">
+        {[
+          ...(vulnerable.length ? [{ href: "#vulnerability", label: "Vulnerability chart" }] : []),
+          { href: "#matchups", label: "Matchup edges" },
+          { href: "#value", label: "Hidden value" },
+        ].map((l) => (
+          <a key={l.href} href={l.href} className="inline-flex min-h-11 items-center rounded-md border border-line px-3 text-[0.85rem] text-chalk hover:bg-stand-2">
+            {l.label}
+          </a>
+        ))}
+      </nav>
+
       <PlayerTable rows={rows} horizon={meta.horizon} />
+
+      {vulnerable.length > 0 && (
+        <Section
+          title={`Positional vulnerability, gameweek ${mu.gw}`}
+          sub="What each player produces, against how soft their next opponent is for them. Look top right first."
+          id="vulnerability"
+        >
+          <VulnerabilityChart points={vulnerable} gw={mu.gw} />
+          <div className="mt-3 max-w-[70ch] space-y-1.5 text-[0.82rem] text-chalk-2">
+            <p>
+              The index ranks this fixture among all those a player of the same position can face this season, home and away: 90 means softer than 90% of
+              them. It combines what the opponent concedes at that venue with the player&apos;s shooting style.
+            </p>
+            <p>
+              <strong className="font-semibold text-chalk">For context, not a forecast.</strong>{" "}
+              {mu.applied
+                ? "The projections already include both parts, so do not count them twice."
+                : "The projections already include the strength of the opponent and the venue. They leave out the style part, which did not improve them in the backtest."}
+            </p>
+          </div>
+        </Section>
+      )}
 
       <Section
         title={`Matchup edges, gameweek ${mu.gw}`}

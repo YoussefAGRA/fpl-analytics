@@ -219,6 +219,37 @@ Fichier : `models/vulnerability.py`.
 - Le moteur ne l'applique aux projections que si le backtest montre une erreur plus basse sans classement moins bon (`stages._use_matchup`).
 - Ce n'est pas le cas aujourd'hui : erreur moyenne 1,698 avec ou sans, Spearman 0,548 dans les deux cas, 5,59 points réels pour le top 10 prévu contre 5,60 sans. Les matchups sont donc montrés à titre indicatif.
 
+### Indice de vulnérabilité (page Scout, lot 10)
+
+Fichiers : `models/vulnerability.py` (`conceded_rates`, `pairing_index`), `stages.vulnerability_rows`, `web/src/lib/vulnerability.ts`. Publié dans `matchups.json`, champ `index`, pour les joueurs de champ qui ont joué cette saison : une ligne par joueur et par match de la prochaine journée.
+
+- **Calcul.** Deux facteurs, 1 = moyenne :
+  - `rate`, les buts que l'adversaire concède sur ce terrain à une attaque moyenne : sa note de défense dans le modèle d'équipes, et l'avantage du terrain ;
+  - `mult`, le multiplicateur de matchup ci-dessus (style du joueur contre la composition du xG concédé).
+- **Échelle.** Le produit est classé parmi toutes les affiches possibles des joueurs du même poste (chaque adversaire, à domicile et à l'extérieur). 90 = plus favorable que 90 % d'entre elles ; 50 = le milieu ; 0 = la plus dure.
+- **Pourquoi pas le niveau brut de xG concédé.** `level_index` dépend des adversaires déjà rencontrés et vaut 0 pour un promu en août. Rejoué sur le passé, il explique bien moins bien la production des joueurs que la note de défense (tableau).
+
+Mesure du 2026-12-21, en marche avant : l'indice est recalculé avant chaque journée, de la GW2 de 2023-24 à la GW14 de 2026-27, puis comparé à ce que les joueurs ont produit (npxG + xA). Elle porte sur 26 384 présences d'au moins 30 minutes, contre des équipes dont les tirs sont connus. La production attendue est la moyenne par 90 du joueur, pour les minutes jouées.
+
+| Indice | 0–20 | 20–40 | 40–60 | 60–80 | 80–100 |
+|---|---:|---:|---:|---:|---:|
+| Production / moyenne du joueur | 0,77 | 0,90 | 1,01 | 1,07 | 1,25 |
+
+Entre les deux extrêmes, le rapport est de 1,63 (intervalle à 90 % : 1,54 à 1,71) ; 1,51 pour les défenseurs, 1,70 pour les milieux, 1,56 pour les attaquants.
+
+| Facteurs | Gain de log-vraisemblance (sans adversaire = 0) |
+|---|---:|
+| Niveau brut de xG concédé | 3,1 |
+| `rate` (note de défense et terrain) | 81,2 |
+| `rate` et `mult` | 81,4 |
+| `rate` et part du xG concédée au poste | 82,3 |
+
+- Presque tout vient de l'adversaire et du terrain, **que les projections comptent déjà**. L'effet du style n'est pas établi : pente 0,29, intervalle à 90 % de −0,22 à 0,93. L'indice sert donc à lire une affiche, pas à corriger une projection ; la page le dit.
+- La part du xG concédée à chaque poste a été essayée et écartée : son effet est réel mais faible (pente 0,27, de 0,10 à 0,44) et le gain est négligeable.
+- À un même adversaire et sur un même terrain, les joueurs d'un poste ont des indices proches : c'est attendu, le style ne pèse que quelques pour cent.
+
+Sur le graphe, l'abscisse est la production par 90 du modèle (`npxg90`, plus `xa90` au choix). Les points mis en avant sont dans le premier quart des joueurs affichés pour la production, avec un indice d'au moins 60.
+
 ### Valeur cachée (page Scout)
 
 Fichier : `models/hidden_value.py`.

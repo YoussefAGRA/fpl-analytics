@@ -362,7 +362,10 @@ export type CaptainData = {
 };
 
 export type MatchupRow = { id: number; code: number; opp: number; mult: number; delta: number; xp: number; reasons: Reason[] };
-export type MatchupData = { gw: number; applied: boolean; rows: MatchupRow[] };
+/** vulnerability index of one outfield player's next match: 0 hardest, 100 softest; rate and mult are its two parts */
+export type VulnerabilityRow = { id: number; opp: number; home: boolean; index: number; rate: number; mult: number };
+/** index is missing from snapshots published before lot 10 */
+export type MatchupData = { gw: number; applied: boolean; rows: MatchupRow[]; index?: VulnerabilityRow[] };
 
 export type ValueRow = {
   id: number;

@@ -33,7 +33,7 @@ export function Section({
   id?: string;
 }) {
   return (
-    <section className={cn("mt-10 first:mt-0", className)} id={id} aria-labelledby={id ? `${id}-h` : undefined}>
+    <section className={cn("mt-10 scroll-mt-6 first:mt-0", className)} id={id} aria-labelledby={id ? `${id}-h` : undefined}>
       <div className="mb-3 flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
         <div>
           <h2 id={id ? `${id}-h` : undefined} className="heading text-[1.7rem] text-chalk">

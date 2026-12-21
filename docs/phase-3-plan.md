@@ -102,7 +102,7 @@ Les captures servent d'exemple de fonctions, pas de modèle graphique : le site 
   - L'API ne date pas les événements : le fil est rangé par match.
 - Coût : un appel par équipe de la ligue et par journée. La composition ne change pas pendant une journée : elle est mise en cache jusqu'à la deadline suivante.
 
-**État du lot 9 (2026-12-21) : fait sur la branche `lot-9-leagues`, pas encore fusionné.**
+**État du lot 9 (2026-12-21) : fait sur la branche `lot-9-leagues`, fusionné dans `main` le même jour (`5ff2055`) avec l'accord de l'utilisateur.**
 - Page `/leagues` : choix de la ligue (celles créées par des joueurs d'abord, la plus petite en tête), position et écart, classement en direct, face-à-face avec un rival, matchs et impact pour soi. Règles dans `web/src/lib/league.ts`, méthodologie §15.
 - Navigation : « Leagues » dans la barre latérale ; sur téléphone, un onglet « My points / My leagues » en haut de Live, la barre du bas ayant déjà sept entrées (à revoir au lot 11).
 - Limites : ligues classiques seulement (pas les ligues en face-à-face de FPL) ; 50 équipes au plus.
@@ -125,6 +125,13 @@ Les captures servent d'exemple de fonctions, pas de modèle graphique : le site 
   - prix maximal.
 - Infobulle sur chaque point ; vue en tableau pour l'accessibilité.
 - Le graphe dit clairement que l'indice est indicatif : le backtest des matchups ne montre pas de gain sur les projections.
+
+**État du lot 10 (2026-12-21) : fait sur la branche `lot-10-vulnerability`, pas encore fusionné.**
+- Section « Positional vulnerability » de la page Scout : nuage de points, filtres (poste, production avec ou sans passes, minutes, prix, disponibilité), infobulle au survol ou au toucher, vue en tableau triable, raccourcis en haut de la page.
+- L'indice combine la note de défense de l'adversaire, le terrain et l'effet du style. Le terrain a été ajouté au plan : il améliore nettement l'accord avec la production passée. Calcul et mesures : méthodologie §7.
+- **Le graphe apparaît après le premier passage du robot qui suit la fusion** : c'est lui qui publie le champ `index` de `matchups.json`. D'ici là, Scout s'affiche sans cette section.
+- Vérifié sur une copie des données (GW15) : le moteur ne change rien d'autre dans les snapshots (`repro_check` : un seul champ ajouté, 712 fichiers identiques).
+- Corrigé au passage : dans le tableau de Scout, « Max price : Any » voulait dire 15,5 M£. Haaland (15,9 M£) n'y figurait plus.
 
 ### Lot 11 : simplification
 

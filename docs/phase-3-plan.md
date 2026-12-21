@@ -43,6 +43,7 @@ Les captures servent d'exemple de fonctions, pas de modèle graphique : le site 
 - Site : carte de match avec le score prédit, l'issue choisie mise en avant et la ligne « Likeliest scores ». Les snapshots d'avant le lot (sans `pick`) restent affichés comme avant.
 - `FPL_EDGE_DATA_DIR` permet à un serveur local de lire une copie des snapshots. Vérifié ainsi sur une copie de `web/data` dont `fixtures.json` a été recalculé avec la nouvelle règle : sur la GW17, 2–1, 1–0, 0–1, 1–2… au lieu de dix 1–1. Pas de débordement à 375 px.
 - Après la fusion, c'est le robot qui publiera les nouveaux champs, au passage suivant : le site gardera les 1–1 jusque-là.
+- Vérifié au passage suivant du robot (run `50831722058`, 2026-12-21 à 15:15 UTC, `b540801`) : les 60 matchs ont `pick` et `top`, chaque score appartient au résultat choisi, et aucun 1–1 n'est plus affiché.
 
 ### Lot 8 : points en direct de son équipe
 
@@ -80,7 +81,9 @@ Les captures servent d'exemple de fonctions, pas de modèle graphique : le site 
   - les contrôles communs sont passés dans `tests/helpers.ts` ;
   - 44 tests de l'interface passent.
 - Vérifié sur les vraies données de la GW16 : bonus identique à celui de FPL sur les 9 matchs terminés ; 80 points pour une équipe, comme le résumé de FPL.
-- Pas encore vu pendant un match en cours : le prochain est TOT–LEE, le 2026-12-21 à 20:00 UTC.
+- Vu pendant un match en cours, Chelsea–Aston Villa, le 2026-12-21 (13e à 18e minute, 0–1, bonus pas encore ajouté par FPL) :
+  - sept équipes publiques recomptées à part, à partir des réponses brutes de FPL : mêmes points joueur par joueur, bonus provisoire compris, et mêmes totaux (dont deux Triple Captain et un Free Hit) ;
+  - ce soir-là, aucun remplacement automatique n'était à faire dans ces équipes : ce cas reste couvert par les tests seulement.
 
 ### Lot 9 : mini-ligues
 

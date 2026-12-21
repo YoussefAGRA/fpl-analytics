@@ -242,16 +242,15 @@ def build(store, now: datetime | None = None, n_sims: int | None = None) -> dict
         for f in fx_by_gw[g].itertuples():
             h, a = int(f.home_code), int(f.away_code)
             pr = dc.predict(h, a)
-            m = dc.matrix(h, a)
-            i, j = np.unravel_index(int(m.argmax()), m.shape)
+            sp = DC.score_pick(dc.matrix(h, a))
             q = market_of.get((h, a))
             mk = None if q is None else {"p_home": q["q_home"], "p_draw": q["q_draw"], "p_away": q["q_away"],
                                          "p_over25": q["q_over25"]}
             fixtures_out.append({"gw": g, "id": int(f.fixture), "kickoff": f.kickoff, "home": h, "away": a,
                                  "xg_home": pr["lambda_h"], "xg_away": pr["lambda_a"], "p_home": pr["p_home"],
                                  "p_draw": pr["p_draw"], "p_away": pr["p_away"], "cs_home": pr["cs_home"],
-                                 "cs_away": pr["cs_away"], "p_over25": pr["p_over25"], "score": [int(i), int(j)],
-                                 "market": mk})
+                                 "cs_away": pr["cs_away"], "p_over25": pr["p_over25"], "score": sp["score"],
+                                 "p_score": sp["p_score"], "pick": sp["pick"], "top": sp["top"], "market": mk})
             fdr_raw += [(g, h, a, True, pr["lambda_h"], pr["lambda_a"], pr["cs_home"], pr["p_home"]),
                         (g, a, h, False, pr["lambda_a"], pr["lambda_h"], pr["cs_away"], pr["p_away"])]
     xf_all = np.array([r[4] for r in fdr_raw]) if fdr_raw else np.array([1.0])

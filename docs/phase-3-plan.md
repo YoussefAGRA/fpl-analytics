@@ -1,0 +1,105 @@
+# FPL Edge : plan de la phase 3 (rédigé le 2026-12-21)
+
+Objectif : un site aussi simple à utiliser au quotidien qu'un outil de suivi en direct, pour l'utilisateur et ses amis. Points en direct de son équipe avec les joueurs restants, mini-ligues en direct, un prédicteur de matchs qui donne un score parlant, des graphes de vulnérabilité par poste.
+
+Demande de l'utilisateur (2026-12-21), avec trois captures d'écran en exemple : « simple et facile à utiliser comme livefpl et fplgameweek », « voir les points live avec les joueurs restants », « corrige l'AI predictor pour les matchs », « ajoute des graphes pour positional vulnerability comme dans la photo », « avoir les leagues comme fpl gameweek ».
+
+Décisions de l'utilisateur (2026-12-21) :
+- ordre : le prédicteur d'abord, puis les points en direct et les mini-ligues ensemble, puis les graphes, la simplification en dernier ;
+- rang : le rang officiel FPL seulement, pas d'estimation du rang en direct (elle demanderait des milliers d'appels à l'API FPL) ;
+- langue : le site reste en anglais.
+
+Règles inchangées : une branche par lot ; commits et push sur la branche ; fusion dans `main` seulement avec l'accord explicite de l'utilisateur ; aucune donnée réelle modifiée (tests sur des copies) ; `web/data` n'est jamais committé à la main ; règles de `docs/data-operations.md` §7 pour travailler à côté du robot.
+
+Les captures servent d'exemple de fonctions, pas de modèle graphique : le site garde son propre design (« Floodlit »), et l'indice de vulnérabilité est le nôtre, calculé sur nos données de tirs.
+
+## Point de départ (2026-12-21)
+
+| Sujet | État |
+|---|---|
+| Prédicteur | 54 des 60 matchs des six prochaines journées affichent 1–1. Les probabilités sont bonnes (log-loss 0,976 sur 1 570 matchs, contre 0,974 pour les cotes d'avant-match et 0,970 pour les cotes de clôture), mais le score affiché est le score exact le plus probable de la grille de Dixon-Coles : avec ρ = −0,115, c'est presque toujours 1–1. |
+| Points en direct | Absents. La page « My team » lit l'équipe par `/api/entry/[id]` (proxy de l'API FPL, rien n'est stocké), sans les points de la journée en cours. |
+| Mini-ligues | Absentes. |
+| Vulnérabilité | Le moteur a déjà un modèle (`models/vulnerability.py`) : composition du xG concédé par chaque défense (zones, côtés, têtes, coups de pied arrêtés, contres) contre le profil de tir de chaque joueur. Publié dans `matchups.json`, à titre indicatif (le backtest ne montre pas de gain). Aucun graphe. |
+| Navigation | Six onglets (Home, Captain, Planner, Scout, Teams, My team), plus Backtest. |
+
+## Lots
+
+### Lot 7 : prédicteur de matchs
+
+- **Score affiché** : le score le plus probable *du résultat le plus probable*. On prend l'issue la plus probable (victoire à domicile, nul, victoire à l'extérieur), puis le score le plus probable parmi ceux de cette issue.
+- Mesuré sur les 1 560 matchs du walk-forward local (2022-23 à 2026-27) :
+  - le score affiché aujourd'hui donne le bon résultat 39,6 % du temps et le score exact 11,6 % du temps, et il montre 1–1 dans 63 % des matchs ;
+  - la nouvelle règle donne le bon résultat 53,2 % du temps et le score exact 9,0 % du temps ;
+  - arrondir les xG : 47,7 % et 10,2 % ;
+  - avec un barème courant de pronostics (3 points pour le score exact, 1 pour le bon résultat), 0,71 point par match contre 0,63 aujourd'hui.
+- **Les trois scores exacts les plus probables**, avec leur probabilité, sous chaque match : le 1–1 reste visible quand il est le plus probable.
+- **L'issue choisie et sa probabilité** en clair (« AVL win 40% »).
+- Les probabilités du modèle ne changent pas : seul le choix du score affiché change.
+- Moteur (`fixtures.json` : `score`, `p_score`, `pick`, `top`), site (carte de match), méthodologie, tests.
+
+**État du lot 7 (2026-12-21) : fait sur la branche `lot-7-predictor`, pas encore fusionné.**
+- Moteur : `dixon_coles.score_pick`, appelée par `stages.build`. `fixtures.json` gagne `p_score`, `pick` et `top`, et `score` change de sens. Tests : `tests/test_score_pick.py`.
+- Site : carte de match avec le score prédit, l'issue choisie mise en avant et la ligne « Likeliest scores ». Les snapshots d'avant le lot (sans `pick`) restent affichés comme avant.
+- `FPL_EDGE_DATA_DIR` permet à un serveur local de lire une copie des snapshots. Vérifié ainsi sur une copie de `web/data` dont `fixtures.json` a été recalculé avec la nouvelle règle : sur la GW17, 2–1, 1–0, 0–1, 1–2… au lieu de dix 1–1. Pas de débordement à 375 px.
+- Après la fusion, c'est le robot qui publiera les nouveaux champs, au passage suivant : le site gardera les 1–1 jusque-là.
+
+### Lot 8 : points en direct de son équipe
+
+- Nouvelle page **Live**, et un encart en direct dans « My team » pendant une journée.
+- Sources (API publique FPL, lues côté serveur, rien n'est stocké) :
+  - `event/{gw}/live/` pour les points ;
+  - `fixtures/?event={gw}` pour l'état des matchs et les BPS ;
+  - `entry/{id}/event/{gw}/picks/` pour la composition ;
+  - `bootstrap-static/` pour les joueurs.
+- Calculs :
+  - points de la journée en direct ;
+  - **bonus provisoire** tiré des BPS tant que FPL ne l'a pas ajouté, avec les règles d'égalité FPL ;
+  - **remplacements automatiques** projetés, avec les formations valides et le gardien remplacé seulement par le gardien ;
+  - capitaine ou vice-capitaine, triple capitaine, bench boost, hits.
+- Affichage :
+  - le terrain avec les points de chaque joueur ;
+  - les compteurs **joueurs déjà passés / en jeu / à jouer** ;
+  - le rang officiel FPL (pas d'estimation).
+- Le site se met à jour toutes les 60 secondes pendant les matchs, et pas du tout en dehors.
+
+### Lot 9 : mini-ligues
+
+- **Liste des ligues** classiques de l'équipe (lue sur `entry/{id}/`), puis le **classement en direct** de la ligue choisie, pour les 50 premières équipes (une page FPL).
+- Colonnes du classement :
+  - capitaine ;
+  - chip ;
+  - joueurs en jeu et à jouer ;
+  - points de la journée moins les hits ;
+  - total en direct.
+- **Comparaison côte à côte** de son équipe avec celle d'un rival, sur le terrain.
+- **Fil d'événements de la journée** :
+  - buts, passes, bonus, cartons, clean sheets, tirés des statistiques des matchs ;
+  - pour chacun, l'**impact** sur soi comparé à la moyenne de la ligue (possession effective dans la ligue).
+  - L'API ne date pas les événements : le fil est rangé par match.
+- Coût : un appel par équipe de la ligue et par journée. La composition ne change pas pendant une journée : elle est mise en cache jusqu'à la deadline suivante.
+
+### Lot 10 : graphes de vulnérabilité par poste
+
+- Pour la prochaine journée et un poste choisi (milieux, attaquants, défenseurs), un nuage de points :
+  - en abscisse, la production du joueur (npxG/90, ou xG + xA par 90) ;
+  - en ordonnée, un **indice de vulnérabilité de l'adversaire face à ce profil**, de 0 à 100. Il combine le niveau de xG concédé par l'adversaire et l'écart de composition du modèle de matchups.
+- Filtres :
+  - poste ;
+  - minutes minimales ;
+  - prix maximal.
+- Infobulle sur chaque point ; vue en tableau pour l'accessibilité.
+- Le graphe dit clairement que l'indice est indicatif : le backtest des matchups ne montre pas de gain sur les projections.
+
+### Lot 11 : simplification
+
+- Navigation recentrée sur l'usage quotidien : **Live**, **My team**, **Leagues**, **Fixtures**. Le reste (Captain, Planner, Scout, Teams, Backtest) reste accessible.
+- L'ID FPL est demandé une fois et retenu sur l'appareil.
+- Barre de navigation en bas de l'écran sur téléphone.
+- Vérification complète sur téléphone et sur ordinateur, avec des tests de l'interface pour chaque nouvelle page.
+
+## Hors du plan
+
+- Estimation du rang en direct : écartée par l'utilisateur le 2026-12-21.
+- Traduction en français : écartée par l'utilisateur le 2026-12-21.
+- Ligues face à face (H2H) : seules les ligues classiques sont prévues. Les H2H pourront suivre si l'utilisateur le demande.

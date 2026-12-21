@@ -55,6 +55,7 @@ python -m fpl_edge check       # doit afficher "snapshot check: ok"
 - Ne lancez pas `fetch` sur un cache vide sans raison : c'est une collecte complète.
 - Avant la deadline de chaque journée, un `build` suffit à relever le xP FPL. C'est la seule donnée qui ne se rattrape pas après coup.
 - Ces commandes écrivent dans les vrais dossiers (`engine/data/`, `web/data/`, `engine/reference/`). Tant que le robot est actif, travaillez sur une copie (`FPL_EDGE_DATA`, `FPL_EDGE_OUT`, `FPL_EDGE_REFERENCE`) : c'est lui qui publie (section 7).
+- Le site peut lire une copie des snapshots : `FPL_EDGE_DATA_DIR=/chemin/de/la/copie npm run dev` (dans `web/`). C'est utile pour voir un changement du moteur avant que le robot ne le publie, sans toucher à `web/data/`.
 - Publier ces données à la main (commit de `web/data/` et `engine/reference/`) ne se fait que si le workflow est suspendu, et après `git pull`.
 
 ## 4. Le workflow « Refresh data »
@@ -234,7 +235,7 @@ python tools/workflow_check.py
 ## 9. Contrôles après toute modification du moteur
 
 ```bash
-python -m pytest -q                  # 220 tests
+python -m pytest -q                  # 230 tests
 python tools/workflow_check.py       # workflow valide
 python tools/simulate_cache.py       # protections de l'export sur des copies (~3 min)
 python -m fpl_edge check             # snapshots publiables

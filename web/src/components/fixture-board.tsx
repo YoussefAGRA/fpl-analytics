@@ -3,13 +3,16 @@ import { kitColor } from "@/lib/color";
 import { dayLabel, kickoffLabel, pct } from "@/lib/format";
 import type { Fixture, TeamRow } from "@/lib/types";
 
-/** Predicted fixture: expected goals each side, home / draw / away bar, most likely score, clean-sheet odds. */
+/** Predicted fixture: expected goals each side, home / draw / away bar, the predicted score (the likeliest score of the
+ * likeliest result), the likeliest exact scores, clean-sheet odds. */
 export function FixtureRow({ f, teams }: { f: Fixture; teams: Map<number, TeamRow> }) {
   const h = teams.get(f.home);
   const a = teams.get(f.away);
   const label = `${h?.name} v ${a?.name}: home win ${pct(f.p_home)}, draw ${pct(f.p_draw)}, away win ${pct(f.p_away)}`;
+  // the picked result reads brighter; older snapshots have no pick, and nothing is emphasised
+  const picked = (side: "home" | "draw" | "away") => (f.pick === side ? "font-semibold text-chalk" : undefined);
   return (
-    <li className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-x-3 gap-y-1.5 rounded-md bg-stand px-3 py-2.5">
+    <li data-pick={f.pick} className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-x-3 gap-y-1.5 rounded-md bg-stand px-3 py-2.5">
       <div className="flex min-w-0 items-center gap-2">
         <TeamBadge team={h} size={28} />
         <div className="min-w-0">
@@ -19,6 +22,7 @@ export function FixtureRow({ f, teams }: { f: Fixture; teams: Map<number, TeamRo
       </div>
       <div className="text-center">
         <div className="num text-[1.6rem] tab">
+          <span className="sr-only">Predicted score </span>
           {f.score[0]}
           <span className="px-1 text-chalk-3">–</span>
           {f.score[1]}
@@ -40,15 +44,29 @@ export function FixtureRow({ f, teams }: { f: Fixture; teams: Map<number, TeamRo
         </div>
         <div className="mt-1 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-x-2 text-[0.68rem] leading-snug text-chalk-2 tab">
           <div>
-            <div>{pct(f.p_home)} win</div>
+            <div className={picked("home")}>{pct(f.p_home)} win</div>
             <div className="text-chalk-3">{pct(f.cs_home)} clean sheet</div>
           </div>
-          <div className="text-center text-chalk-3">{pct(f.p_draw)} draw</div>
+          <div className={`text-center ${picked("draw") ?? "text-chalk-3"}`}>{pct(f.p_draw)} draw</div>
           <div className="text-right">
-            <div>{pct(f.p_away)} win</div>
+            <div className={picked("away")}>{pct(f.p_away)} win</div>
             <div className="text-chalk-3">{pct(f.cs_away)} clean sheet</div>
           </div>
         </div>
+        {f.top && (
+          <div className="mt-1 text-[0.68rem] text-chalk-3 tab">
+            Likeliest scores:{" "}
+            {f.top.map(([hg, ag, p], i) => (
+              <span key={`${hg}-${ag}`}>
+                {i > 0 && " · "}
+                <span className="text-chalk-2">
+                  {hg}–{ag}
+                </span>{" "}
+                {pct(p)}
+              </span>
+            ))}
+          </div>
+        )}
         {f.market && (
           <div className="mt-0.5 text-[0.68rem] text-chalk-3 tab">
             Bookmakers: {pct(f.market.p_home)} / {pct(f.market.p_draw)} / {pct(f.market.p_away)}

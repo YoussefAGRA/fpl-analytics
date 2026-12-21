@@ -110,7 +110,7 @@ export default function Home() {
 
       {/* Desktop: fixtures and the backtest teaser stack on the left, picks run down the right. Phone: DOM order. */}
       <div className="mt-10 grid gap-x-8 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:grid-rows-[auto_1fr]">
-        <Section title={`Gameweek ${gw} predictions`} sub="Expected goals and outcome odds from our team model, blended with the bookmakers' odds once they are out. The score is the single most likely result." id="fixtures" className="lg:col-start-1 lg:row-start-1">
+        <Section title={`Gameweek ${gw} predictions`} sub="Expected goals and outcome odds from our team model, blended with the bookmakers' odds once they are out. The big score is the likeliest score of the likeliest result; the likeliest exact scores are listed under each match." id="fixtures" className="lg:col-start-1 lg:row-start-1">
           <FixtureBoard fixtures={fixtures} teams={teams} />
         </Section>
 

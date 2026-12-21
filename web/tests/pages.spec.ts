@@ -82,3 +82,23 @@ test("an unknown address gives the 404 page", async ({ page }) => {
   expect(res?.status()).toBe(404);
   expect(await axeViolations(page)).toEqual([]);
 });
+
+test("each match shows a predicted score, and it belongs to the picked result", async ({ page }) => {
+  await page.goto("/", { waitUntil: "networkidle" });
+  const cards = await page.locator("#fixtures li").evaluateAll((lis) =>
+    lis.map((li) => {
+      const m = (li.textContent ?? "").match(/Predicted score\s*(\d+)\s*–\s*(\d+)/);
+      return { pick: li.getAttribute("data-pick"), score: m ? [Number(m[1]), Number(m[2])] : null, top: (li.textContent ?? "").includes("Likeliest scores") };
+    }),
+  );
+  expect(cards.length).toBeGreaterThan(0);
+  for (const c of cards) {
+    expect(c.score, "a predicted score on every match").not.toBeNull();
+    // snapshots from before lot 7 have no pick: then only the score is shown
+    if (c.pick) {
+      const [h, a] = c.score!;
+      expect(h > a ? "home" : h === a ? "draw" : "away", "the score belongs to the picked result").toBe(c.pick);
+      expect(c.top, "the likeliest exact scores are listed").toBe(true);
+    }
+  }
+});

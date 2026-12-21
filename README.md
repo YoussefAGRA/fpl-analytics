@@ -12,7 +12,7 @@ FPL Edge prévoit les points de chaque joueur sur les six prochaines journées, 
 
 | Page | Contenu |
 |---|---|
-| **Accueil** `/` | Capitaine recommandé et le détail de ses points attendus, pronostics de la journée, meilleurs choix par poste, joueurs « dus » |
+| **Accueil** `/` | Capitaine recommandé et le détail de ses points attendus, pronostics de la journée (score prédit et scores exacts les plus probables), meilleurs choix par poste, joueurs « dus » |
 | **Captain** `/captain` | Classement des capitaines à partir de milliers de matchs simulés, choix populaires et différentiels |
 | **Scout** `/scout` | Tous les joueurs projetés sur six journées, avantages de matchup, joueurs « dus » |
 | **Planner** `/planner` | Import de votre équipe par ID FPL, plan de transferts optimal sur 1 à 6 journées selon vos réglages (joueurs à garder, à vendre ou à ne jamais acheter, argent à garder, hits, joueurs réguliers), plan des chips (quelle puce jouer et quelle semaine, chips perdues après la GW19), calendrier de la saison (doubles et blanks), Wildcard et meilleur XI Free Hit |
@@ -52,7 +52,7 @@ flowchart LR
     GH["GitHub Actions<br/>06:17 et 17:17 UTC"] -.-> F
 ```
 
-- **Modèle d'équipes.** Dixon-Coles ajusté sur un mélange de buts (35 %) et de xG (65 %), avec une décroissance temporelle (demi-vie de 240 jours). Il donne les buts attendus, les probabilités de score et les clean sheets.
+- **Modèle d'équipes.** Dixon-Coles ajusté sur un mélange de buts (35 %) et de xG (65 %), avec une décroissance temporelle (demi-vie de 240 jours). Il donne les buts attendus, les probabilités de score et les clean sheets. Le score affiché est le score le plus probable du résultat le plus probable : sur les matchs passés, il donne le bon résultat dans 53 % des cas, contre 40 % pour le score exact le plus probable, presque toujours 1–1.
 - **Cotes des bookmakers.** Quand les cotes d'un match sont publiées avant la deadline (en général pour la prochaine journée), ses buts attendus mélangent ceux des cotes (70 %) et ceux du modèle d'équipes (30 %). Ce dosage est choisi sur les scores des saisons passées. Les cotes de clôture, fixées après la deadline, ne servent que de point de comparaison.
 - **Minutes.** Un modèle logistique prédit la titularisation à partir des 15 derniers matchs de l'équipe (titularisations récentes, série d'absences, prix, poste). Il est complété par les probabilités de jouer 60 minutes ou d'entrer en jeu. Quand FPL signale qu'un joueur revient d'une blessure ou d'une suspension, les matchs manqués sortent de son historique et un facteur de reprise s'applique à son premier match : un titulaire qui revient est titulaire une fois sur deux, et non plus quelques fois sur cent.
 - **Production offensive.** npxG et xA par 90 minutes, pondérés dans le temps et ramenés vers un a priori poste × prix, puis convertis en buts et passes FPL par des facteurs propres à chaque poste.
@@ -86,7 +86,7 @@ python3 -m venv .venv
 source .venv/bin/activate                # Windows : .venv\Scripts\activate
 pip install -r requirements.lock         # versions exactes, identiques à la CI
 pip install --no-deps -e .
-python -m pytest -q                      # 220 tests (1 ignoré sans cache local)
+python -m pytest -q                      # 230 tests (1 ignoré sans cache local)
 ```
 
 Le store (`engine/data/`) n'est pas versionné. Un premier lancement collecte tout :
@@ -221,6 +221,7 @@ Les tests de l'interface ([`ui.yml`](.github/workflows/ui.yml)) tournent sur Git
 | [`docs/step0-report.md`](docs/step0-report.md) | Audit des sources, architecture et direction artistique « Floodlit » |
 | [`docs/methodology.md`](docs/methodology.md) | Modèles, protocole walk-forward, fuite du xP FPL, résultats et limites |
 | [`docs/phase-2-plan.md`](docs/phase-2-plan.md) | Feuille de route, méthodes et mesures de chaque lot |
+| [`docs/phase-3-plan.md`](docs/phase-3-plan.md) | Phase 3 : prédicteur de matchs, points en direct, mini-ligues, vulnérabilité par poste, simplification |
 | [`docs/data-operations.md`](docs/data-operations.md) | Mise à jour, récupération et restauration des données, règles de travail à côté du robot |
 | [`docs/deployment.md`](docs/deployment.md) | Déploiement Vercel et rafraîchissement automatique |
 | [`engine/reference/README.md`](engine/reference/README.md) | Référence xP FPL avant deadline |

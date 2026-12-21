@@ -70,6 +70,24 @@ La vraisemblance est une Poisson pondérée, minimisée par L-BFGS avec gradient
 
 Ce réglage (0,35, 240 jours, 0,5) a été réévalué au lot 1.1 : aucune autre combinaison testée ne faisait mieux.
 
+### Score affiché (lot 7, 2026-12-21)
+
+Fonction : `dixon_coles.score_pick`.
+
+- Le score exact le plus probable de toute la matrice est presque toujours 1–1, même quand une équipe est nettement favorite. Le 1–1 est le score le plus fréquent, et ρ négatif (−0,115 au 2026-12-20) le renforce encore. Le 2026-12-20, il était affiché pour 54 des 60 matchs des six journées suivantes.
+- Le score affiché est donc **le score le plus probable du résultat le plus probable** :
+  - on prend l'issue la plus probable (victoire à domicile, nul, victoire à l'extérieur) ;
+  - puis le score le plus probable parmi ceux de cette issue.
+- Les trois scores exacts les plus probables de toute la matrice sont publiés avec leur probabilité (`top`), et affichés sous chaque match.
+- Mesure sur les 1 560 matchs du walk-forward local (2022-23 à 2026-27, backtest du 2026-12-07) :
+  - les buts attendus de chaque match sont retrouvés à partir des probabilités qu'il a publiées (victoire, nul, défaite, clean sheets), avec un écart nul ;
+  - le score présenté jusque-là donnait le bon résultat dans 39,6 % des matchs, le score exact dans 11,6 %, et il affichait 1–1 dans 63 % des matchs (24 % de nuls en réalité) ;
+  - la nouvelle règle donne le bon résultat dans 53,2 % des matchs et le score exact dans 9,0 % ;
+  - avec les xG arrondis, on obtient 47,7 % et 10,2 % ;
+  - avec un barème courant de pronostics (3 points pour le score exact, 1 point pour le bon résultat seulement), 0,71 point par match contre 0,63 jusque-là.
+- Revers : un nul n'est presque jamais affiché, parce que le nul est rarement l'issue la plus probable. Afficher un nul quand les deux victoires sont à moins de 3 points de pourcentage l'une de l'autre ferait tomber le bon résultat à 52,2 %. La règle reste donc simple, et le 1–1 reste visible dans la liste des scores probables.
+- Les probabilités publiées (victoire, nul, défaite, clean sheet, plus de 2,5 buts) ne changent pas.
+
 ### Cotes des bookmakers
 
 Fichier : `models/market.py`.

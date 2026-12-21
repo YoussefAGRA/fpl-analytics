@@ -304,7 +304,13 @@ export type Fixture = {
   cs_home: number;
   cs_away: number;
   p_over25: number;
+  /** the likeliest score of the likeliest result (lot 7); in older snapshots, the likeliest exact score (nearly always 1-1) */
   score: [number, number];
+  /** from lot 7, absent in older snapshots: the shown score's probability, the result it belongs to, and the
+   * likeliest exact scores of the whole grid as [home goals, away goals, probability] */
+  p_score?: number;
+  pick?: "home" | "draw" | "away";
+  top?: [number, number, number][];
   market: { p_home: number; p_draw: number; p_away: number; p_over25: number } | null;
 };
 

@@ -82,6 +82,26 @@ class DCModel:
         }
 
 
+RESULTS = ("home", "draw", "away")
+
+
+def score_pick(m: np.ndarray, top_n: int = 3) -> dict:
+    """The score a match card shows: the likeliest score of the likeliest result (home win, draw, away win).
+
+    The likeliest exact score of the whole grid is nearly always 1-1, a draw, even when one side is the clear
+    favourite. On the 1,560 matches of the walk-forward it was shown 63% of the time and called the right result
+    40% of the time; this pick calls it 53% of the time (docs/methodology.md, section 3). `top` keeps the
+    likeliest exact scores of the whole grid, 1-1 included, with their probabilities.
+    """
+    i, j = np.indices(m.shape)
+    regions = (i > j, i == j, i < j)
+    k = int(np.argmax([m[r].sum() for r in regions]))
+    s = np.unravel_index(int(np.where(regions[k], m, -1.0).argmax()), m.shape)
+    order = np.argsort(m, axis=None, kind="stable")[::-1][:top_n]
+    top = [[int(a), int(b), float(m[a, b])] for a, b in zip(*np.unravel_index(order, m.shape))]
+    return {"score": [int(s[0]), int(s[1])], "p_score": float(m[s]), "pick": RESULTS[k], "top": top}
+
+
 def tau(x, y, lh, la, rho):
     t = np.ones_like(lh, dtype=float)
     t = np.where((x == 0) & (y == 0), 1 - lh * la * rho, t)

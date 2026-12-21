@@ -16,7 +16,8 @@ import type {
 } from "./types";
 
 // Snapshots are read synchronously: Next prerenders the pages with them (no request-time work, no spinners).
-const DIR = path.join(process.cwd(), "data");
+// FPL_EDGE_DATA_DIR points a local server at a copy of the snapshots, to try engine changes without touching web/data.
+const DIR = process.env.FPL_EDGE_DATA_DIR || path.join(process.cwd(), "data");
 const memo = new Map<string, unknown>();
 
 function read<T>(rel: string): T {

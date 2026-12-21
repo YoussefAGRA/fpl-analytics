@@ -4,7 +4,7 @@
 
 FPL Edge prévoit les points de chaque joueur sur les six prochaines journées, recommande un capitaine, optimise les transferts de votre propre équipe et publie la performance de ses prévisions sur cinq saisons, échecs compris.
 
-**Site en ligne : [fpl-analytics-web.vercel.app](https://fpl-analytics-web.vercel.app)** · mis à jour automatiquement chaque jour
+**Site en ligne : [fpl-analytics-web.vercel.app](https://fpl-analytics-web.vercel.app)** · mis à jour automatiquement deux fois par jour
 
 ---
 
@@ -49,7 +49,7 @@ flowchart LR
     E --> W["Site Next.js<br/>pages statiques"]
     W --> V["Vercel"]
     V --> O["/api/optimize<br/>optimiseur ILP"]
-    GH["GitHub Actions<br/>chaque jour 06:17 UTC"] -.-> F
+    GH["GitHub Actions<br/>06:17 et 17:17 UTC"] -.-> F
 ```
 
 - **Modèle d'équipes.** Dixon-Coles ajusté sur un mélange de buts (35 %) et de xG (65 %), avec une décroissance temporelle (demi-vie de 240 jours). Il donne les buts attendus, les probabilités de score et les clean sheets.
@@ -140,7 +140,7 @@ Pour travailler sans toucher aux vraies données, pointez `FPL_EDGE_DATA`, `FPL_
 
 ## Données et mise à jour
 
-Le workflow [`refresh.yml`](.github/workflows/refresh.yml) tourne chaque jour sur GitHub Actions. Il est programmé à 06:17 UTC, mais GitHub le démarre souvent plusieurs heures plus tard (vers midi UTC en décembre 2026). Il enchaîne : tests → `fetch` → `backtest` (s'il est dû) → `build` → `reference` → `export` → `check` → `publish` → garde-fou. Le site se redéploie automatiquement sur Vercel à chaque publication.
+Le workflow [`refresh.yml`](.github/workflows/refresh.yml) tourne deux fois par jour sur GitHub Actions, à 06:17 et 17:17 UTC. GitHub démarre souvent ces passages plusieurs heures plus tard (celui du matin vers midi UTC en décembre 2026) : celui du soir reprend les cotes de l'après-midi et les nouvelles des équipes, et précède une deadline du samedi matin même en retard. Le backtest n'est relancé qu'au passage du matin. Il enchaîne : tests → `fetch` → `backtest` (s'il est dû) → `build` → `reference` → `export` → `check` → `publish` → garde-fou. Le site se redéploie automatiquement sur Vercel à chaque publication.
 
 Garde-fous :
 - une étape en échec arrête tout, et rien n'est publié ;
@@ -195,7 +195,7 @@ web/                       Application Next.js 16 (App Router, TypeScript, Tailw
 ├── tests/                 Tests de l'interface (Playwright, axe)
 └── data/                  Snapshots JSON, publiés par le workflow
 docs/                      Documentation technique
-.github/workflows/         Mise à jour quotidienne, tests de l'interface, installation sous Fedora
+.github/workflows/         Mise à jour des données, tests de l'interface, installation sous Fedora
 ```
 
 ## Qualité

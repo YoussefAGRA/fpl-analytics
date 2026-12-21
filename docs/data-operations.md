@@ -59,10 +59,14 @@ python -m fpl_edge check       # doit afficher "snapshot check: ok"
 
 ## 4. Le workflow « Refresh data »
 
-État au 2026-12-17 : **actif** (cron quotidien à 06:17 UTC), avec l'accord du propriétaire du dépôt. Suspendu du 7 au 17 décembre. Avant l'activation, il a tourné quatre fois, lancé à la main : le dry run du 7 décembre, puis trois lancements le 17 décembre (un échec aux tests corrigé par `056bbfe`, la première publication réelle `c7cbe67`, un passage sans rien à publier). Pour le suspendre : onglet Actions, « Refresh data », « Disable workflow ».
+État au 2026-12-21 : **actif**, avec l'accord du propriétaire du dépôt, deux fois par jour (06:17 et 17:17 UTC ; le second passage est ajouté le 2026-12-21, à sa demande). Suspendu du 7 au 17 décembre. Avant l'activation, il a tourné quatre fois, lancé à la main : le dry run du 7 décembre, puis trois lancements le 17 décembre (un échec aux tests corrigé par `056bbfe`, la première publication réelle `c7cbe67`, un passage sans rien à publier). Pour le suspendre : onglet Actions, « Refresh data », « Disable workflow ».
 
-Le cron est programmé à 06:17 UTC, mais GitHub démarre les tâches planifiées quand il a de la place : les passages planifiés du 18, du 19 et du 20 décembre sont partis à 12:42, 12:02 et 12:12 UTC. Conséquences :
-- le jour d'une deadline à 11:00 UTC, le passage arrive après elle. La dernière capture du xP FPL et les dernières projections d'avant-match sont alors celles de la veille ;
+GitHub démarre les tâches planifiées quand il a de la place : les passages de 06:17 du 18, du 19 et du 20 décembre sont partis à 12:42, 12:02 et 12:12 UTC. Le jour d'une deadline à 11:00 UTC, ce passage arrive donc après elle. D'où le passage du soir :
+- **17:17 UTC** : après les cotes d'avant-match que football-data relève l'après-midi (le vendredi pour le week-end, le mardi pour la semaine) et après les nouvelles des équipes de la journée. Même parti six heures en retard, il précède une deadline du samedi à 11:00 UTC. Les dernières projections et la dernière capture du xP FPL avant une telle deadline sont donc celles du vendredi soir ;
+- il fait tout comme celui du matin, sauf le backtest : il ne cherche pas si un backtest est dû (`if: github.event.schedule != '17 17 * * *'`), donc ne lance ni le backtest ni le garde-fou. Sans cela, un backtest refusé par le garde-fou serait relancé (environ 25 min) deux fois par jour ;
+- les deux passages partagent le groupe de concurrence `refresh-data` : si celui du matin tourne encore, celui du soir attend ;
+- coût : un passage sans backtest prend environ 8 min, soit environ 240 min d'Actions de plus par mois, et au plus une publication de plus par jour (seuls les fichiers dont les données ont changé) ;
+- `tools/workflow_check.py` refuse une comparaison avec `github.event.schedule` qui ne nomme pas un cron déclaré : si l'heure du soir change, la condition doit changer avec elle ;
 - ne comptez pas sur une heure précise pour fusionner ou vérifier : regardez l'état des passages (section 7).
 
 ```bash
@@ -77,7 +81,7 @@ gh run watch -R YoussefAGRA/fpl-analytics
 - Étapes, dans l'ordre :
   1. tests ;
   2. `fetch` ;
-  3. `backtest-due` : le backtest est dû si le publié a 28 jours ou plus ;
+  3. `backtest-due` (pas au passage du soir) : le backtest est dû si le publié a 28 jours ou plus ;
   4. `backtest`, s'il est dû ou demandé (`backtest=true`, `accept_backtest=true`) ;
   5. `build` ;
   6. `reference` ;
@@ -114,7 +118,7 @@ Recalculer le backtest :
 Le nouveau résumé ne remplace le publié que s'il couvre au moins autant de saisons et de prévisions. `python -m fpl_edge export --force-backtest` force le remplacement : à n'utiliser qu'après un backtest complet et vérifié.
 
 Garde-fou (lot 1.5) :
-- le robot relance le backtest de lui-même quand le publié a 28 jours ou plus (`backtest-due`), donc au moins une fois par mois ;
+- le robot relance le backtest de lui-même, au passage du matin, quand le publié a 28 jours ou plus (`backtest-due`), donc au moins une fois par mois ;
 - `export` compare le nouveau résumé au publié sur les journées que les deux couvrent : moyenne, journée par journée, de l'erreur absolue moyenne du modèle (`series`). Les nouvelles journées, plus faciles ou plus dures, ne comptent pas ;
 - si l'erreur augmente de plus de 0,02 point (`snapshots.GUARD_TOLERANCE`), le backtest publié reste la référence et le passage finit en échec (`guard`, dernière étape), ce qui déclenche l'alerte de GitHub. Les projections du jour sont publiées quand même ;
 - le classement (Spearman) est rapporté, pas jugé ;
@@ -145,7 +149,7 @@ cd engine && python -m fpl_edge check               # doit être "ok"
 
 ## 7. Travailler à côté du robot (règles de collaboration)
 
-Le robot (`github-actions[bot]`, workflow « Refresh data ») pousse sur `main` presque chaque jour. Ces règles évitent qu'un travail sur le code et une publication de données se gênent.
+Le robot (`github-actions[bot]`, workflow « Refresh data ») pousse sur `main` jusqu'à deux fois par jour. Ces règles évitent qu'un travail sur le code et une publication de données se gênent.
 
 ### Ce que fait le robot
 

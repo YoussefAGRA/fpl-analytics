@@ -252,6 +252,7 @@ def check_workflow(path: Path = DEFAULT, text: str | None = None) -> list[str]:
         errors.append(f"unknown top-level key '{k}'")
 
     on = wf.get("on") or {}
+    crons = [str((s or {}).get("cron", "")) for s in (on.get("schedule") or [])]
     for s in (on.get("schedule") or []):
         fields = str((s or {}).get("cron", "")).split()
         if len(fields) != 5 or not all(CRON_FIELD.match(f) for f in fields):
@@ -300,6 +301,10 @@ def check_workflow(path: Path = DEFAULT, text: str | None = None) -> list[str]:
                 for ref in re.findall(r"steps\.([\w-]+)\.outputs", expr):
                     if ref not in ids:
                         errors.append(f"{label}: unknown step id '{ref}'")
+                # a step that tells the runs apart by their cron must name one that exists, or it never matches
+                for ref in re.findall(r"github\.event\.schedule\s*[!=]=\s*'([^']*)'", expr):
+                    if ref not in crons:
+                        errors.append(f"{label}: github.event.schedule compared with '{ref}', not a declared cron")
                 for ref in re.findall(r"secrets\.(\w+)", expr):
                     if ref not in secrets_ok:
                         errors.append(f"{label}: unexpected secret '{ref}'")

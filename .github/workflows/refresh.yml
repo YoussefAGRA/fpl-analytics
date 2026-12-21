@@ -1,4 +1,4 @@
-# Daily data refresh: engine -> JSON snapshots in web/data -> checks -> commit -> Vercel redeploys.
+# Data refresh, twice a day: engine -> JSON snapshots in web/data -> checks -> commit -> Vercel redeploys.
 #
 # Safety (see docs/data-operations.md):
 # - published backtest blocks are never replaced by null (cold cache) nor by a smaller backtest;
@@ -20,6 +20,12 @@ on:
   schedule:
     # 06:17 UTC daily: after the overnight FPL price changes, well before any Saturday deadline.
     - cron: "17 6 * * *"
+    # 17:17 UTC daily: after football-data's afternoon odds (Friday for the weekend, Tuesday for midweek) and the
+    # day's team news, so the last projections before a deadline are from the evening before. GitHub starts
+    # scheduled runs late (the 06:17 one around noon UTC in December 2026); six hours late, this one still lands
+    # before a Saturday 11:00 UTC deadline. It refreshes the data and projections only: the monthly backtest is
+    # left to the morning run (see "Is a backtest due"). The two runs share the concurrency group below.
+    - cron: "17 17 * * *"
   workflow_dispatch:
     inputs:
       backtest:
@@ -76,8 +82,11 @@ jobs:
         working-directory: engine
         run: python -m fpl_edge fetch
 
+      # Not in the evening run: a backtest refused by the guard would otherwise rerun (~25 min) twice a day.
+      # Skipped, its output is empty, so the Backtest and Backtest guard steps are skipped too.
       - name: Is a backtest due
         id: due
+        if: ${{ github.event.schedule != '17 17 * * *' }}
         working-directory: engine
         run: python -m fpl_edge backtest-due
 

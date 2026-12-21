@@ -1,7 +1,8 @@
 import "server-only";
 import { getMeta } from "./data";
-import { bootstrap, entry, entryPicks, gwFixtures, gwLive } from "./fpl";
+import { bootstrap, entry, entryPicks, FplError, gwFixtures, gwLive, type Boot } from "./fpl";
 import {
+  bonusAwarded,
   liveTotal,
   matchState,
   playerState,
@@ -9,6 +10,7 @@ import {
   provisionalBonus,
   scoreTeam,
   type FplFixture,
+  type FplPick,
   type Lines,
   type LiveMatch,
   type LivePlayer,
@@ -18,35 +20,71 @@ import {
 
 const PHOTO = (code: number) => `https://resources.premierleague.com/premierleague25/photos/players/110x140/${code}.png`;
 
-/** One team's gameweek as it stands (lot 8): FPL's live points, provisional bonus, projected substitutions. */
-export async function buildLive(id: number): Promise<LiveView> {
+/** FPL's gameweek, and its number; an error with status 425 before the season starts */
+export async function currentGameweek(): Promise<{ boot: Boot; gw: number }> {
   const boot = await bootstrap();
   if (boot.gw == null) throw Object.assign(new Error("no gameweek"), { status: 425 });
-  const gw = boot.gw;
-  const [who, picks, fixtures, live] = await Promise.all([entry(id), entryPicks(id, gw), gwFixtures(gw), gwLive(gw)]);
+  return { boot, gw: boot.gw };
+}
 
-  const meta = getMeta();
-  const pos = meta.rules.squad.positions;
+/** What every live view shares: the gameweek's matches and each player's points as they stand. */
+export async function readGameweek(boot: Boot, gw: number) {
+  const [fixtures, live] = await Promise.all([gwFixtures(gw), gwLive(gw)]);
+  const { positions: pos, xi } = getMeta().rules.squad;
   const lines: Lines = { GKP: pos.GKP, DEF: pos.DEF, MID: pos.MID, FWD: pos.FWD };
+  /** a club's code, as in the snapshots */
   const code = (teamId: number) => boot.teams.get(teamId)?.code ?? 0;
 
   const byTeam = new Map<number, FplFixture[]>();
   for (const f of fixtures) for (const t of [f.team_h, f.team_a]) byTeam.set(t, [...(byTeam.get(t) ?? []), f]);
-  const bonus = provisionalBonus(fixtures);
+  const awarded = bonusAwarded(live.values());
+  const bonus = provisionalBonus(fixtures, awarded);
 
-  const players = new Map<number, PlayerLive>();
-  for (const p of picks.picks) {
-    const el = boot.elements.get(p.element);
-    const lv = live.get(p.element);
-    players.set(p.element, {
-      id: p.element,
+  const player = (id: number): PlayerLive => {
+    const el = boot.elements.get(id);
+    const lv = live.get(id);
+    return {
+      id,
       pos: POS_OF_TYPE[el?.type ?? 3],
       minutes: lv?.stats.minutes ?? 0,
-      points: (lv?.stats.total_points ?? 0) + (bonus.get(p.element) ?? 0),
+      points: (lv?.stats.total_points ?? 0) + (bonus.get(id) ?? 0),
       state: playerState(byTeam.get(el?.team ?? -1) ?? []),
-    });
-  }
-  const t = scoreTeam(picks.picks, picks.active_chip, players, lines, meta.rules.squad.xi);
+    };
+  };
+  const score = (picks: FplPick[], chip: string | null) => {
+    const players = new Map(picks.map((p) => [p.element, player(p.element)]));
+    return { players, ...scoreTeam(picks, chip, players, lines, xi) };
+  };
+
+  const matches: LiveMatch[] = fixtures
+    .toSorted((a, b) => (a.kickoff_time ?? "~").localeCompare(b.kickoff_time ?? "~") || a.id - b.id)
+    .map((f) => ({
+      id: f.id,
+      home: code(f.team_h),
+      away: code(f.team_a),
+      kickoff: f.kickoff_time,
+      state: matchState(f),
+      minutes: f.minutes,
+      score: f.team_h_score == null || f.team_a_score == null ? null : [f.team_h_score, f.team_a_score],
+    }));
+  const upcoming = matches.filter((m) => m.state === "upcoming" && m.kickoff).map((m) => m.kickoff!);
+  const clock = {
+    anyLive: matches.some((m) => m.state === "live"),
+    nextKickoff: upcoming.toSorted()[0] ?? null,
+    finished: matches.length > 0 && matches.every((m) => m.state === "done"),
+    updated: new Date().toISOString(),
+  };
+  return { fixtures, live, awarded, bonus, byTeam, code, score, matches, clock };
+}
+
+/** One team's gameweek as it stands (lot 8): FPL's live points, provisional bonus, projected substitutions. */
+export async function buildLive(id: number): Promise<LiveView> {
+  const { boot, gw } = await currentGameweek();
+  const [who, picks, g] = await Promise.all([entry(id), entryPicks(id, gw), readGameweek(boot, gw)]);
+  if (!picks) throw new FplError(404);
+  const { live, bonus, byTeam, code } = g;
+  const t = g.score(picks.picks, picks.active_chip);
+  const players = t.players;
   const subIn = new Set(t.subs.map((s) => s.in));
   const subOut = new Set(t.subs.map((s) => s.out));
   const captainPick = picks.picks.find((p) => p.is_captain)?.element;
@@ -86,25 +124,13 @@ export async function buildLive(id: number): Promise<LiveView> {
   // the armband as picked, when it has moved to the vice-captain
   if (captainPick != null && t.captain !== captainPick) for (const r of rows) if (r.id === captainPick) r.captain = false;
 
-  const matches: LiveMatch[] = fixtures
-    .toSorted((a, b) => (a.kickoff_time ?? "~").localeCompare(b.kickoff_time ?? "~") || a.id - b.id)
-    .map((f) => ({
-      id: f.id,
-      home: code(f.team_h),
-      away: code(f.team_a),
-      kickoff: f.kickoff_time,
-      state: matchState(f),
-      minutes: f.minutes,
-      score: f.team_h_score == null || f.team_a_score == null ? null : [f.team_h_score, f.team_a_score],
-    }));
   const eh = picks.entry_history;
   const hits = eh.event_transfers_cost ?? 0;
-  const upcoming = matches.filter((m) => m.state === "upcoming" && m.kickoff).map((m) => m.kickoff!);
   return {
     gw,
     id,
     team: who.name,
-    manager: `${who.player_first_name} ${who.player_last_name}`.trim(),
+    manager: who.manager,
     chip: picks.active_chip,
     hits,
     points: t.points,
@@ -116,10 +142,7 @@ export async function buildLive(id: number): Promise<LiveView> {
     counts: t.counts,
     pending: t.pending,
     players: rows,
-    matches,
-    anyLive: matches.some((m) => m.state === "live"),
-    nextKickoff: upcoming.toSorted()[0] ?? null,
-    finished: matches.length > 0 && matches.every((m) => m.state === "done"),
-    updated: new Date().toISOString(),
+    matches: g.matches,
+    ...g.clock,
   };
 }

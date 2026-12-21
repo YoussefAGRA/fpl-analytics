@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import {
+  bonusAwarded,
   bonusFromBps,
   liveTotal,
   matchState,
@@ -37,14 +38,27 @@ test.describe("bonus", () => {
 
   test("provisional only where FPL has not added it yet", () => {
     const rows = { identifier: "bps", h: bps([[10, 50], [11, 20]]), a: bps([[20, 35], [21, 5]]) };
-    const given = { identifier: "bonus", h: bps([[10, 3]]), a: bps([[20, 2]]) };
     const live = fixture({ id: 1, stats: [rows] });
-    const confirmed = fixture({ id: 2, finished: true, stats: [given, { ...rows, h: bps([[30, 60]]), a: [] }] });
+    const confirmed = fixture({ id: 2, finished: true, stats: [{ ...rows, h: bps([[30, 60]]), a: [] }] });
     const waiting = fixture({ id: 3, finished_provisional: true, stats: [{ identifier: "bonus", h: [], a: [] }, { identifier: "bps", h: bps([[10, 30]]), a: [] }] });
     const notStarted = fixture({ id: 4, started: false, minutes: 0, stats: [{ identifier: "bps", h: bps([[40, 99]]), a: [] }] });
-    const got = provisionalBonus([live, confirmed, waiting, notStarted]);
+    const got = provisionalBonus([live, confirmed, waiting, notStarted], new Set([2]));
     // player 10 plays twice (a double gameweek): 3 from the live match, 3 from the one waiting for its bonus
     expect(Object.fromEntries(got)).toEqual({ 10: 6, 20: 2, 11: 1 });
+  });
+
+  test("counted once when the fixtures and the points were read at different moments", () => {
+    const el = (id: number, match: number, stats: [string, number][]) => ({ id, explain: [{ fixture: match, stats: stats.map(([identifier, points]) => ({ identifier, points, value: 1 })) }] });
+    const rows = { identifier: "bps", h: bps([[10, 50]]), a: bps([[20, 35]]) };
+    const older = fixture({ id: 1, stats: [{ identifier: "bonus", h: [], a: [] }, rows] });
+    const newer = fixture({ id: 1, stats: [{ identifier: "bonus", h: bps([[10, 3]]), a: bps([[20, 2]]) }, rows] });
+    const without = [el(10, 1, [["minutes", 1]]), el(20, 1, [["minutes", 1]])];
+    const withBonus = [el(10, 1, [["minutes", 1], ["bonus", 3]]), el(20, 1, [["minutes", 1], ["bonus", 2]])];
+    // points already hold the bonus, whatever the fixtures say: nothing to add
+    expect(provisionalBonus([older], bonusAwarded(withBonus)).size).toBe(0);
+    expect(provisionalBonus([newer], bonusAwarded(withBonus)).size).toBe(0);
+    // points do not hold it yet, even if the fixtures already list it: still ours to add
+    expect(Object.fromEntries(provisionalBonus([newer], bonusAwarded(without)))).toEqual({ 10: 3, 20: 2 });
   });
 });
 

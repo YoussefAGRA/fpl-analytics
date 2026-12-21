@@ -17,16 +17,33 @@ import type {
 
 // Snapshots are read synchronously: Next prerenders the pages with them (no request-time work, no spinners).
 // FPL_EDGE_DATA_DIR points a local server at a copy of the snapshots, to try engine changes without touching web/data.
-const DIR = process.env.FPL_EDGE_DATA_DIR || path.join(process.cwd(), "data");
+// The copy's path is hidden from the build's file tracing: an unknown folder would make every server function ship the
+// whole project. The usual path stays static, so that only web/data is traced.
+const COPY = process.env.FPL_EDGE_DATA_DIR;
 const memo = new Map<string, unknown>();
 
-function read<T>(rel: string): T {
-  if (!memo.has(rel)) memo.set(rel, JSON.parse(fs.readFileSync(path.join(DIR, rel), "utf-8")));
-  return memo.get(rel) as T;
+function load(rel: string): string | null {
+  if (COPY) {
+    const file = path.join(/*turbopackIgnore: true*/ COPY, rel);
+    return fs.existsSync(/*turbopackIgnore: true*/ file) ? fs.readFileSync(/*turbopackIgnore: true*/ file, "utf-8") : null;
+  }
+  const file = path.join(process.cwd(), "data", rel);
+  return fs.existsSync(file) ? fs.readFileSync(file, "utf-8") : null;
 }
 
 function maybe<T>(rel: string): T | null {
-  return fs.existsSync(path.join(DIR, rel)) ? read<T>(rel) : null;
+  if (!memo.has(rel)) {
+    const text = load(rel);
+    if (text == null) return null;
+    memo.set(rel, JSON.parse(text));
+  }
+  return memo.get(rel) as T;
+}
+
+function read<T>(rel: string): T {
+  const data = maybe<T>(rel);
+  if (data == null) throw new Error(`Missing snapshot: ${rel}`);
+  return data;
 }
 
 export const getMeta = () => read<Meta>("meta.json");

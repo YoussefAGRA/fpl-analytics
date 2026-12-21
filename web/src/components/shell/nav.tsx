@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Binoculars, ClipboardList, Crown, House, Radio, Shield, Shirt, Target } from "lucide-react";
+import { Binoculars, ClipboardList, Crown, House, Radio, Shield, Shirt, Target, Trophy } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const TABS = [
@@ -14,7 +14,8 @@ const TABS = [
   { href: "/teams", label: "Teams", icon: Shield },
   { href: "/team", label: "My team", icon: Shirt },
 ];
-const DESKTOP_EXTRA = [{ href: "/backtest", label: "Backtest", icon: Target }];
+// the sidebar has room for every section; on a phone the leagues are a tab of the Live page (LiveTabs)
+const SIDEBAR = [...TABS.slice(0, 2), { href: "/leagues", label: "Leagues", icon: Trophy }, ...TABS.slice(2), { href: "/backtest", label: "Backtest", icon: Target }];
 
 function active(path: string, href: string) {
   if (href === "/") return path === "/";
@@ -31,7 +32,7 @@ export function Sidebar() {
         <span className="sr-only">, home</span>
       </Link>
       <nav className="flex flex-col gap-1" aria-label="Main">
-        {[...TABS, ...DESKTOP_EXTRA].map(({ href, label, icon: Icon }) => {
+        {SIDEBAR.map(({ href, label, icon: Icon }) => {
           const on = active(path, href);
           return (
             <Link
@@ -65,7 +66,7 @@ export function BottomTabs() {
     >
       <ul className="grid h-[var(--tab-h)] grid-cols-7">
         {TABS.map(({ href, label, icon: Icon }) => {
-          const on = active(path, href);
+          const on = active(path, href) || (href === "/live" && path === "/leagues");
           return (
             <li key={href}>
               <Link

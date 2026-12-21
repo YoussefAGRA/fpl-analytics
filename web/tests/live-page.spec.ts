@@ -73,3 +73,25 @@ test("an FPL error is shown, not swallowed", async ({ page }) => {
   // (Next's route announcer is an alert too)
   await expect(page.locator("p[role=alert]")).toContainText("No FPL team with that ID");
 });
+
+test("one refusal from FPL does not end the updates", async ({ page }) => {
+  let calls = 0;
+  await page.route("**/api/live/*", (r) => {
+    calls += 1;
+    if (calls === 2) return r.fulfill({ status: 502, json: { error: "The FPL website did not answer." } });
+    return r.fulfill({ json: { ...view, net: calls === 1 ? 46 : 51 } });
+  });
+  await page.clock.install({ time: new Date(view.updated) });
+  await page.addInitScript(() => window.localStorage.setItem("fpl-edge:entry", "123"));
+  await page.goto("/live");
+  await page.clock.runFor(1000);
+  const head = page.locator("section", { has: page.locator("#live-team") });
+  await expect(head).toContainText("46");
+  await page.clock.runFor(61_000);
+  await expect(page.locator("p[role=alert]")).toContainText("did not answer");
+  await expect(head).toContainText("46"); // the last figures stay
+  await page.clock.runFor(61_000);
+  await expect(page.locator("p[role=alert]")).toHaveCount(0);
+  await page.clock.runFor(2000); // the figures count up
+  await expect(head).toContainText("51");
+});

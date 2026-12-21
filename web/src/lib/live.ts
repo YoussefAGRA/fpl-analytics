@@ -1,6 +1,6 @@
 // Live gameweek scoring (lot 8): provisional bonus from the bonus points system, projected automatic
 // substitutions, captaincy and chips. Pure functions over the shapes of the public FPL API, shared by the live
-// route (and the mini-leagues of lot 9) and tested in tests/live-logic.spec.ts. No framework imports here.
+// route and the mini-leagues (lib/league.ts), and tested in tests/live-logic.spec.ts. No framework imports here.
 
 export type Pos = "GKP" | "DEF" | "MID" | "FWD";
 export const POS_OF_TYPE: Record<number, Pos> = { 1: "GKP", 2: "DEF", 3: "MID", 4: "FWD" };
@@ -50,18 +50,31 @@ export function bonusFromBps(rows: BpsRow[]): Map<number, number> {
   return out;
 }
 
-/** Bonus not yet in FPL's points: matches under way, or finished before FPL adds the bonus (its "bonus" list is
- * still empty then). Once FPL adds it, it is part of the player's total_points and nothing is added here. */
-export function provisionalBonus(fixtures: FplFixture[]): Map<number, number> {
-  const out = new Map<number, number>();
+/** The matches whose bonus is already in FPL's points. Read from the points themselves, not from the fixtures: the
+ * two answers are fetched apart, and around the moment FPL adds the bonus (during the match, lot 8) one can be
+ * older than the other, which would count the bonus twice or not at all. */
+export function bonusAwarded(live: Iterable<Pick<FplLiveElement, "explain">>): Set<number> {
+  const out = new Set<number>();
+  for (const e of live) for (const x of e.explain) if (x.stats.some((s) => s.identifier === "bonus" && s.points > 0)) out.add(x.fixture);
+  return out;
+}
+
+/** Bonus not yet in FPL's points, match by match: matches under way, or finished before FPL adds the bonus. Once
+ * FPL adds it (`awarded`), it is part of the player's total_points and nothing is added here. */
+export function bonusByMatch(fixtures: FplFixture[], awarded: Set<number>): Map<number, Map<number, number>> {
+  const out = new Map<number, Map<number, number>>();
   for (const f of fixtures) {
-    if (matchState(f) === "upcoming") continue;
-    const given = f.stats.find((s) => s.identifier === "bonus");
-    if (given && given.h.length + given.a.length > 0) continue;
+    if (matchState(f) === "upcoming" || awarded.has(f.id)) continue;
     const bps = f.stats.find((s) => s.identifier === "bps");
-    if (!bps) continue;
-    for (const [el, pts] of bonusFromBps([...bps.h, ...bps.a])) out.set(el, (out.get(el) ?? 0) + pts);
+    if (bps) out.set(f.id, bonusFromBps([...bps.h, ...bps.a]));
   }
+  return out;
+}
+
+/** The same, summed over a player's matches (two in a double gameweek). */
+export function provisionalBonus(fixtures: FplFixture[], awarded: Set<number>): Map<number, number> {
+  const out = new Map<number, number>();
+  for (const match of bonusByMatch(fixtures, awarded).values()) for (const [el, pts] of match) out.set(el, (out.get(el) ?? 0) + pts);
   return out;
 }
 

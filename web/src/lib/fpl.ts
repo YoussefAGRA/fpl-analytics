@@ -5,7 +5,8 @@ import type { FplFixture, FplLiveElement, FplPick } from "./live";
 // most once per key and time-to-live, and concurrent requests share one call. Nothing is written anywhere.
 const FPL = "https://fantasy.premierleague.com/api";
 const HEADERS = { "User-Agent": "FPL Edge (live scores)", Accept: "application/json" };
-const memo = new Map<string, { until: number; value: Promise<unknown> }>();
+const memo = new Map<string, { at: number; until: number; value: Promise<unknown> }>();
+const MAX_KEYS = 3000;
 
 export class FplError extends Error {
   constructor(public status: number) {
@@ -19,16 +20,50 @@ async function get<T>(path: string): Promise<T> {
   return r.json() as Promise<T>;
 }
 
-export function cached<T>(key: string, ttlSeconds: number, load: () => Promise<T>): Promise<T> {
+/** The answer under `key` if it is younger than `maxAge` seconds, or a new one. Readers may ask for different ages:
+ * a mini-league is content with a team's picks from this morning, the team's own page wants its rank fresher. */
+export function cached<T>(key: string, maxAge: number, load: () => Promise<T>): Promise<T> {
   const now = Date.now();
   const hit = memo.get(key);
-  if (hit && hit.until > now) return hit.value as Promise<T>;
-  if (memo.size > 2000) for (const [k, v] of memo) if (v.until <= now) memo.delete(k);
+  if (hit && now - hit.at < maxAge * 1000) return hit.value as Promise<T>;
+  if (memo.size >= MAX_KEYS) prune(now);
   const value = load();
-  memo.set(key, { until: now + ttlSeconds * 1000, value });
-  value.catch(() => memo.delete(key)); // a failed call is not remembered
+  const slot = { at: now, until: now + maxAge * 1000, value };
+  memo.delete(key); // so that the newest answers are last
+  memo.set(key, slot);
+  value.catch(() => memo.get(key) === slot && memo.delete(key)); // a failed call is not remembered
   return value;
 }
+
+/** drop what has expired, then the oldest answers if that is not enough */
+function prune(now: number) {
+  for (const [k, v] of memo) if (v.until <= now) memo.delete(k);
+  for (const k of memo.keys()) {
+    if (memo.size < MAX_KEYS * 0.8) break;
+    memo.delete(k);
+  }
+}
+
+/** `fn` over `items`, at most `limit` at a time, results in order: a league is up to fifty calls to FPL */
+export async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T) => Promise<R>): Promise<R[]> {
+  const out = new Array<R>(items.length);
+  let next = 0;
+  const worker = async () => {
+    while (next < items.length) {
+      const i = next++;
+      out[i] = await fn(items[i]);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+  return out;
+}
+
+/** null instead of an error when FPL answers that there is nothing there */
+const orNull = <T>(p: Promise<T>) =>
+  p.catch((e) => {
+    if (e instanceof FplError && e.status === 404) return null;
+    throw e;
+  });
 
 export type Boot = {
   /** the gameweek being played or last played; null before the season starts */
@@ -65,8 +100,70 @@ export const gwLive = (gw: number) =>
 export type EntryHistory = { event: number; points: number; total_points: number; rank: number | null; overall_rank: number | null; event_transfers_cost: number; points_on_bench: number };
 export type EntryPicks = { active_chip: string | null; picks: FplPick[]; entry_history: EntryHistory };
 
-/** a team's picks do not change once the deadline has passed: five minutes is plenty */
-export const entryPicks = (id: number, gw: number) => cached(`picks:${id}:${gw}`, 300, () => get<EntryPicks>(`/entry/${id}/event/${gw}/picks/`));
+/** A team's picks, null if it has none this gameweek. They do not change once the deadline has passed; the ranks that
+ * come with them do, hence five minutes unless the reader is content with older. */
+export const entryPicks = (id: number, gw: number, maxAge = 300) =>
+  cached(`picks:${id}:${gw}`, maxAge, () => orNull(get<EntryPicks>(`/entry/${id}/event/${gw}/picks/`)));
 
-export type Entry = { id: number; name: string; player_first_name: string; player_last_name: string };
-export const entry = (id: number) => cached(`entry:${id}`, 600, () => get<Entry>(`/entry/${id}/`));
+type RawLeague = { id: number; name: string; league_type: string; entry_rank: number | null; entry_last_rank: number | null; rank_count: number | null };
+type RawEntry = { id: number; name: string; player_first_name: string; player_last_name: string; leagues?: { classic?: RawLeague[] } };
+/** a classic league a team plays in; `open` for FPL's own (overall, country, club), against those created by managers */
+export type EntryLeague = { id: number; name: string; open: boolean; rank: number | null; lastRank: number | null; teams: number | null };
+export type Entry = { id: number; name: string; manager: string; leagues: EntryLeague[] };
+export const entry = (id: number) =>
+  cached<Entry>(`entry:${id}`, 600, async () => {
+    const e = await get<RawEntry>(`/entry/${id}/`);
+    return {
+      id: e.id,
+      name: e.name,
+      manager: `${e.player_first_name} ${e.player_last_name}`.trim(),
+      leagues: (e.leagues?.classic ?? []).map((l) => ({
+        id: l.id,
+        name: l.name,
+        open: l.league_type !== "x",
+        rank: l.entry_rank,
+        lastRank: l.entry_last_rank,
+        teams: l.rank_count,
+      })),
+    };
+  });
+
+/** a team's season total at the end of each gameweek played */
+export const entryTotals = (id: number) =>
+  cached(`history:${id}`, 21_600, async () => {
+    const h = await get<{ current: { event: number; total_points: number }[] }>(`/entry/${id}/history/`);
+    return h.current.map((c) => ({ gw: c.event, total: c.total_points }));
+  });
+
+type RawStandings = {
+  league: { id: number; name: string; start_event: number };
+  standings: { has_next: boolean; results: { entry: number; entry_name: string; player_name: string; rank: number; last_rank: number; total: number; event_total: number }[] };
+};
+export type LeagueTable = {
+  id: number;
+  name: string;
+  /** the gameweek the league counts from */
+  start: number;
+  /** the league has more teams than this first page of fifty */
+  more: boolean;
+  rows: { id: number; team: string; manager: string; rank: number; lastRank: number; total: number; week: number }[];
+};
+export const leagueTable = (id: number) =>
+  cached<LeagueTable>(`league:${id}`, 120, async () => {
+    const s = await get<RawStandings>(`/leagues-classic/${id}/standings/?page_standings=1`);
+    return {
+      id: s.league.id,
+      name: s.league.name,
+      start: s.league.start_event,
+      more: s.standings.has_next,
+      rows: s.standings.results.map((r) => ({
+        id: r.entry,
+        team: r.entry_name,
+        manager: r.player_name,
+        rank: r.rank,
+        lastRank: r.last_rank,
+        total: r.total,
+        week: r.event_total,
+      })),
+    };
+  });

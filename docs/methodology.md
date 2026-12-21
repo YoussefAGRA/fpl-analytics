@@ -380,7 +380,7 @@ Fichiers : `web/src/lib/live.ts` (règles, sans dépendance), `web/src/lib/live-
 
 Sources, toutes publiques et lues au moment de la demande : `event/{gw}/live/` (points et minutes de chaque joueur, avec le détail de FPL), `fixtures/?event={gw}` (état des matchs, scores, BPS et bonus attribués), `entry/{id}/event/{gw}/picks/` (composition, chip, hits, rangs) et `bootstrap-static/` (journée en cours, postes, clubs).
 
-- **Points d'un joueur** : les points de FPL, plus le **bonus provisoire** des matchs où FPL ne l'a pas encore ajouté (sa liste « bonus » est vide). Ce bonus est tiré des BPS avec les règles d'égalité de FPL : à égalité, les joueurs reçoivent la récompense la plus haute et la suivante saute (deux premiers ex aequo : 3, 3, puis 1 ; deux deuxièmes ex aequo : 3, 2, 2, puis personne). Vérifié sur les 9 matchs terminés de la GW16 : le calcul donne exactement le bonus attribué par FPL.
+- **Points d'un joueur** : les points de FPL, plus le **bonus provisoire** des matchs où FPL ne l'a pas encore ajouté. FPL l'ajoute de lui-même en cours de match (vu le 2026-12-21, entre la 18e et la 26e minute). C'est le détail des points qui dit si c'est fait, et non la liste « bonus » des matchs : les deux réponses sont lues séparément et peuvent avoir quelques dizaines de secondes d'écart, ce qui compterait le bonus deux fois, ou pas du tout (corrigé au lot 9). Ce bonus est tiré des BPS avec les règles d'égalité de FPL : à égalité, les joueurs reçoivent la récompense la plus haute et la suivante saute (deux premiers ex aequo : 3, 3, puis 1 ; deux deuxièmes ex aequo : 3, 2, 2, puis personne). Vérifié sur les 9 matchs terminés de la GW16 : le calcul donne exactement le bonus attribué par FPL.
 - **État d'un joueur** : tous les matchs de son club sont finis (au sens provisoire de FPL), l'un est en cours, l'un reste à jouer, ou son club ne joue pas.
 - **Remplacements automatiques**, appliqués dès que leur issue est certaine :
   - un titulaire est **certain de ne pas jouer** quand tous les matchs de son club sont finis (ou qu'il n'en a pas) et qu'il n'a pas joué une minute ;
@@ -392,3 +392,16 @@ Sources, toutes publiques et lues au moment de la demande : `event/{gw}/live/` (
 - **Rangs** : ceux de FPL, mis à jour par FPL pendant la journée. Aucune estimation du rang en direct (décision de l'utilisateur, 2026-12-21).
 - Contrôle sur la GW16 (équipe en tête du classement général, 2026-12-21) : 80 points. C'est le chiffre actuel du résumé de l'équipe sur FPL ; la composition renvoyée par FPL affichait encore 81, avec un point de retard.
 
+## 15. Mini-ligues en direct (lot 9)
+
+Fichiers : `web/src/lib/league.ts` (règles, sans dépendance), `web/src/lib/league-view.ts` (assemblage), routes `/api/leagues/[entry]` et `/api/league/[id]`. Tests : `web/tests/league-logic.spec.ts`. Les points de chaque équipe suivent exactement les règles de la section 14.
+
+- **Équipes** : la première page du classement de FPL, soit 50 équipes au plus. Si le lecteur joue dans la ligue mais plus bas, sa ligne est ajoutée avec son rang officiel.
+- **Total en direct** : total de la saison avant la journée, hits de la journée déduits, plus les points de la journée. Une ligue qui commence après la GW1 ne compte que depuis sa première journée : on retire le total de l'équipe à la fin de la journée précédente.
+- **Position en direct** : par total en direct, parmi les équipes affichées ; à égalité, même position. FPL départage les égalités par le nombre de transferts, que nous ne lisons pas. Dans une ligue de plus de 50 équipes, une équipe classée plus loin peut dépasser celles affichées : la page le dit.
+- **Possession effective** d'un joueur dans la ligue : la moyenne de son multiplicateur sur les équipes (0 sur le banc, 1 sur le terrain, 2 capitaine, 3 Triple Captain), remplacements et brassard compris. 100 % veut dire un exemplaire par équipe en moyenne.
+- **Impact d'un match pour le lecteur** : (son multiplicateur − la possession effective) × les points du joueur dans ce match. Un but de votre joueur ne rapporte rien si toute la ligue l'a. La somme sur tous les joueurs et tous les matchs est exactement l'écart entre les points du lecteur, avant hits, et la moyenne de la ligue.
+- L'API de FPL ne donne pas l'heure des événements : ils sont rangés par match.
+- Une équipe dont la composition n'a pas pu être lue garde les chiffres officiels de FPL, et ne compte pas dans la moyenne.
+
+Contrôle du 2026-12-21, pendant Chelsea–Aston Villa : trois vraies ligues (3, 39 et 50 équipes, la dernière commencée en GW6), recomptées à part à partir des réponses brutes de FPL. Points, hits et totaux identiques pour les 92 équipes, dont 19 avec au moins un remplacement automatique ; la somme des impacts retombe sur l'écart à la moyenne.

@@ -14,6 +14,7 @@ FPL Edge prévoit les points de chaque joueur sur les six prochaines journées, 
 |---|---|
 | **Accueil** `/` | Capitaine recommandé et le détail de ses points attendus, pronostics de la journée (score prédit et scores exacts les plus probables), meilleurs choix par poste, joueurs « dus » |
 | **Live** `/live` | Vos points pendant la journée, lus sur FPL : bonus provisoire tiré des BPS, remplacements automatiques dès qu'ils sont certains, capitaine passé au vice-capitaine, joueurs déjà passés, en jeu et à jouer, rang officiel, scores des matchs. Mis à jour chaque minute pendant les matchs |
+| **Leagues** `/leagues` | Vos mini-ligues pendant la journée : classement avec les points en direct, capitaine, chip et joueurs restants de chaque équipe (50 premières), votre équipe face à celle d'un rival sur le terrain, et ce que chaque match vous rapporte par rapport à la moyenne de la ligue |
 | **Captain** `/captain` | Classement des capitaines à partir de milliers de matchs simulés, choix populaires et différentiels |
 | **Scout** `/scout` | Tous les joueurs projetés sur six journées, avantages de matchup, joueurs « dus » |
 | **Planner** `/planner` | Import de votre équipe par ID FPL, plan de transferts optimal sur 1 à 6 journées selon vos réglages (joueurs à garder, à vendre ou à ne jamais acheter, argent à garder, hits, joueurs réguliers), plan des chips (quelle puce jouer et quelle semaine, chips perdues après la GW19), calendrier de la saison (doubles et blanks), Wildcard et meilleur XI Free Hit |
@@ -190,7 +191,7 @@ engine/                    Moteur Python
 ├── tests/                 Tests pytest
 └── tools/                 Contrôles : workflow, cache, reproductibilité, dépendances
 web/                       Application Next.js 16 (App Router, TypeScript, Tailwind)
-├── src/app/               Pages, routes /api/entry/[id] et /api/live/[id]
+├── src/app/               Pages et routes /api (équipe, points en direct, ligues)
 ├── src/components/        Interface « Floodlit »
 ├── api/                   Fonction Python /api/optimize (Vercel)
 ├── tests/                 Tests de l'interface (Playwright, axe)

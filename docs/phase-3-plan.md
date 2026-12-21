@@ -64,7 +64,7 @@ Les captures servent d'exemple de fonctions, pas de modèle graphique : le site 
   - le rang officiel FPL (pas d'estimation).
 - Le site se met à jour toutes les 60 secondes pendant les matchs, et pas du tout en dehors.
 
-**État du lot 8 (2026-12-21) : fait sur la branche `lot-8-live`, pas encore fusionné.**
+**État du lot 8 (2026-12-21) : fait sur la branche `lot-8-live`, fusionné dans `main` le même jour (`986ed72`) avec l'accord de l'utilisateur.**
 - Règles dans `web/src/lib/live.ts`, sans dépendance, pour servir aussi aux mini-ligues ; assemblage dans `web/src/lib/live-view.ts` ; route `/api/live/[id]` ; lecture de l'API FPL avec un cache en mémoire par instance (`web/src/lib/fpl.ts`).
 - Page `/live` :
   - points nets de la journée, total de la saison en direct, rangs officiels, points du banc ;
@@ -83,6 +83,7 @@ Les captures servent d'exemple de fonctions, pas de modèle graphique : le site 
 - Vérifié sur les vraies données de la GW16 : bonus identique à celui de FPL sur les 9 matchs terminés ; 80 points pour une équipe, comme le résumé de FPL.
 - Vu pendant un match en cours, Chelsea–Aston Villa, le 2026-12-21 (13e à 18e minute, 0–1, bonus pas encore ajouté par FPL) :
   - sept équipes publiques recomptées à part, à partir des réponses brutes de FPL : mêmes points joueur par joueur, bonus provisoire compris, et mêmes totaux (dont deux Triple Captain et un Free Hit) ;
+  - FPL a ensuite ajouté le bonus lui-même en plein match (absent à la 18e minute, présent à la 26e) : la page a cessé d'ajouter le sien, sans double compte ;
   - ce soir-là, aucun remplacement automatique n'était à faire dans ces équipes : ce cas reste couvert par les tests seulement.
 
 ### Lot 9 : mini-ligues
@@ -100,6 +101,18 @@ Les captures servent d'exemple de fonctions, pas de modèle graphique : le site 
   - pour chacun, l'**impact** sur soi comparé à la moyenne de la ligue (possession effective dans la ligue).
   - L'API ne date pas les événements : le fil est rangé par match.
 - Coût : un appel par équipe de la ligue et par journée. La composition ne change pas pendant une journée : elle est mise en cache jusqu'à la deadline suivante.
+
+**État du lot 9 (2026-12-21) : fait sur la branche `lot-9-leagues`, pas encore fusionné.**
+- Page `/leagues` : choix de la ligue (celles créées par des joueurs d'abord, la plus petite en tête), position et écart, classement en direct, face-à-face avec un rival, matchs et impact pour soi. Règles dans `web/src/lib/league.ts`, méthodologie §15.
+- Navigation : « Leagues » dans la barre latérale ; sur téléphone, un onglet « My points / My leagues » en haut de Live, la barre du bas ayant déjà sept entrées (à revoir au lot 11).
+- Limites : ligues classiques seulement (pas les ligues en face-à-face de FPL) ; 50 équipes au plus.
+- Le fil range les événements par joueur, avec l'impact du joueur sur le match : c'est ce qui permet à la somme de retomber sur l'écart à la moyenne.
+- Corrigé au passage :
+  - le bonus pouvait être compté deux fois pendant quelques dizaines de secondes, au moment où FPL l'ajoute (lot 8) ;
+  - un seul refus de FPL arrêtait la mise à jour automatique de la page Live (lot 8) ;
+  - « Bonus ×3 +3 » s'affiche maintenant « Bonus +3 » (lot 8) ;
+  - les fonctions du serveur embarquaient tout le projet à cause de `FPL_EDGE_DATA_DIR` (lot 7) : seules les données le sont maintenant.
+- Vérifié sur trois vraies ligues pendant un match (méthodologie §15), ce qui couvre aussi les remplacements automatiques du lot 8 sur de vraies équipes.
 
 ### Lot 10 : graphes de vulnérabilité par poste
 

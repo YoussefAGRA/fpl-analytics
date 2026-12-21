@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { PageTitle } from "@/components/bits";
-import { LiveBoard, type Club } from "@/components/live/live-board";
-import { kitColor } from "@/lib/color";
-import { getMeta } from "@/lib/data";
+import { LiveBoard } from "@/components/live/live-board";
+import { LiveTabs } from "@/components/live/live-tabs";
+import { liveClubs } from "@/lib/live-clubs";
 
 export const metadata: Metadata = {
   title: "Live",
@@ -10,17 +10,14 @@ export const metadata: Metadata = {
 };
 
 export default function LivePage() {
-  const meta = getMeta();
-  const clubs: Record<number, Club> = Object.fromEntries(
-    meta.teams.map((t) => [t.code, { code: t.code, short: t.short, name: t.name, badge: t.badge, colors: t.colors, kit: kitColor(t) }]),
-  );
   return (
     <>
       <PageTitle
         title="Live"
         sub="Your points as the gameweek is played, straight from FPL: provisional bonus while it is not yet added, automatic substitutions once they are certain, and who is still to play. Updated every minute during matches."
       />
-      <LiveBoard clubs={clubs} />
+      <LiveTabs />
+      <LiveBoard clubs={liveClubs()} />
     </>
   );
 }

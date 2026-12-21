@@ -429,7 +429,7 @@ Fichiers : `web/src/lib/gameweek.ts` (règles), route `/api/gameweek`. Tests : `
 
 - Buteurs, passeurs et cartons rouges viennent des statistiques de `fixtures/?event={gw}`. Un but contre son camp est rangé du côté qui en profite, avec la mention « own goal ».
 - Le bonus est celui de FPL dès qu'il est dans les points des joueurs ; avant, c'est le bonus provisoire ci-dessus, affiché « Bonus so far ».
-- La page s'ouvre sur la journée en cours, ou sur la suivante quand tous ses matchs sont finis. FPL a le dernier mot : si une nouvelle journée a commencé depuis le dernier passage du robot, c'est elle qui s'ouvre.
+- La page s'ouvre sur la journée en cours, ou sur la suivante une fois que le robot a enregistré la fin de la journée : le soir du dernier match, on y lit donc encore les scores. FPL a le dernier mot : si une nouvelle journée a commencé depuis le dernier passage du robot, c'est elle qui s'ouvre.
 - Contrôle du 2026-12-21, pendant un match : les 10 matchs de la GW16 comparés aux réponses brutes de FPL (scores, buteurs, passeurs, cartons, bonus), aucun écart.
 
 ## 15. Mini-ligues en direct (lot 9)

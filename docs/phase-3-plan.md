@@ -140,7 +140,7 @@ Les captures servent d'exemple de fonctions, pas de modèle graphique : le site 
 - Barre de navigation en bas de l'écran sur téléphone.
 - Vérification complète sur téléphone et sur ordinateur, avec des tests de l'interface pour chaque nouvelle page.
 
-**État du lot 11 (2026-12-21) : fait sur la branche `lot-11-simple`, pas encore fusionné.**
+**État du lot 11 (2026-12-21) : fait sur la branche `lot-11-simple`, fusionné dans `main` le même jour (`58f5c7c`) avec l'accord de l'utilisateur. Le plan de la phase 3 est terminé.**
 - Téléphone : barre du bas à cinq entrées (Live, My team, Leagues, Fixtures, More). « More » ouvre un panneau avec Home, Captain, Planner, Scout, Teams et Backtest. Deux raccourcis en haut de page : Squad / Planner dans My team, Matches / Difficulty dans Fixtures. L'onglet « My points / My leagues » du lot 9 disparaît, chaque page ayant sa place dans la barre.
 - Ordinateur : les quatre pages de tous les jours en tête de la barre latérale, les autres dessous.
 - ID FPL : un seul formulaire (`web/src/components/entry.tsx`), proposé sur l'accueil à la première visite, puis une ligne « FPL ID … Change » sur chaque page. L'équipe se charge seule sur Live, My team, Leagues et Planner ; un changement sur une page vaut pour les autres. Un numéro inconnu de FPL n'est pas retenu. Dans le planner, le plan de transferts, plus long, attend qu'on le demande.

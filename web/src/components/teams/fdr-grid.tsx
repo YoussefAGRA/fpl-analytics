@@ -39,7 +39,7 @@ export function FdrGrid({ teams, gws, all }: { teams: FdrTeam[]; gws: number[]; 
               aria-checked={mode === m.key}
               onClick={() => setMode(m.key)}
               title={m.hint}
-              className="text-[0.85rem]"
+              className="text-base"
             >
               {m.label}
             </button>
@@ -52,13 +52,13 @@ export function FdrGrid({ teams, gws, all }: { teams: FdrTeam[]; gws: number[]; 
               role="radio"
               aria-checked={span === n}
               onClick={() => setSpan(n)}
-              className="text-[0.85rem]"
+              className="text-base"
             >
               Next {n}
             </button>
           ))}
         </div>
-        <div className="ml-auto flex items-center gap-2 text-micro text-chalk-3" aria-hidden>
+        <div className="ml-auto flex items-center gap-2 text-xs text-chalk-3" aria-hidden>
           Easy
           {FDR_BG.slice(1).map((c) => (
             <span key={c} className="h-3 w-5 rounded-[2px]" style={{ background: c }} />
@@ -67,8 +67,8 @@ export function FdrGrid({ teams, gws, all }: { teams: FdrTeam[]; gws: number[]; 
         </div>
       </div>
       <div className="scroll-x rounded-lg bg-stand">
-        <table className="w-full min-w-[40rem] border-separate border-spacing-1 text-[0.85rem]">
-          <thead className="text-micro text-chalk-3">
+        <table className="w-full min-w-[40rem] border-separate border-spacing-1 text-base">
+          <thead className="text-xs text-chalk-3">
             <tr>
               <th className="sticky left-0 z-10 bg-stand py-2 pl-3 text-left font-normal">Club</th>
               {gws.map((g, i) => (
@@ -99,7 +99,7 @@ export function FdrGrid({ teams, gws, all }: { teams: FdrTeam[]; gws: number[]; 
                           ))}
                         </div>
                       ) : (
-                        <span className="flex min-h-9 items-center justify-center rounded-[3px] border border-dashed border-line text-micro text-chalk-3">Blank</span>
+                        <span className="flex min-h-9 items-center justify-center rounded-[3px] border border-dashed border-line text-xs text-chalk-3">Blank</span>
                       )}
                     </td>
                   );
@@ -110,7 +110,7 @@ export function FdrGrid({ teams, gws, all }: { teams: FdrTeam[]; gws: number[]; 
           </tbody>
         </table>
       </div>
-      <p className="mt-2 text-micro text-chalk-3">
+      <p className="mt-2 text-xs text-chalk-3">
         {mode === "att" ? "Total expected goals over the window." : "Expected clean sheets over the window."} Colours compare each fixture with the
         rest of the league; hover or press a cell for the numbers.
       </p>

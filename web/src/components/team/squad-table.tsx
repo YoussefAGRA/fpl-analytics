@@ -108,21 +108,21 @@ export function SquadTable({
               role="radio"
               aria-checked={pos === v}
               onClick={() => setPos(v)}
-              className="text-[0.82rem]"
+              className="text-sm"
             >
               {v === "all" ? "All" : POS_SHORT[v]}
             </button>
           ))}
         </div>
-        <label className="flex min-h-11 cursor-pointer items-center gap-2 text-[0.85rem] text-chalk-2">
+        <label className="flex min-h-11 cursor-pointer items-center gap-2 text-base text-chalk-2">
           <input type="checkbox" checked={warned} onChange={(e) => setWarned(e.target.checked)} className="size-4 accent-chalk" />
           Only players with a warning
         </label>
       </div>
 
       <div className="scroll-x relative rounded-lg bg-stand">
-        <table className="w-full min-w-[42rem] text-[0.84rem]">
-          <thead className="text-micro text-chalk-3">
+        <table className="w-full min-w-[42rem] text-sm">
+          <thead className="text-xs text-chalk-3">
             <tr className="border-b border-line">
               <th className="sticky left-0 z-10 bg-stand px-3 py-2 text-left font-normal">Player</th>
               {gws.map((g) => (
@@ -141,10 +141,10 @@ export function SquadTable({
               <tr key={p.id} className={cn("border-b border-line align-top last:border-0", picking === p.id && "bg-stand-2")}>
                 <th scope="row" className="sticky left-0 z-10 max-w-[13rem] bg-stand px-3 py-2 text-left font-normal">
                   <Link href={`/players/${p.id}`} className="group flex min-h-11 flex-col justify-center">
-                    <span className="block truncate text-[0.9rem] text-chalk group-hover:underline">{p.name}</span>
-                    <span className="block text-micro text-chalk-3">
+                    <span className="block truncate text-base text-chalk group-hover:underline">{p.name}</span>
+                    <span className="block text-xs text-chalk-3">
                       {clubs[p.team]?.short} · {POS_SHORT[p.pos]} · £{p.price.toFixed(1)}m
-                      {fresh.has(p.id) && <span className="ml-2 rounded-sm bg-signal px-1 text-[0.6rem] font-bold text-night">In</span>}
+                      {fresh.has(p.id) && <span className="ml-2 rounded-sm bg-signal px-1 text-xs font-bold text-night">In</span>}
                     </span>
                   </Link>
                   {fl.length > 0 && (
@@ -153,7 +153,7 @@ export function SquadTable({
                         <li
                           key={f.label}
                           title={f.detail}
-                          className="flex items-center gap-2 text-[0.68rem] text-chalk-2"
+                          className="flex items-center gap-2 text-xs text-chalk-2"
                         >
                           <span aria-hidden className={cn("size-2 shrink-0 rounded-full", f.tone === "good" ? "bg-signal" : "bg-flare")} />
                           <span className="sr-only">{f.tone === "good" ? "Good: " : "Warning: "}</span>
@@ -169,7 +169,7 @@ export function SquadTable({
                     <td key={g} className="px-2 py-2 text-right">
                       <span className="tab block text-chalk">{(p.xp[w] ?? 0).toFixed(1)}</span>
                       {fx && (
-                        <span className="mt-1 inline-block max-w-[5.5rem] truncate border-b-2 text-[0.68rem] text-chalk-3" style={{ borderColor: fx.rating ? FDR_BG[fx.rating] : "transparent" }} title={fx.title}>
+                        <span className="mt-1 inline-block max-w-[5.5rem] truncate border-b-2 text-xs text-chalk-3" style={{ borderColor: fx.rating ? FDR_BG[fx.rating] : "transparent" }} title={fx.title}>
                           {fx.text}
                         </span>
                       )}
@@ -184,7 +184,7 @@ export function SquadTable({
                       onClick={() => (picking === p.id ? setPicking(null) : openPicker(p.id))}
                       aria-expanded={picking === p.id}
                       aria-controls="swap-picker"
-                      className="min-h-11 rounded-md border border-line px-2 text-[0.78rem] text-chalk-2 hover:border-chalk-3 hover:text-chalk"
+                      className="min-h-11 rounded-md border border-line px-2 text-xs text-chalk-2 hover:border-chalk-3 hover:text-chalk"
                     >
                       Swap
                     </button>
@@ -193,7 +193,7 @@ export function SquadTable({
                       onClick={() => onCompare(p.id)}
                       aria-pressed={compare.includes(p.id)}
                       className={cn(
-                        "min-h-11 rounded-md border px-2 text-[0.78rem]",
+                        "min-h-11 rounded-md border px-2 text-xs",
                         compare.includes(p.id) ? "border-chalk-3 bg-stand-2 text-chalk" : "border-line text-chalk-2 hover:text-chalk",
                       )}
                     >
@@ -217,12 +217,12 @@ export function SquadTable({
       {out && (
         <div id="swap-picker" className="mt-3 rounded-lg border border-chalk-3/50 bg-stand p-4 animate-in fade-in-0 slide-in-from-top-1 duration-200">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h3 className="text-[0.95rem] text-chalk">Replace {out.name}</h3>
-            <button type="button" onClick={() => setPicking(null)} className="min-h-11 px-2 text-[0.82rem] text-chalk-2 hover:text-chalk">
+            <h3 className="text-lg font-semibold text-chalk">Replace {out.name}</h3>
+            <button type="button" onClick={() => setPicking(null)} className="min-h-11 px-2 text-sm text-chalk-2 hover:text-chalk">
               Cancel
             </button>
           </div>
-          <p className="mt-1 text-[0.8rem] text-chalk-2">
+          <p className="mt-1 text-sm text-chalk-2">
             Up to £{spend.toFixed(1)}m to spend: the bank plus his selling price. Same position, at most {clubLimit} players a club. Best projected over {gws.length}{" "}
             gameweeks first.
           </p>
@@ -245,28 +245,28 @@ export function SquadTable({
                   className="grid min-h-11 w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 rounded-md border border-line px-3 py-2 text-left hover:border-chalk-3"
                 >
                   <span className="min-w-0">
-                    <span className="block truncate text-[0.88rem] text-chalk">{c.name}</span>
-                    <span className="block text-micro text-chalk-3">
+                    <span className="block truncate text-base text-chalk">{c.name}</span>
+                    <span className="block text-xs text-chalk-3">
                       {clubs[c.team]?.short} · £{c.price.toFixed(1)}m{c.status !== "a" ? ` · ${c.status === "d" ? `doubtful ${c.chance ?? 0}%` : "unavailable"}` : ""}
                     </span>
                   </span>
                   <span className="text-right">
-                    <span className="tab block text-[0.88rem] text-chalk">{sum(c.xp).toFixed(1)}</span>
-                    <span className={cn("tab block text-micro", sum(c.xp) - sum(out.xp) > 0 ? "text-signal" : "text-chalk-3")}>{signed(sum(c.xp) - sum(out.xp))}</span>
+                    <span className="tab block text-base text-chalk">{sum(c.xp).toFixed(1)}</span>
+                    <span className={cn("tab block text-xs", sum(c.xp) - sum(out.xp) > 0 ? "text-signal" : "text-chalk-3")}>{signed(sum(c.xp) - sum(out.xp))}</span>
                   </span>
                 </button>
               </li>
             ))}
           </ul>
-          {candidates.length === 0 && <p className="mt-3 text-[0.85rem] text-chalk-3">No affordable player matches.</p>}
+          {candidates.length === 0 && <p className="mt-3 text-base text-chalk-3">No affordable player matches.</p>}
         </div>
       )}
 
       {swaps.length > 0 && (
         <div className="mt-3 rounded-lg bg-stand p-4 animate-in fade-in-0 slide-in-from-top-1 duration-200" aria-live="polite">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h3 className="text-[0.95rem] text-chalk">What if</h3>
-            <button type="button" onClick={onReset} className="min-h-11 px-2 text-[0.82rem] text-chalk-2 hover:text-chalk">
+            <h3 className="text-lg font-semibold text-chalk">What if</h3>
+            <button type="button" onClick={onReset} className="min-h-11 px-2 text-sm text-chalk-2 hover:text-chalk">
               Undo all
             </button>
           </div>
@@ -276,7 +276,7 @@ export function SquadTable({
                 <button
                   type="button"
                   onClick={() => onRemoveSwap(k)}
-                  className="flex min-h-11 items-center gap-2 rounded-md border border-line px-3 text-[0.82rem] text-chalk-2 hover:text-chalk"
+                  className="flex min-h-11 items-center gap-2 rounded-md border border-line px-3 text-sm text-chalk-2 hover:text-chalk"
                 >
                   <span className="sr-only">Undo: </span>
                   <span className="text-flare">{byId.get(s.out)?.name}</span>
@@ -289,34 +289,34 @@ export function SquadTable({
               </li>
             ))}
           </ul>
-          <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-[0.85rem] sm:grid-cols-4">
+          <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-base sm:grid-cols-4">
             <div>
-              <dt className="text-micro text-chalk-3">Your squad, GW{gws[0]}–{gws.at(-1)}</dt>
+              <dt className="text-xs text-chalk-3">Your squad, GW{gws[0]}–{gws.at(-1)}</dt>
               <dd className="tab text-chalk">{totals.base.toFixed(1)}</dd>
             </div>
             <div>
-              <dt className="text-micro text-chalk-3">With these swaps</dt>
+              <dt className="text-xs text-chalk-3">With these swaps</dt>
               <dd className="tab text-chalk">
                 {totals.now.toFixed(1)} <span className={totals.now - totals.base > 0 ? "text-signal" : "text-chalk-3"}>({signed(totals.now - totals.base)})</span>
               </dd>
             </div>
             <div>
-              <dt className="text-micro text-chalk-3">
+              <dt className="text-xs text-chalk-3">
                 Hits ({swaps.length} transfer{swaps.length > 1 ? "s" : ""}, {totals.ft} free)
               </dt>
               <dd className="tab text-chalk">{totals.hits ? `−${totals.hits}` : "none"}</dd>
             </div>
             <div>
-              <dt className="text-micro text-chalk-3">Net gain</dt>
-              <dd className={cn("num text-[1.4rem]", totals.now - totals.base - totals.hits > 0 ? "text-signal" : "text-flare")}>{signed(totals.now - totals.base - totals.hits)}</dd>
+              <dt className="text-xs text-chalk-3">Net gain</dt>
+              <dd className={cn("num text-xl", totals.now - totals.base - totals.hits > 0 ? "text-signal" : "text-flare")}>{signed(totals.now - totals.base - totals.hits)}</dd>
             </div>
           </dl>
-          <p className="mt-2 text-micro text-chalk-3">
+          <p className="mt-2 text-xs text-chalk-3">
             Totals pick the best lineup and captain each week, without further transfers. Left in the bank: £{money.toFixed(1)}m.
           </p>
-          {money < 0 && <p className="mt-1 text-[0.85rem] text-flare">Over budget by £{(-money).toFixed(1)}m: FPL would not allow these swaps together.</p>}
+          {money < 0 && <p className="mt-1 text-base text-flare">Over budget by £{(-money).toFixed(1)}m: FPL would not allow these swaps together.</p>}
           {crowded.length > 0 && (
-            <p className="mt-1 text-[0.85rem] text-flare">
+            <p className="mt-1 text-base text-flare">
               More than {clubLimit} players from {crowded.join(", ")}: FPL would not allow these swaps together.
             </p>
           )}

@@ -25,7 +25,7 @@ function Card({ p, captain, vice, isNew }: { p: PitchPlayer; captain?: boolean; 
         {(captain || vice) && (
           <span
             className={cn(
-              "absolute -top-1 -right-1 grid size-5 place-items-center rounded-full text-[0.65rem] font-bold",
+              "absolute -top-1 -right-1 grid size-5 place-items-center rounded-full text-xs font-bold",
               captain ? "bg-armband text-night" : "bg-chalk text-night",
             )}
             aria-label={captain ? "Captain" : "Vice-captain"}
@@ -33,12 +33,12 @@ function Card({ p, captain, vice, isNew }: { p: PitchPlayer; captain?: boolean; 
             {captain ? "C" : "V"}
           </span>
         )}
-        {isNew && <span className="absolute -top-1 -left-1 rounded-sm bg-signal px-1 text-[0.6rem] font-bold text-night">In</span>}
+        {isNew && <span className="absolute -top-1 -left-1 rounded-sm bg-signal px-1 text-xs font-bold text-night">In</span>}
       </span>
-      <span className="kit w-full truncate rounded-t-[3px] bg-night/90 px-1 pl-2 text-center text-[0.7rem] font-semibold text-chalk group-hover:bg-night" style={{ "--kit": p.kit } as React.CSSProperties}>
+      <span className="kit narrow w-full truncate rounded-t-[3px] bg-night/90 px-1 pl-2 text-center text-xs font-semibold text-chalk group-hover:bg-night" style={{ "--kit": p.kit } as React.CSSProperties}>
         {p.name}
       </span>
-      <span className="w-full rounded-b-[3px] bg-stand-2/90 text-center text-[0.68rem] text-chalk-2 tab">{(p.xp * (captain ? 2 : 1)).toFixed(1)}</span>
+      <span className="w-full rounded-b-[3px] bg-stand-2/90 text-center text-xs text-chalk-2 tab">{(p.xp * (captain ? 2 : 1)).toFixed(1)}</span>
     </Link>
   );
 }
@@ -74,7 +74,7 @@ export function Pitch({
       </div>
       {bench.length > 0 && (
         <div className="flex items-start justify-center gap-1 bg-stand-2 px-1 py-3 sm:gap-3">
-          <span className="self-center pr-1 text-micro text-chalk-3">Bench</span>
+          <span className="self-center pr-1 text-xs text-chalk-3">Bench</span>
           {bench.map((p) => (
             <Card key={p.id} p={p} isNew={fresh.includes(p.id)} />
           ))}

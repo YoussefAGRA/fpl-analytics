@@ -26,7 +26,7 @@ export function ValueScatter({ points }: { points: ScatterPoint[] }) {
   const order = points.toSorted((a, b) => Number(!!a.flag) - Number(!!b.flag));
   return (
     <figure className="min-w-0">
-      <ul className="mb-2 flex flex-wrap gap-x-4 gap-y-1 text-[0.78rem] text-chalk-2">
+      <ul className="mb-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-chalk-2">
         <li className="flex items-center gap-2">
           <TrendingUp className="size-4 shrink-0 text-signal" aria-hidden />
           Due a turn
@@ -87,7 +87,7 @@ export function ValueScatter({ points }: { points: ScatterPoint[] }) {
         </svg>
         {hover && (
           <div
-            className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-[calc(100%+10px)] rounded-md border border-line bg-night px-3 py-2 text-[0.78rem] whitespace-nowrap text-chalk shadow-lg"
+            className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-[calc(100%+10px)] rounded-md border border-line bg-night px-3 py-2 text-xs whitespace-nowrap text-chalk shadow-lg"
             style={{ left: `${(sx(hover.x) / W) * 100}%`, top: `${(sy(hover.y) / H) * 100}%` }}
           >
             <div className="font-semibold">

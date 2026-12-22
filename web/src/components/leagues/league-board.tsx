@@ -136,14 +136,14 @@ export function LeagueBoard({ clubs }: { clubs: Record<number, Club> }) {
       <EntryBar onSubmit={follow} busy={busy} label="Show my leagues" onReload={list || !saved ? undefined : () => void fetchList(saved)} />
 
       {error && (
-        <p role="alert" className="mt-4 rounded-md border border-flare/50 bg-flare/10 px-4 py-3 text-[0.9rem] text-chalk">
+        <p role="alert" className="mt-4 rounded-md border border-flare/50 bg-flare/10 px-4 py-3 text-base text-chalk">
           {error}
         </p>
       )}
 
       {list && groups.length > 0 && (
         <label className="mt-4 block rounded-lg bg-stand p-4">
-          <span className="mb-1 block text-[0.85rem] text-chalk-2">League</span>
+          <span className="mb-1 block text-base text-chalk-2">League</span>
           <select value={league ?? ""} onChange={(e) => choose(Number(e.target.value))} className="min-h-11 w-full rounded-md border border-line bg-night px-3 text-chalk">
             {groups.map((g) => (
               <optgroup key={g.label} label={g.label}>
@@ -158,9 +158,9 @@ export function LeagueBoard({ clubs }: { clubs: Record<number, Club> }) {
           </select>
         </label>
       )}
-      {list && groups.length === 0 && <p className="mt-4 text-[0.9rem] text-chalk-2">{list.team} plays in no classic league yet.</p>}
+      {list && groups.length === 0 && <p className="mt-4 text-base text-chalk-2">{list.team} plays in no classic league yet.</p>}
       {busy && !view && (
-        <p className="mt-6 text-[0.9rem] text-chalk-2" role="status">
+        <p className="mt-6 text-base text-chalk-2" role="status">
           Reading every team of the league from FPL…
         </p>
       )}
@@ -168,10 +168,10 @@ export function LeagueBoard({ clubs }: { clubs: Record<number, Club> }) {
       {view && (
         <div className="mt-6 space-y-8">
           <section aria-labelledby="league-name" className="rounded-lg bg-stand p-4 md:p-5">
-            <h2 id="league-name" className="heading text-[1.7rem] break-words text-chalk">
+            <h2 id="league-name" className="heading text-3xl break-words text-chalk">
               {view.name}
             </h2>
-            <p className="text-micro text-chalk-3">
+            <p className="text-xs text-chalk-3">
               Gameweek {view.gw} · {view.more ? "the first 50 teams" : `${view.teams.length} team${view.teams.length === 1 ? "" : "s"}`}
               {view.start > 1 ? ` · counts from gameweek ${view.start}` : ""}
               {view.finished ? " · all matches played" : ""}
@@ -184,7 +184,7 @@ export function LeagueBoard({ clubs }: { clubs: Record<number, Club> }) {
                   <Stat label="Your total" value={fmt(me.total)} sub="as it stands" />
                   <Stat label="Still to come" value={String(me.counts.live + me.counts.upcoming)} sub={`${me.counts.live} playing now, ${me.counts.upcoming} to play`} />
                 </div>
-                <p className="mt-4 text-[0.95rem] text-chalk">
+                <p className="mt-4 text-lg text-chalk">
                   <span className="font-semibold">{me.team}</span>: {standing(view, me)}.
                 </p>
               </>
@@ -193,7 +193,7 @@ export function LeagueBoard({ clubs }: { clubs: Record<number, Club> }) {
           </section>
 
           {view.teams.length === 0 ? (
-            <p className="text-[0.9rem] text-chalk-2">FPL has not published this league&apos;s table yet: it appears once the teams have played a gameweek.</p>
+            <p className="text-base text-chalk-2">FPL has not published this league&apos;s table yet: it appears once the teams have played a gameweek.</p>
           ) : (
             <Section
               title="Live table"

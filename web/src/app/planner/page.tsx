@@ -79,13 +79,13 @@ export default function PlannerPage() {
               <ol className="grid min-w-[40rem] grid-cols-6 gap-2">
                 {planner.signals.map((s) => (
                   <li key={s.gw} className="rounded-md bg-stand p-3">
-                    <div className="heading text-[1.3rem]">GW{s.gw}</div>
-                    <div className="text-micro text-chalk-3">{s.fixtures} matches</div>
-                    <div className="mt-2 text-micro text-chalk-3">Free Hit XI</div>
-                    <div className="num mt-1 text-[1.6rem] text-chalk">{num(s.free_hit_xp)}</div>
+                    <div className="heading text-xl">GW{s.gw}</div>
+                    <div className="text-xs text-chalk-3">{s.fixtures} matches</div>
+                    <div className="mt-2 text-xs text-chalk-3">Free Hit XI</div>
+                    <div className="num mt-1 text-2xl text-chalk">{num(s.free_hit_xp)}</div>
                     {s.doubles.length > 0 && (
                       <div className="mt-2">
-                        <div className="text-micro text-signal">Double</div>
+                        <div className="text-xs text-signal">Double</div>
                         <div className="mt-1 flex flex-wrap gap-1">
                           {s.doubles.map((c) => (
                             <TeamBadge key={c} team={teams.get(c)} size={20} />
@@ -95,7 +95,7 @@ export default function PlannerPage() {
                     )}
                     {s.blanks.length > 0 && (
                       <div className="mt-2">
-                        <div className="text-micro text-flare">Blank</div>
+                        <div className="text-xs text-flare">Blank</div>
                         <div className="mt-1 flex flex-wrap gap-1">
                           {s.blanks.map((c) => (
                             <TeamBadge key={c} team={teams.get(c)} size={20} />
@@ -104,9 +104,9 @@ export default function PlannerPage() {
                       </div>
                     )}
                     {s.top_captain[0] && (
-                      <div className="mt-2 text-micro text-chalk-3">
+                      <div className="mt-2 text-xs text-chalk-3">
                         Top pick
-                        <Link href={`/players/${s.top_captain[0].id}`} className="block truncate py-3 text-[0.82rem] leading-5 text-chalk-2 hover:text-chalk hover:underline">
+                        <Link href={`/players/${s.top_captain[0].id}`} className="block truncate py-3 text-sm leading-5 text-chalk-2 hover:text-chalk hover:underline">
                           {players.get(s.top_captain[0].id)?.name}
                         </Link>
                       </div>
@@ -116,12 +116,12 @@ export default function PlannerPage() {
               </ol>
             </div>
             {planner.signals.every((s) => !s.doubles.length && !s.blanks.length) && (
-              <p className="mt-2 text-micro text-chalk-3">Every club plays once in each of these gameweeks, so no chip has a fixture edge yet.</p>
+              <p className="mt-2 text-xs text-chalk-3">Every club plays once in each of these gameweeks, so no chip has a fixture edge yet.</p>
             )}
             {calendar && calendar.weeks.length > 0 && (
               <div className="mt-5">
-                <h3 className="text-[0.95rem] text-chalk">Rest of the season</h3>
-                <p className="mt-1 text-[0.82rem] text-chalk-2">
+                <h3 className="text-lg font-semibold text-chalk">Rest of the season</h3>
+                <p className="mt-1 text-sm text-chalk-2">
                   {firstHalfEnd ? `Chips not played by the GW${firstHalfEnd} deadline are lost; a new set opens in GW${firstHalfEnd + 1}. ` : ""}
                   Doubles (D) and blanks (B) are those known today.
                 </p>
@@ -143,8 +143,8 @@ export default function PlannerPage() {
                           firstHalfEnd && w.gw === firstHalfEnd + 1 && "ml-3",
                         )}
                       >
-                        <div className="text-[0.78rem] font-semibold text-chalk tab">{w.gw}</div>
-                        <div className="h-4 text-micro leading-4">
+                        <div className="text-xs font-semibold text-chalk tab">{w.gw}</div>
+                        <div className="h-4 text-xs leading-4">
                           {d > 0 && <span className="text-signal">D{d}</span>}
                           {d > 0 && b > 0 && " "}
                           {b > 0 && <span className="text-flare">B{b}</span>}
@@ -153,7 +153,7 @@ export default function PlannerPage() {
                     );
                   })}
                 </ol>
-                <p className="mt-2 text-micro text-chalk-3">
+                <p className="mt-2 text-xs text-chalk-3">
                   {calendar.weeks.every((w) => !w.doubles.length && !w.blanks.length) ? "No double or blank gameweek is scheduled yet. " : ""}
                   {calendar.unscheduled > 0
                     ? `${calendar.unscheduled} postponed match${calendar.unscheduled > 1 ? "es have" : " has"} no gameweek yet: a double follows when FPL sets the date.`

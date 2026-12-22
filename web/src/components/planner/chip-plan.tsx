@@ -31,23 +31,23 @@ export function ChipPlan({ data, people, teams, gws }: { data: ChipPlanData; peo
 
   return (
     <div className="rounded-lg bg-stand p-4">
-      <h3 className="text-[0.95rem] text-chalk">Chip plan</h3>
+      <h3 className="text-lg font-semibold text-chalk">Chip plan</h3>
       {rec ? (
-        <p className="mt-1 text-[0.9rem] text-chalk">
+        <p className="mt-1 text-base text-chalk">
           Play <strong className="font-semibold text-armband">{schedule(rec.chips)}</strong>: {signed(rec.gain)} points over these {gws.length} gameweeks, against
           playing no chip.
         </p>
       ) : (
-        <p className="mt-1 text-[0.9rem] text-chalk">No chip to play in this window: the chips you have left can wait for a double or blank gameweek.</p>
+        <p className="mt-1 text-base text-chalk">No chip to play in this window: the chips you have left can wait for a double or blank gameweek.</p>
       )}
       {couldWait.length > 0 && (
-        <p className="mt-1 text-[0.82rem] text-chalk-2">
+        <p className="mt-1 text-sm text-chalk-2">
           {couldWait.map((i) => NAME[i.name]).join(" and ")} could also wait: {couldWait.length > 1 ? "their window runs" : "its window runs"} to GW
           {Math.max(...couldWait.map((i) => i.stop))}, and a bigger double or blank gameweek may come later.
         </p>
       )}
       {cutoff && (
-        <p className="mt-1 text-[0.82rem] text-chalk-2">
+        <p className="mt-1 text-sm text-chalk-2">
           {data.instances.some((i) => i.start > cutoff)
             ? `First-half chips must be played by the GW${cutoff} deadline, or they are lost; the second set opens in GW${cutoff + 1}.`
             : `Chips not played by the GW${cutoff} deadline are lost.`}
@@ -56,9 +56,9 @@ export function ChipPlan({ data, people, teams, gws }: { data: ChipPlanData; peo
       )}
 
       <div className="scroll-x relative mt-3">
-        <table className="data [--edge:0px] w-full min-w-[30rem] text-[0.84rem] tab">
+        <table className="data [--edge:0px] w-full min-w-[30rem] text-sm tab">
           <caption className="sr-only">Expected extra points of each chip in each gameweek, against the plan without chips</caption>
-          <thead className="text-micro text-chalk-3">
+          <thead className="text-xs text-chalk-3">
             <tr className="border-b border-line text-right">
               <th className="text-left font-normal">Chip</th>
               {gws.map((g) => (
@@ -73,7 +73,7 @@ export function ChipPlan({ data, people, teams, gws }: { data: ChipPlanData; peo
               <tr key={`${ins.name}-${ins.start}`} className="border-b border-line text-right last:border-0">
                 <td className="text-left">
                   <span className="text-chalk">{NAME[ins.name]}</span>
-                  <span className={cn("block text-micro", ins.expiring ? "text-flare" : "text-chalk-3")}>
+                  <span className={cn("block text-xs", ins.expiring ? "text-flare" : "text-chalk-3")}>
                     {ins.expiring ? `until GW${ins.stop}` : `GW${ins.start}–${ins.stop}`}
                   </span>
                 </td>
@@ -92,7 +92,7 @@ export function ChipPlan({ data, people, teams, gws }: { data: ChipPlanData; peo
           </tbody>
         </table>
       </div>
-      <p className="mt-2 text-micro text-chalk-3">
+      <p className="mt-2 text-xs text-chalk-3">
         Each cell: extra expected points of that chip in that week alone, against the plan without chips (a Wildcard: over the whole window). Amber: the
         recommended week, chosen by solving the full plan with the chips in place. A dot: outside the chip&apos;s window. A dash: not
         estimated (a Wildcard that can wait).
@@ -101,8 +101,8 @@ export function ChipPlan({ data, people, teams, gws }: { data: ChipPlanData; peo
 
       {data.alternatives.length > 0 && (
         <div className="mt-3 border-t border-line pt-3">
-          <div className="text-micro text-chalk-3">Also solved in full</div>
-          <ul className="mt-1 space-y-1 text-[0.84rem]">
+          <div className="text-xs text-chalk-3">Also solved in full</div>
+          <ul className="mt-1 space-y-1 text-sm">
             {data.alternatives.map((a) => (
               <li key={schedule(a.chips)} className="flex justify-between gap-3">
                 <span className="text-chalk-2">{schedule(a.chips)}</span>
@@ -119,7 +119,7 @@ export function ChipPlan({ data, people, teams, gws }: { data: ChipPlanData; peo
             type="button"
             onClick={() => setShow((v) => !v)}
             aria-expanded={show}
-            className="min-h-11 rounded-md border border-line px-4 text-[0.88rem] text-chalk hover:bg-stand-2"
+            className="min-h-11 rounded-md border border-line px-4 text-base text-chalk hover:bg-stand-2"
           >
             {show ? "Hide the plan with these chips" : "Show the plan with these chips"}
           </button>

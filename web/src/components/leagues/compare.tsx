@@ -29,8 +29,8 @@ function Side({ view, lead }: { view: LiveView; lead: boolean }) {
   return (
     <div className="min-w-0">
       <p className="truncate font-semibold text-chalk">{view.team}</p>
-      <p className={cn("num mt-1 text-[2.6rem] tab", lead ? "text-armband" : "text-chalk")}>{view.net}</p>
-      <p className="mt-1 text-micro text-chalk-2">
+      <p className={cn("num mt-1 text-5xl tab", lead ? "text-armband" : "text-chalk")}>{view.net}</p>
+      <p className="mt-1 text-xs text-chalk-2">
         {fmt(view.total)} in all · {view.counts.live} playing, {view.counts.upcoming} to play
       </p>
     </div>
@@ -74,7 +74,7 @@ export function Compare({ me, rival, updated, clubs, onClose }: { me: number; ri
   return (
     <section aria-labelledby="compare-h" className="rounded-lg bg-stand p-4 md:p-5">
       <div className="flex items-start justify-between gap-3">
-        <h2 id="compare-h" ref={heading} tabIndex={-1} className="heading scroll-mt-20 text-[1.7rem] text-chalk outline-none">
+        <h2 id="compare-h" ref={heading} tabIndex={-1} className="heading scroll-mt-20 text-3xl text-chalk outline-none">
           Head to head
         </h2>
         <button type="button" onClick={onClose} aria-label="Close the comparison" className="-mt-2 -mr-2 grid size-11 shrink-0 place-items-center rounded-md text-chalk-2 hover:text-chalk">
@@ -82,18 +82,18 @@ export function Compare({ me, rival, updated, clubs, onClose }: { me: number; ri
         </button>
       </div>
       {error && (
-        <p role="alert" className="mt-2 text-[0.9rem] text-chalk">
+        <p role="alert" className="mt-2 text-base text-chalk">
           {views ? "FPL did not answer just now: these are the last figures read." : "FPL did not answer for one of the two teams. Try again shortly."}
         </p>
       )}
-      {!views && !error && <p className="mt-2 text-[0.9rem] text-chalk-2">Reading both teams…</p>}
+      {!views && !error && <p className="mt-2 text-base text-chalk-2">Reading both teams…</p>}
       {views && both && (
         <>
           <div className="mt-3 grid grid-cols-2 gap-4">
             <Side view={views[0]} lead={gap > 0} />
             <Side view={views[1]} lead={gap < 0} />
           </div>
-          <p className="mt-3 text-[0.9rem] text-chalk-2">
+          <p className="mt-3 text-base text-chalk-2">
             {gap === 0 ? "Level this gameweek" : `${fmt(Math.abs(gap))} point${Math.abs(gap) === 1 ? "" : "s"} ${gap > 0 ? "ahead" : "behind"} this gameweek, hits deducted`}.
           </p>
 
@@ -105,7 +105,7 @@ export function Compare({ me, rival, updated, clubs, onClose }: { me: number; ri
                 role="radio"
                 aria-checked={side === i}
                 onClick={() => setSide(i as 0 | 1)}
-                className="min-w-0 flex-1 text-[0.85rem]"
+                className="min-w-0 flex-1 text-base"
               >
                 <span className="block truncate">{v.team}</span>
               </button>
@@ -119,9 +119,9 @@ export function Compare({ me, rival, updated, clubs, onClose }: { me: number; ri
             ))}
           </div>
 
-          <h3 className="mt-6 text-[1rem] font-semibold text-chalk">Where they differ</h3>
-          <table className="mt-2 w-full text-[0.85rem]">
-            <thead className="text-left text-micro text-chalk-3">
+          <h3 className="mt-6 text-lg font-semibold text-chalk">Where they differ</h3>
+          <table className="mt-2 w-full text-base">
+            <thead className="text-left text-xs text-chalk-3">
               <tr>
                 <th scope="col" className="py-2 pr-2 font-normal">Player</th>
                 <th scope="col" className="w-[24%] px-1 py-2 text-right font-normal">You</th>
@@ -135,7 +135,7 @@ export function Compare({ me, rival, updated, clubs, onClose }: { me: number; ri
                   <tr key={p.id} className="border-t border-line align-top">
                     <th scope="row" className="py-2 pr-2 text-left font-semibold text-chalk">
                       {p.name} <span className="font-normal text-chalk-3">{clubs[p.team]?.short} {p.pos}</span>
-                      <span className="block text-micro font-normal text-chalk-2">
+                      <span className="block text-xs font-normal text-chalk-2">
                         <span className={cn(s.live && "text-signal")}>{s.text}</span>
                         {p.breakdown.length > 0 || p.bonus > 0 ? ` · ${scoring(p.breakdown.filter((b) => b.stat !== "minutes"), p.bonus).join(" · ") || "appearance only"}` : ""}
                       </span>
@@ -147,7 +147,7 @@ export function Compare({ me, rival, updated, clubs, onClose }: { me: number; ri
               })}
             </tbody>
           </table>
-          <p className="mt-3 text-micro text-chalk-2">
+          <p className="mt-3 text-xs text-chalk-2">
             {both.same.length
               ? `Counting the same for both: ${both.same.map((p) => `${p.name} ${worth(p)}`).join(", ")}.`
               : "No player counts the same for both teams."}

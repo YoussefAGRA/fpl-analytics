@@ -52,14 +52,14 @@ export function Histogram({
         </svg>
         {tip !== null && hover !== null && (
           <div
-            className="pointer-events-none absolute -top-1 z-10 -translate-x-1/2 -translate-y-full rounded bg-night px-2 py-1 text-micro whitespace-nowrap text-chalk shadow"
+            className="pointer-events-none absolute -top-1 z-10 -translate-x-1/2 -translate-y-full rounded bg-night px-2 py-1 text-xs whitespace-nowrap text-chalk shadow"
             style={{ left: `${(hover + 0.5) * colW}%` }}
           >
             {hover === n - 1 ? `${hover * multiplier}+` : hover * multiplier} pts: {(tip * 100).toFixed(1)}%
           </div>
         )}
       </div>
-      <div className="mt-1 flex justify-between text-[0.68rem] text-chalk-3 tab">
+      <div className="mt-1 flex justify-between text-xs text-chalk-3 tab">
         <span>0</span>
         <span>{threshold * multiplier}</span>
         <span>{(n - 1) * multiplier}+</span>

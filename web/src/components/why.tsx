@@ -21,7 +21,7 @@ export function Why({ title, summary, children, label = "Why?" }: { title: strin
   const wide = useWide();
   return (
     <Sheet>
-      <SheetTrigger className="inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-md px-2 text-[0.85rem] text-chalk-2 hover:bg-stand-2 hover:text-chalk">
+      <SheetTrigger className="inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-md px-2 text-base text-chalk-2 hover:bg-stand-2 hover:text-chalk">
         <CircleHelp className="size-4" aria-hidden />
         {label}
       </SheetTrigger>
@@ -30,10 +30,10 @@ export function Why({ title, summary, children, label = "Why?" }: { title: strin
         className="max-h-[85dvh] overflow-y-auto border-line bg-stand pb-[calc(1.5rem+env(safe-area-inset-bottom))] text-chalk md:max-h-none"
       >
         <SheetHeader>
-          <SheetTitle className="heading text-[1.6rem] text-chalk">{title}</SheetTitle>
+          <SheetTitle className="heading text-2xl text-chalk">{title}</SheetTitle>
           {summary && <SheetDescription className="text-chalk-2">{summary}</SheetDescription>}
         </SheetHeader>
-        <div className="space-y-4 px-4 text-[0.9rem] text-chalk-2">{children}</div>
+        <div className="space-y-4 px-4 text-base text-chalk-2">{children}</div>
       </SheetContent>
     </Sheet>
   );

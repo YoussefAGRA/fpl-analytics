@@ -28,8 +28,8 @@ export function PlayerLine({
     <KitRow color={kitColor(team)} href={`/players/${p.id}`} className={cn("overflow-hidden", className)}>
       <PlayerPhoto src={p.photo} name={p.name} glow={team?.colors.glow} size={40} className="-mb-2 self-end" />
       <div className="min-w-0 flex-1 py-2">
-        <div className="truncate text-[0.95rem] font-semibold text-chalk">{p.name}</div>
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-micro text-chalk-3">
+        <div className="truncate text-lg font-semibold text-chalk">{p.name}</div>
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-chalk-3">
           <span>
             {team?.short} {p.pos}
           </span>
@@ -41,8 +41,8 @@ export function PlayerLine({
       </div>
       {value !== undefined && (
         <div className="shrink-0 text-right">
-          <div className="num text-[1.7rem] text-chalk">{value}</div>
-          {valueLabel && <div className="text-[0.68rem] text-chalk-3">{valueLabel}</div>}
+          <div className="num text-3xl text-chalk">{value}</div>
+          {valueLabel && <div className="text-xs text-chalk-3">{valueLabel}</div>}
         </div>
       )}
     </KitRow>

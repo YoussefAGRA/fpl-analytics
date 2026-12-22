@@ -41,14 +41,14 @@ export default function CaptainPage() {
             <li key={c.id} className={cn("relative overflow-hidden rounded-xl bg-stand", i === 0 && "ring-2 ring-armband")}>
               <div className="flex items-end gap-3 px-4 pt-4" style={{ background: `linear-gradient(180deg, ${kitColor(team)}22, transparent)` }}>
                 <div className="min-w-0 flex-1 pb-3">
-                  <div className="flex items-center gap-2 text-[0.8rem] text-chalk-2">
-                    <span className={cn("num rounded-sm px-2 py-1 text-[1rem]", i === 0 ? "bg-chalk text-night" : "bg-stand-2 text-chalk")}>{i + 1}</span>
+                  <div className="flex items-center gap-2 text-sm text-chalk-2">
+                    <span className={cn("num rounded-sm px-2 py-1 text-lg leading-none", i === 0 ? "bg-chalk text-night" : "bg-stand-2 text-chalk")}>{i + 1}</span>
                     {KIND[c.kind]}
                   </div>
-                  <Link href={`/players/${c.id}`} className="heading mt-1 block min-h-11 truncate py-2 text-[2rem] hover:underline">
+                  <Link href={`/players/${c.id}`} className="heading mt-1 block min-h-11 truncate py-2 text-4xl hover:underline">
                     {p.name}
                   </Link>
-                  <div className="mt-1 flex flex-wrap items-center gap-x-2 text-[0.8rem] text-chalk-2">
+                  <div className="mt-1 flex flex-wrap items-center gap-x-2 text-sm text-chalk-2">
                     {c.fixtures.map((f, k) => (
                       <Opp key={k} fx={f} team={teams.get(f.opp)} />
                     ))}
@@ -67,7 +67,7 @@ export default function CaptainPage() {
                 <div className="mt-4">
                   <Histogram hist={c.hist} threshold={10} multiplier={2} height={72} label={`${p.name} captain points distribution`} />
                 </div>
-                <div className="mt-3 grid grid-cols-2 gap-x-3 gap-y-1 text-[0.8rem] text-chalk-2">
+                <div className="mt-3 grid grid-cols-2 gap-x-3 gap-y-1 text-sm text-chalk-2">
                   <span>
                     Floor <span className="tab text-chalk">{c.p10 * 2}</span>, ceiling <span className="tab text-chalk">{c.p90 * 2}</span>
                   </span>
@@ -93,8 +93,8 @@ export default function CaptainPage() {
 
       <Section title="Every option" sub={`Template picks are owned by ${cap.template_own}%+ of managers; differentials by under ${cap.differential_own}%`} id="all">
         <div className="scroll-x rounded-lg bg-stand">
-          <table className="data w-full min-w-[40rem] text-[0.85rem]">
-            <thead className="text-left text-micro text-chalk-3">
+          <table className="data w-full min-w-[40rem] text-base">
+            <thead className="text-left text-xs text-chalk-3">
               <tr className="border-b border-line">
                 <th className="font-normal">Player</th>
                 <th className="font-normal">Fixture</th>
@@ -154,12 +154,12 @@ export default function CaptainPage() {
                 <Stat label="Perfect hindsight" value={bt.best.toLocaleString("en-GB")} sub="best captain every week" />
               </div>
               {bt.fplxp != null && bt.ours_on_fplxp_gws != null && (
-                <p className="mt-4 text-[0.82rem] text-chalk-2">
+                <p className="mt-4 text-sm text-chalk-2">
                   Against the top FPL expected-points pick ({bt.fplxp_gws} gameweeks with a fair figure): ours {bt.ours_on_fplxp_gws}, theirs {bt.fplxp}.
                 </p>
               )}
-              <table className="data [--edge:0px] mt-4 w-full text-[0.82rem] tab">
-                <thead className="text-micro text-chalk-3">
+              <table className="data [--edge:0px] mt-4 w-full text-sm tab">
+                <thead className="text-xs text-chalk-3">
                   <tr className="border-b border-line text-left">
                     <th className="font-normal">Season</th>
                     <th className="text-right font-normal">GWs</th>
@@ -173,7 +173,7 @@ export default function CaptainPage() {
                     <tr key={s.season} className="border-b border-line last:border-0">
                       <td>
                         {SEASON_SHORT(s.season)}
-                        {s.bench_kind && <span className="ml-1 text-micro text-chalk-3">({s.bench_kind === "most_captained" ? "most captained" : "most owned"})</span>}
+                        {s.bench_kind && <span className="ml-1 text-xs text-chalk-3">({s.bench_kind === "most_captained" ? "most captained" : "most owned"})</span>}
                       </td>
                       <td className="text-right">{s.gws}</td>
                       <td className="text-right text-chalk">{s.ours}</td>
@@ -185,7 +185,7 @@ export default function CaptainPage() {
               </table>
             </div>
             <div className="rounded-lg bg-stand p-4">
-              <h3 className="mb-2 text-[0.9rem] text-chalk">Running points gap to the benchmark</h3>
+              <h3 className="mb-2 text-lg font-semibold text-chalk">Running points gap to the benchmark</h3>
               <SeriesChart
                 data={bt.cumulative.map((r) => ({ k: `${SEASON_SHORT(r.season)} GW${r.gw}`, diff: r.diff }))}
                 x="k"
@@ -197,7 +197,7 @@ export default function CaptainPage() {
                 height={260}
                 label="Cumulative captain points gap against the benchmark"
               />
-              <p className="mt-2 text-micro text-chalk-3">Above zero: our captains had scored more in total by that point</p>
+              <p className="mt-2 text-xs text-chalk-3">Above zero: our captains had scored more in total by that point</p>
             </div>
           </div>
         )}

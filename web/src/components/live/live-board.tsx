@@ -17,9 +17,9 @@ function PointsTable({ view, clubs, matches }: { view: LiveView; clubs: Record<n
   ].filter((g) => g.rows.length > 0);
   return (
     <div className="scroll-x rounded-lg bg-stand" tabIndex={0} role="region" aria-label="Points table">
-      <table className="w-full min-w-[34rem] text-[0.85rem]">
+      <table className="w-full min-w-[34rem] text-base">
         <caption className="sr-only">Points player by player, with how they were scored</caption>
-        <thead className="text-left text-micro text-chalk-3">
+        <thead className="text-left text-xs text-chalk-3">
           <tr>
             <th scope="col" className="px-3 py-2 font-normal">Player</th>
             <th scope="col" className="px-2 py-2 font-normal">Match</th>
@@ -31,7 +31,7 @@ function PointsTable({ view, clubs, matches }: { view: LiveView; clubs: Record<n
         {groups.map((g) => (
           <tbody key={g.label} className="border-t border-line">
             <tr>
-              <th scope="rowgroup" colSpan={5} className="px-3 pt-2 pb-1 text-left text-micro font-normal text-chalk-3">
+              <th scope="rowgroup" colSpan={5} className="px-3 pt-2 pb-1 text-left text-xs font-normal text-chalk-3">
                 {g.label}
               </th>
             </tr>
@@ -50,13 +50,13 @@ function PointsTable({ view, clubs, matches }: { view: LiveView; clubs: Record<n
                   </th>
                   <td className="px-2 py-2 text-chalk-2">
                     {opponents(p, matches, clubs) || "No match"}
-                    <span className={cn("block text-micro", s.live ? "text-signal" : "text-chalk-3")}>{s.text}</span>
+                    <span className={cn("block text-xs", s.live ? "text-signal" : "text-chalk-3")}>{s.text}</span>
                   </td>
                   <td className="px-2 py-2 text-right tab text-chalk-2">{p.minutes}</td>
                   <td className="px-2 py-2 text-right tab font-semibold text-chalk">
                     {p.counting && p.mult > 1 ? `${p.points} ×${p.mult} = ${p.points * p.mult}` : p.points}
                   </td>
-                  <td className="px-3 py-2 text-micro text-chalk-2">{how.length ? how.join(" · ") : "–"}</td>
+                  <td className="px-3 py-2 text-xs text-chalk-2">{how.length ? how.join(" · ") : "–"}</td>
                 </tr>
               );
             })}
@@ -81,8 +81,8 @@ function Matches({ view, clubs }: { view: LiveView; clubs: Record<number, Club> 
               <span className="truncate font-semibold">{h?.short}</span>
             </span>
             <span className="text-center">
-              <span className="num block text-[1.3rem] tab">{m.score ? `${m.score[0]}–${m.score[1]}` : "v"}</span>
-              <span className={cn("block text-micro", m.state === "live" ? "text-signal" : "text-chalk-3")}>{state}</span>
+              <span className="num block text-xl tab">{m.score ? `${m.score[0]}–${m.score[1]}` : "v"}</span>
+              <span className={cn("block text-xs", m.state === "live" ? "text-signal" : "text-chalk-3")}>{state}</span>
             </span>
             <span className="flex min-w-0 items-center justify-end gap-2">
               <span className="truncate font-semibold">{a?.short}</span>
@@ -154,7 +154,7 @@ export function LiveBoard({ clubs }: { clubs: Record<number, Club> }) {
       <EntryBar onSubmit={follow} busy={busy} label="Show live points" onReload={view || !saved ? undefined : () => void fetchLive(saved)} />
 
       {error && (
-        <p role="alert" className="mt-4 rounded-md border border-flare/50 bg-flare/10 px-4 py-3 text-[0.9rem] text-chalk">
+        <p role="alert" className="mt-4 rounded-md border border-flare/50 bg-flare/10 px-4 py-3 text-base text-chalk">
           {error}
         </p>
       )}
@@ -164,18 +164,18 @@ export function LiveBoard({ clubs }: { clubs: Record<number, Club> }) {
           <section aria-labelledby="live-team" className="rounded-lg bg-stand p-4 md:p-5">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0">
-                <h2 id="live-team" className="heading truncate text-[1.7rem] text-chalk">
+                <h2 id="live-team" className="heading truncate text-3xl text-chalk">
                   {view.team}
                 </h2>
-                <p className="text-micro text-chalk-3">
+                <p className="text-xs text-chalk-3">
                   {view.manager} · Gameweek {view.gw}
                   {view.chip ? ` · ${CHIPS[view.chip] ?? view.chip}` : ""}
                   {view.finished ? " · all matches played" : ""}
                 </p>
               </div>
               <div className="text-right">
-                <div className="num text-[3.6rem] leading-none text-armband tab">{view.net}</div>
-                <div className="mt-1 text-micro text-chalk-2">
+                <div className="num text-6xl leading-none text-armband tab">{view.net}</div>
+                <div className="mt-1 text-xs text-chalk-2">
                   {view.hits ? `points, after a ${view.hits}-point hit (${view.points} before it)` : "points this gameweek"}
                 </div>
               </div>
@@ -186,7 +186,7 @@ export function LiveBoard({ clubs }: { clubs: Record<number, Club> }) {
               <Stat label="Gameweek rank" value={fmt(view.gwRank)} sub="official, updated by FPL" />
               <Stat label="Bench" value={String(view.benchPoints)} sub={view.chip === "bboost" ? "boosted: counted above" : "points not counting"} />
             </div>
-            <p className="mt-5 flex flex-wrap gap-x-4 gap-y-1 text-[0.85rem] text-chalk-2" aria-label="Players">
+            <p className="mt-5 flex flex-wrap gap-x-4 gap-y-1 text-base text-chalk-2" aria-label="Players">
               <span>
                 <strong className="text-chalk">{c.done}</strong> played
               </span>
@@ -198,7 +198,7 @@ export function LiveBoard({ clubs }: { clubs: Record<number, Club> }) {
               </span>
             </p>
             {view.pending && (
-              <p className="mt-3 text-micro text-chalk-3">
+              <p className="mt-3 text-xs text-chalk-3">
                 A starter who did not play waits for a bench player who still can: the substitution is settled once that bench player has played.
               </p>
             )}

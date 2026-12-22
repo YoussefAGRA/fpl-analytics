@@ -9,8 +9,8 @@ export function PageTitle({ title, sub, children }: { title: string; sub?: strin
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
       <div className="max-w-[60ch]">
-        <h1 className="heading text-[2.6rem] text-chalk md:text-[3.4rem]">{title}</h1>
-        {sub && <p className="mt-2 text-[0.95rem] text-chalk-2">{sub}</p>}
+        <h1 className="heading text-5xl text-chalk md:text-6xl">{title}</h1>
+        {sub && <p className="mt-2 text-lg text-chalk-2">{sub}</p>}
       </div>
       {children}
     </div>
@@ -36,10 +36,10 @@ export function Section({
     <section className={cn("mt-10 scroll-mt-6 first:mt-0", className)} id={id} aria-labelledby={id ? `${id}-h` : undefined}>
       <div className="mb-3 flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
         <div>
-          <h2 id={id ? `${id}-h` : undefined} className="heading text-[1.7rem] text-chalk">
+          <h2 id={id ? `${id}-h` : undefined} className="heading text-3xl text-chalk">
             {title}
           </h2>
-          {sub && <p className="mt-1 max-w-[65ch] text-[0.85rem] text-chalk-3">{sub}</p>}
+          {sub && <p className="mt-1 max-w-[65ch] text-base text-chalk-3">{sub}</p>}
         </div>
         {action}
       </div>
@@ -53,7 +53,7 @@ export function Chips({ chips, className }: { chips: Chip[]; className?: string 
   return (
     <ul className={cn("flex flex-wrap gap-x-4 gap-y-1", className)}>
       {chips.map((c) => (
-        <li key={c.label} className="inline-flex items-center gap-2 text-[0.78rem] text-chalk-2">
+        <li key={c.label} className="inline-flex items-center gap-2 text-xs text-chalk-2">
           {c.tone === "good" ? (
             <TrendingUp className="size-4 shrink-0 text-signal" aria-label="Positive" />
           ) : (
@@ -69,9 +69,9 @@ export function Chips({ chips, className }: { chips: Chip[]; className?: string 
 export function Stat({ label, value, sub, className }: { label: string; value: React.ReactNode; sub?: React.ReactNode; className?: string }) {
   return (
     <div className={cn("min-w-0", className)}>
-      <div className="text-micro text-chalk-3">{label}</div>
-      <div className="num mt-1 text-[1.9rem] text-chalk">{typeof value === "string" || typeof value === "number" ? <CountUp text={String(value)} /> : value}</div>
-      {sub && <div className="mt-1 text-micro text-chalk-2">{sub}</div>}
+      <div className="text-xs text-chalk-3">{label}</div>
+      <div className="num mt-1 text-3xl text-chalk">{typeof value === "string" || typeof value === "number" ? <CountUp text={String(value)} /> : value}</div>
+      {sub && <div className="mt-1 text-xs text-chalk-2">{sub}</div>}
     </div>
   );
 }
@@ -106,7 +106,7 @@ export function Opp({ fx, team, compact = false }: { fx: Fx; team?: TeamMeta; co
   return (
     <span className="inline-flex items-center gap-2 whitespace-nowrap">
       <TeamBadge team={team} size={16} />
-      <span className={cn(compact ? "text-micro" : "text-[0.8rem]", fx.home ? "text-chalk" : "text-chalk-2")}>
+      <span className={cn(compact ? "text-xs" : "text-sm", fx.home ? "text-chalk" : "text-chalk-2")}>
         {team?.short ?? "?"} {fx.home ? "(H)" : "(A)"}
       </span>
     </span>
@@ -122,7 +122,7 @@ export function FdrCell({ fx, team, mode, showLabel = true }: { fx: FdrFx; team?
   const title = `${team?.name ?? ""} ${fx.home ? "home" : "away"}: ${fx.xg_for.toFixed(2)} xG for, ${fx.xg_against.toFixed(2)} xG against, ${Math.round(fx.cs * 100)}% clean sheet`;
   return (
     <span
-      className="flex min-h-9 items-center justify-center gap-1 rounded-[3px] px-1 text-[0.75rem] font-medium"
+      className="flex min-h-9 items-center justify-center gap-1 rounded-[3px] px-1 text-xs font-medium"
       style={{ background: FDR_BG[r], color: FDR_TEXT[r] }}
       title={title}
     >
@@ -137,5 +137,5 @@ export function FdrCell({ fx, team, mode, showLabel = true }: { fx: FdrFx; team?
 }
 
 export function EmptyNote({ children }: { children: React.ReactNode }) {
-  return <p className="rounded-md border border-dashed border-line px-4 py-6 text-center text-[0.9rem] text-chalk-3">{children}</p>;
+  return <p className="rounded-md border border-dashed border-line px-4 py-6 text-center text-base text-chalk-3">{children}</p>;
 }

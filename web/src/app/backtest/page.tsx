@@ -81,7 +81,7 @@ export default function BacktestPage() {
         id="leaderboard"
       >
         <Leaderboard aggs={fair} />
-        <details className="group mt-2 rounded-lg bg-stand px-4 text-[0.85rem]">
+        <details className="group mt-2 rounded-lg bg-stand px-4 text-base">
           <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 text-chalk-2 hover:text-chalk [&::-webkit-details-marker]:hidden">
             All gameweeks, including those without an FPL figure
             <ChevronDown className="size-4 shrink-0 text-chalk-3 transition-transform group-open:rotate-180" aria-hidden />
@@ -90,7 +90,7 @@ export default function BacktestPage() {
             <Leaderboard aggs={all} />
           </div>
         </details>
-        <p className="mt-3 text-[0.82rem] text-chalk-2">
+        <p className="mt-3 text-sm text-chalk-2">
           {Math.abs(m.bias) < 0.1
             ? `Bias ${signed(m.bias, 2)}: on average the forecasts match what players score, to within a tenth of a point.`
             : `Bias ${signed(m.bias, 2)}: we forecast ${m.bias < 0 ? "fewer" : "more"} points than players score on average (see calibration below).`}
@@ -112,8 +112,8 @@ export default function BacktestPage() {
           />
         </div>
         <div className="scroll-x mt-3 rounded-lg bg-stand" tabIndex={0} role="region" aria-label="Error by season">
-          <table className="data w-full min-w-[34rem] text-[0.84rem] tab">
-            <thead className="text-micro text-chalk-3">
+          <table className="data w-full min-w-[34rem] text-sm tab">
+            <thead className="text-xs text-chalk-3">
               <tr className="border-b border-line text-right">
                 <th className="text-left font-normal">Season</th>
                 <th className="font-normal">GWs</th>
@@ -141,13 +141,13 @@ export default function BacktestPage() {
             </tbody>
           </table>
         </div>
-        <p className="mt-2 text-micro text-chalk-3">Average miss in points per player. FPL&apos;s figure is missing where its archive has no pre-deadline value.</p>
+        <p className="mt-2 text-xs text-chalk-3">Average miss in points per player. FPL&apos;s figure is missing where its archive has no pre-deadline value.</p>
       </Section>
 
       <Section title="Are the haul odds honest?" sub="Every forecast of an 8+ point haul, grouped by its predicted chance" id="calibration">
         <div className="grid items-center gap-4 rounded-lg bg-stand p-4 lg:grid-cols-[minmax(0,26rem)_1fr]">
           <Calibration rows={b.calibration} label="Predicted against observed chance of 8 or more points" />
-          <div className="space-y-2 text-[0.88rem] text-chalk-2">
+          <div className="space-y-2 text-base text-chalk-2">
             <p>
               Dots on the dashed line would mean a perfect match.{" "}
               {calGap < 0.01
@@ -169,11 +169,11 @@ export default function BacktestPage() {
             <Stat label="Top FPL xP pick" value={b.captains.fplxp?.toLocaleString("en-GB") ?? "–"} sub={`ours ${b.captains.ours_on_fplxp_gws ?? "–"} over the same ${b.captains.fplxp_gws} weeks`} />
             <Stat label="Beat or tied the crowd" value={pct(b.captains.beat_bench + b.captains.tie_bench)} sub={`won outright ${pct(b.captains.beat_bench)}`} />
           </div>
-          <p className="mt-2 text-[0.82rem] text-chalk-2">
+          <p className="mt-2 text-sm text-chalk-2">
             Captaincy counts are only public for this season, so earlier seasons compare against the most-owned player.
           </p>
           <p>
-            <Link href="/captain#backtest" className="inline-flex min-h-11 items-center text-[0.85rem] text-chalk underline decoration-chalk-3 underline-offset-4">
+            <Link href="/captain#backtest" className="inline-flex min-h-11 items-center text-base text-chalk underline decoration-chalk-3 underline-offset-4">
               Season by season
             </Link>
           </p>
@@ -189,8 +189,8 @@ export default function BacktestPage() {
           <div className="grid gap-4 lg:grid-cols-2">
             {(["under", "over"] as const).map((k) => (
               <div key={k} className="rounded-lg bg-stand p-4">
-                <h3 className="mb-2 text-[0.9rem] text-chalk">{k === "under" ? "Scored far more than forecast" : "Scored far less than forecast"}</h3>
-                <ul className="space-y-1 text-[0.84rem] tab">
+                <h3 className="mb-2 text-lg font-semibold text-chalk">{k === "under" ? "Scored far more than forecast" : "Scored far less than forecast"}</h3>
+                <ul className="space-y-1 text-sm tab">
                   {b.misses![k].slice(0, 8).map((x, i) => {
                     const p = byCode.get(x.code);
                     return (
@@ -203,7 +203,7 @@ export default function BacktestPage() {
                           ) : (
                             x.name ?? `#${x.code}`
                           )}{" "}
-                          <span className="text-micro text-chalk-3">
+                          <span className="text-xs text-chalk-3">
                             {SEASON_SHORT(x.season)} GW{x.gw}
                           </span>
                         </span>
@@ -229,8 +229,8 @@ function Leaderboard({ aggs }: { aggs: Record<string, Agg> }) {
   const best = Math.min(...ORDER.filter((k) => aggs[k]).map((k) => aggs[k].mae));
   return (
     <div className="scroll-x rounded-lg bg-stand" tabIndex={0} role="region" aria-label="Leaderboard">
-      <table className="data w-full min-w-[40rem] text-[0.85rem] tab">
-        <thead className="text-micro text-chalk-3">
+      <table className="data w-full min-w-[40rem] text-base tab">
+        <thead className="text-xs text-chalk-3">
           <tr className="border-b border-line text-right">
             <th className="text-left font-normal">Method</th>
             <th className="font-normal">Average miss</th>
@@ -250,7 +250,7 @@ function Leaderboard({ aggs }: { aggs: Record<string, Agg> }) {
                     <span className="inline-block h-0.5 w-3 shrink-0" style={{ background: METHOD[k].color }} aria-hidden />
                     <span>
                       <span className={k === "model" ? "font-semibold text-chalk" : "text-chalk"}>{METHOD[k].label}</span>
-                      <span className="block text-micro text-chalk-3">{METHOD[k].note}</span>
+                      <span className="block text-xs text-chalk-3">{METHOD[k].note}</span>
                     </span>
                   </span>
                 </td>
@@ -289,8 +289,8 @@ function TeamModel({ t, weights }: { t: NonNullable<BacktestData["team_model"]>;
     >
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <div className="rounded-lg bg-stand p-4">
-          <table className="data [--edge:0px] w-full text-[0.85rem] tab">
-            <thead className="text-micro text-chalk-3">
+          <table className="data [--edge:0px] w-full text-base tab">
+            <thead className="text-xs text-chalk-3">
               <tr className="border-b border-line text-right">
                 <th className="text-left font-normal">Forecast</th>
                 <th className="font-normal">Log loss</th>
@@ -307,7 +307,7 @@ function TeamModel({ t, weights }: { t: NonNullable<BacktestData["team_model"]>;
               ))}
             </tbody>
           </table>
-          <p className="mt-3 text-[0.82rem] text-chalk-2">
+          <p className="mt-3 text-sm text-chalk-2">
             {gain > 0.0005 &&
               `Blending in the bookmakers' odds from before the deadline cuts our log loss from ${num(t.logloss.dc, 3)} to ${num(t.logloss.model, 3)}. `}
             {t.logloss.model <= t.logloss.market
@@ -315,14 +315,14 @@ function TeamModel({ t, weights }: { t: NonNullable<BacktestData["team_model"]>;
               : "Closing odds, set at kick-off with the team news known, stay sharper: they come after the FPL deadline, so they are only a yardstick here."}
           </p>
           {seasonWeights.length > 0 && blended && (
-            <p className="mt-2 text-[0.78rem] text-chalk-3 tab">
+            <p className="mt-2 text-xs text-chalk-3 tab">
               Weight of the odds, chosen each season on the seasons before it only:{" "}
               {seasonWeights.map(([s, w]) => `${s} ${Math.round(w * 100)}%`).join(", ")}.
             </p>
           )}
         </div>
         <div className="rounded-lg bg-stand p-4">
-          <h3 className="mb-2 text-[0.9rem] text-chalk">Clean-sheet odds</h3>
+          <h3 className="mb-2 text-lg font-semibold text-chalk">Clean-sheet odds</h3>
           <Calibration rows={t.cs_calibration} label="Predicted against observed clean sheets" max={0.6} />
         </div>
       </div>
@@ -351,8 +351,8 @@ function Flags({ stats }: { stats: NonNullable<BacktestData["flags"]> }) {
       id="flags"
     >
       <div className="scroll-x rounded-lg bg-stand" tabIndex={0} role="region" aria-label="Hidden-value flags">
-        <table className="data w-full min-w-[34rem] text-[0.84rem] tab">
-          <thead className="text-micro text-chalk-3">
+        <table className="data w-full min-w-[34rem] text-sm tab">
+          <thead className="text-xs text-chalk-3">
             <tr className="border-b border-line text-right">
               <th className="text-left font-normal">Group</th>
               <th className="font-normal">Cases</th>
@@ -392,7 +392,7 @@ function Leak({ rows, post, fair }: { rows: BacktestData["fpl_xp_leak"]; post?: 
       id="leak"
     >
       <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-        <div className="rounded-lg bg-stand p-4 text-[0.88rem] text-chalk-2">
+        <div className="rounded-lg bg-stand p-4 text-base text-chalk-2">
           <p>
             The archived figure for gameweek <em>n</em> tracks points from the window that includes gameweek <em>n</em> itself far more closely than the windows
             before or after it. That is the signature of a value recorded after the matches.
@@ -405,8 +405,8 @@ function Leak({ rows, post, fair }: { rows: BacktestData["fpl_xp_leak"]; post?: 
           )}
         </div>
         <div className="scroll-x rounded-lg bg-stand" tabIndex={0} role="region" aria-label="FPL's forecast, fair and live">
-          <table className="data w-full min-w-[26rem] text-[0.84rem] tab">
-            <thead className="text-micro text-chalk-3">
+          <table className="data w-full min-w-[26rem] text-sm tab">
+            <thead className="text-xs text-chalk-3">
               <tr className="border-b border-line text-right">
                 <th className="text-left font-normal">Season</th>
                 <th className="font-normal">Window ending n−1</th>
@@ -425,7 +425,7 @@ function Leak({ rows, post, fair }: { rows: BacktestData["fpl_xp_leak"]; post?: 
               ))}
             </tbody>
           </table>
-          <p className="px-4 pb-3 text-micro text-chalk-3">Correlation between the archived figure and points per match over each window</p>
+          <p className="px-4 pb-3 text-xs text-chalk-3">Correlation between the archived figure and points per match over each window</p>
         </div>
       </div>
     </Section>

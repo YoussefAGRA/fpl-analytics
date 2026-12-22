@@ -90,13 +90,13 @@ export function ShotMap({
                   type="button"
                   onClick={() => setSeason(f)}
                   aria-pressed={season === f}
-                  className="text-[0.8rem]"
+                  className="text-sm"
                 >
                   {f === "current" ? seasons.current : f === "previous" ? seasons.previous : "Both seasons"}
                 </button>
               ))}
           </div>
-          <label className="ml-auto inline-flex min-h-11 items-center gap-2 text-[0.8rem] text-chalk-2">
+          <label className="ml-auto inline-flex min-h-11 items-center gap-2 text-sm text-chalk-2">
             <input type="checkbox" checked={noPens} onChange={(e) => setNoPens(e.target.checked)} className="size-4 accent-chalk" />
             Hide penalties
           </label>
@@ -131,10 +131,10 @@ export function ShotMap({
           {/* invisible larger hit target not needed: shots >= 0.7m radius, tap opens the detail line */}
         </svg>
         {list.length === 0 && (
-          <p className="absolute inset-0 grid place-items-center text-[0.9rem] text-chalk-2">{emptyText}</p>
+          <p className="absolute inset-0 grid place-items-center text-base text-chalk-2">{emptyText}</p>
         )}
       </div>
-      <figcaption className="mt-2 flex min-h-10 flex-wrap items-center gap-x-3 gap-y-1 text-micro text-chalk-2">
+      <figcaption className="mt-2 flex min-h-10 flex-wrap items-center gap-x-3 gap-y-1 text-xs text-chalk-2">
         {h ? (
           <span className="text-chalk" aria-live="polite">
             GW{h[7]} {SIT[h[5]]}, {BODY[h[4]].toLowerCase()}: {h[2].toFixed(2)} xG

@@ -42,13 +42,13 @@ export default function Home() {
             <div className="min-w-0 flex-1 self-center">
               <div className="flex items-end gap-3">
                 <div className="min-w-0 flex-1">
-                  <p id="cap-h" className="text-[0.85rem] text-chalk-2">
+                  <p id="cap-h" className="text-base text-chalk-2">
                     Captain call, gameweek {gw}
                   </p>
-                  <Link href={`/players/${topP.id}`} className="heading mt-1 block truncate py-1 text-[2.6rem] text-chalk hover:underline md:text-[3.6rem]">
+                  <Link href={`/players/${topP.id}`} className="heading mt-1 block truncate py-1 text-5xl text-chalk hover:underline md:text-6xl">
                     {topP.name}
                   </Link>
-                  <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.85rem] text-chalk-2">
+                  <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-base text-chalk-2">
                     <span>{topTeam?.name}</span>
                     {top.fixtures.map((f, i) => (
                       <Opp key={i} fx={f} team={teams.get(f.opp)} />
@@ -60,23 +60,23 @@ export default function Home() {
               </div>
               <div className="mt-4 grid grid-cols-3 gap-2 md:flex md:flex-wrap">
                 <div className="slab bg-armband py-2 pr-6 pl-3 text-night" style={{ "--cut": "12px" } as React.CSSProperties}>
-                  <div className="num text-[2.1rem] md:text-[2.6rem]"><CountUp text={num(top.cap)} /></div>
-                  <div className="text-[0.72rem] font-semibold">captain points</div>
+                  <div className="num text-4xl md:text-5xl"><CountUp text={num(top.cap)} /></div>
+                  <div className="text-xs font-semibold">captain points</div>
                 </div>
                 <div className="rounded-md bg-night/55 px-3 py-2">
-                  <div className="num text-[2.1rem] text-chalk md:text-[2.6rem]"><CountUp text={pct(top.p10plus)} /></div>
-                  <div className="text-[0.72rem] text-chalk-2">chance of 20+</div>
+                  <div className="num text-4xl text-chalk md:text-5xl"><CountUp text={pct(top.p10plus)} /></div>
+                  <div className="text-xs text-chalk-2">chance of 20+</div>
                 </div>
                 <div className="rounded-md bg-night/55 px-3 py-2">
-                  <div className="num text-[2.1rem] text-chalk md:text-[2.6rem]"><CountUp text={pct(top.p60)} /></div>
-                  <div className="text-[0.72rem] text-chalk-2">plays 60 mins</div>
+                  <div className="num text-4xl text-chalk md:text-5xl"><CountUp text={pct(top.p60)} /></div>
+                  <div className="text-xs text-chalk-2">plays 60 mins</div>
                 </div>
               </div>
             </div>
           </div>
           <div className="rounded-lg bg-night/55 p-3">
             <div className="mb-2 flex items-center justify-between">
-              <span className="text-[0.8rem] text-chalk-2">Points as captain, {meta.model.n_sims.toLocaleString("en-GB")} simulations</span>
+              <span className="text-sm text-chalk-2">Points as captain, {meta.model.n_sims.toLocaleString("en-GB")} simulations</span>
               <Why title={`Why ${topP.name}?`} summary={`Expected ${num(top.xp, 2)} points before the armband, split by source.`}>
                 <Breakdown comp={top.comp} />
                 <p>
@@ -93,8 +93,8 @@ export default function Home() {
                 return (
                   <li key={c.id}>
                     <Link href={`/players/${c.id}`} className="flex min-h-11 items-center justify-between gap-2 rounded px-1 hover:bg-stand-2">
-                      <span className="truncate text-[0.9rem]">{p.name}</span>
-                      <span className="tab text-[0.85rem] text-chalk-2">
+                      <span className="truncate text-base">{p.name}</span>
+                      <span className="tab text-base text-chalk-2">
                         {num(c.cap)} pts, {pct(c.own / 100)} owned
                       </span>
                     </Link>
@@ -102,7 +102,7 @@ export default function Home() {
                 );
               })}
             </ul>
-            <Link href="/captain" className="mt-1 flex min-h-11 items-center justify-center rounded-md border border-line text-[0.85rem] text-chalk hover:bg-stand-2">
+            <Link href="/captain" className="mt-1 flex min-h-11 items-center justify-center rounded-md border border-line text-base text-chalk hover:bg-stand-2">
               All captain options
             </Link>
           </div>
@@ -115,7 +115,7 @@ export default function Home() {
       <div className="mt-10 grid gap-x-8 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:grid-rows-[auto_1fr]">
         <Section title={`Gameweek ${gw} predictions`} sub="Expected goals and outcome odds from our team model, blended with the bookmakers' odds once they are out. The big score is the likeliest score of the likeliest result; the likeliest exact scores are listed under each match." id="fixtures" className="lg:col-start-1 lg:row-start-1">
           <FixtureBoard fixtures={fixtures} teams={teams} />
-          <Link href="/fixtures" className="mt-3 flex min-h-11 items-center justify-center rounded-md border border-line text-[0.85rem] text-chalk hover:bg-stand-2">
+          <Link href="/fixtures" className="mt-3 flex min-h-11 items-center justify-center rounded-md border border-line text-base text-chalk hover:bg-stand-2">
             Live scores and the next gameweeks
           </Link>
         </Section>
@@ -125,7 +125,7 @@ export default function Home() {
             <div className="space-y-5">
               {(["FWD", "MID", "DEF", "GKP"] as Pos[]).map((pos) => (
                 <div key={pos}>
-                  <h3 className="mb-2 text-[0.8rem] text-chalk-3">{POS_LABEL[pos]}s</h3>
+                  <h3 className="mb-2 text-sm text-chalk-3">{POS_LABEL[pos]}s</h3>
                   <ul className="space-y-2">
                     {best[pos].map((p) => (
                       <li key={p.id}>
@@ -136,7 +136,7 @@ export default function Home() {
                 </div>
               ))}
             </div>
-            <Link href="/scout" className="mt-3 flex min-h-11 items-center justify-center rounded-md border border-line text-[0.85rem] text-chalk hover:bg-stand-2">
+            <Link href="/scout" className="mt-3 flex min-h-11 items-center justify-center rounded-md border border-line text-base text-chalk hover:bg-stand-2">
               Scout every player
             </Link>
           </Section>
@@ -159,7 +159,7 @@ export default function Home() {
                   );
                 })}
               </ul>
-              <Link href="/scout#value" className="mt-3 flex min-h-11 items-center justify-center rounded-md border border-line text-[0.85rem] text-chalk hover:bg-stand-2">
+              <Link href="/scout#value" className="mt-3 flex min-h-11 items-center justify-center rounded-md border border-line text-base text-chalk hover:bg-stand-2">
                 Hidden value list
               </Link>
             </Section>
@@ -169,22 +169,22 @@ export default function Home() {
         {bt && (
           <Section title="Does it work?" id="trust" className="lg:col-start-1 lg:row-start-2 lg:self-start">
             <Link href="/backtest" className="block rounded-lg bg-stand p-4 hover:bg-stand-2">
-              <p className="text-[0.9rem] text-chalk-2">
+              <p className="text-base text-chalk-2">
                 Tested week by week on {bt.gws} past gameweeks, predicting only from what was known before each deadline.
               </p>
               <div className="mt-3 grid grid-cols-2 gap-3">
                 <div>
-                  <div className="text-micro text-chalk-3">Our average miss</div>
-                  <div className="num mt-1 text-[2.2rem] text-chalk"><CountUp text={num(bt.model.mae, 2)} /></div>
-                  <div className="text-micro text-chalk-2">points per player</div>
+                  <div className="text-xs text-chalk-3">Our average miss</div>
+                  <div className="num mt-1 text-4xl text-chalk"><CountUp text={num(bt.model.mae, 2)} /></div>
+                  <div className="text-xs text-chalk-2">points per player</div>
                 </div>
                 <div>
-                  <div className="text-micro text-chalk-3">FPL&apos;s own forecast</div>
-                  <div className="num mt-1 text-[2.2rem] text-chalk"><CountUp text={num(bt.fpl.mae, 2)} /></div>
-                  <div className="text-micro text-chalk-2">points per player</div>
+                  <div className="text-xs text-chalk-3">FPL&apos;s own forecast</div>
+                  <div className="num mt-1 text-4xl text-chalk"><CountUp text={num(bt.fpl.mae, 2)} /></div>
+                  <div className="text-xs text-chalk-2">points per player</div>
                 </div>
               </div>
-              <p className="mt-3 text-[0.85rem] text-chalk underline decoration-chalk-3 underline-offset-4">See the full backtest</p>
+              <p className="mt-3 text-base text-chalk underline decoration-chalk-3 underline-offset-4">See the full backtest</p>
             </Link>
           </Section>
         )}

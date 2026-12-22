@@ -23,7 +23,7 @@ export function Breakdown({ comp, multiplier = 1 }: { comp: Components; multipli
   return (
     <ul className="space-y-2">
       {rows.map(({ k, v }) => (
-        <li key={k} className="grid grid-cols-[minmax(0,9rem)_1fr_3rem] items-center gap-2 text-[0.82rem]">
+        <li key={k} className="grid grid-cols-[minmax(0,9rem)_1fr_3rem] items-center gap-2 text-sm">
           <span className="truncate text-chalk-2">{LABEL[k]}</span>
           <span className="relative h-2 rounded-full bg-stand-2">
             <span

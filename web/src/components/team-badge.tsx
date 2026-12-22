@@ -7,11 +7,11 @@ export function TeamBadge({ team, size = 24, className }: { team?: Pick<TeamMeta
   if (!team.badge)
     return (
       <span
-        className={`inline-grid shrink-0 place-items-center rounded-full text-[0.55rem] font-bold text-night ${className ?? ""}`}
+        className={`inline-grid shrink-0 narrow place-items-center rounded-full text-xs font-bold text-night ${className ?? ""}`}
         style={{ width: size, height: size, background: team.colors.primary }}
         aria-label={team.name}
       >
-        {team.short}
+        {size < 28 ? team.short[0] : team.short}
       </span>
     );
   return (

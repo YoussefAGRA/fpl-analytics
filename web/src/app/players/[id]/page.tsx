@@ -56,33 +56,33 @@ export default async function PlayerPage({ params }: PageProps<"/players/[id]">)
         />
         <div className="relative flex items-end gap-4 px-4 pt-5 md:px-7 md:pt-7">
           <div className="min-w-0 flex-1 pb-5 md:pb-7">
-            <div className="flex items-center gap-2 text-[0.85rem] text-chalk-2">
+            <div className="flex items-center gap-2 text-base text-chalk-2">
               <TeamBadge team={team} size={20} />
               <Link href={`/teams/${p.team}`} className="inline-flex min-h-11 items-center hover:text-chalk hover:underline">
                 {team?.name}
               </Link>
               <span>{POS_LABEL[p.pos]}</span>
             </div>
-            <h1 className="heading mt-2 text-[2.6rem] text-chalk md:text-[4rem]">
+            <h1 className="heading mt-2 text-5xl text-chalk md:text-6xl">
               <span className="block text-[0.5em] text-chalk-2">{p.first}</span>
               {p.last}
             </h1>
-            <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-[0.85rem] text-chalk-2">
+            <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-base text-chalk-2">
               <span>
-                <span className="num text-[1.5rem] text-chalk">{price(p.price)}</span>
+                <span className="num text-2xl text-chalk">{price(p.price)}</span>
                 {row && row.dprice !== 0 && <span className="ml-1 tab">({signed(row.dprice)} this season)</span>}
               </span>
               <span>
-                <span className="num text-[1.5rem] text-chalk">{pct(p.own / 100, 1)}</span> owned
+                <span className="num text-2xl text-chalk">{pct(p.own / 100, 1)}</span> owned
               </span>
               {row && (
                 <span>
-                  <span className="num text-[1.5rem] text-chalk">{row.pts}</span> points
+                  <span className="num text-2xl text-chalk">{row.pts}</span> points
                 </span>
               )}
             </div>
             {doubt && (
-              <p className="mt-3 inline-block rounded-md border border-flare/50 bg-flare/10 px-3 py-2 text-[0.85rem] text-chalk">
+              <p className="mt-3 inline-block rounded-md border border-flare/50 bg-flare/10 px-3 py-2 text-base text-chalk">
                 {p.chance != null ? `${p.chance}% chance of playing` : "Unavailable"}
                 {p.news && `: ${p.news}`}
               </p>
@@ -102,7 +102,7 @@ export default async function PlayerPage({ params }: PageProps<"/players/[id]">)
             <div className="rounded-lg bg-stand p-4">
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <div className="text-[0.8rem] text-chalk-2">Gameweek {next.gw}</div>
+                  <div className="text-sm text-chalk-2">Gameweek {next.gw}</div>
                   <div className="mt-1 flex flex-wrap gap-2">
                     {next.fixtures.map((f, i) => (
                       <Opp key={i} fx={f} team={teams.get(f.opp)} />
@@ -110,8 +110,8 @@ export default async function PlayerPage({ params }: PageProps<"/players/[id]">)
                   </div>
                 </div>
                 <div className="slab bg-armband py-2 pr-6 pl-3 text-night" style={{ "--cut": "12px" } as React.CSSProperties}>
-                  <div className="num text-[2.4rem]"><CountUp text={num(next.xp)} /></div>
-                  <div className="text-[0.7rem] font-semibold">projected</div>
+                  <div className="num text-4xl"><CountUp text={num(next.xp)} /></div>
+                  <div className="text-xs font-semibold">projected</div>
                 </div>
               </div>
               <div className="mt-4 grid grid-cols-3 gap-3">
@@ -135,7 +135,7 @@ export default async function PlayerPage({ params }: PageProps<"/players/[id]">)
               </div>
             </div>
             <div className="rounded-lg bg-stand p-4">
-              <h3 className="mb-3 text-[0.9rem] text-chalk">Next {p.projection.length} gameweeks</h3>
+              <h3 className="mb-3 text-lg font-semibold text-chalk">Next {p.projection.length} gameweeks</h3>
               <XpColumns
                 items={p.projection.map((g) => ({
                   gw: g.gw,
@@ -143,18 +143,18 @@ export default async function PlayerPage({ params }: PageProps<"/players/[id]">)
                   label: g.fixtures.length ? g.fixtures.map((f) => `${teams.get(f.opp)?.short ?? "?"}${f.home ? "" : " (A)"}`).join(", ") : "Blank",
                 }))}
               />
-              <div className="mt-4 flex items-baseline justify-between border-t border-line pt-3 text-[0.85rem] text-chalk-2">
+              <div className="mt-4 flex items-baseline justify-between border-t border-line pt-3 text-base text-chalk-2">
                 <span>Total over the window</span>
-                <span className="num text-[1.8rem] text-chalk">{num(p.projection.reduce((a, g) => a + g.xp, 0))}</span>
+                <span className="num text-3xl text-chalk">{num(p.projection.reduce((a, g) => a + g.xp, 0))}</span>
               </div>
               {p.matchups.length > 0 && (
                 <div className="mt-3 border-t border-line pt-3">
-                  <h4 className="mb-2 text-[0.8rem] text-chalk-2">Matchup notes</h4>
+                  <h4 className="mb-2 text-sm text-chalk-2">Matchup notes</h4>
                   <ul className="space-y-2">
                     {p.matchups.slice(0, 3).map((m, i) => (
                       <li key={i} className="flex flex-wrap items-center gap-2">
                         <Opp fx={m} team={teams.get(m.opp)} compact />
-                        <span className={cn("tab text-[0.8rem]", m.mult >= 1 ? "text-signal" : "text-flare")}>×{m.mult.toFixed(2)}</span>
+                        <span className={cn("tab text-sm", m.mult >= 1 ? "text-signal" : "text-flare")}>×{m.mult.toFixed(2)}</span>
                         <Chips chips={m.reasons} />
                       </li>
                     ))}
@@ -174,14 +174,14 @@ export default async function PlayerPage({ params }: PageProps<"/players/[id]">)
           </div>
           <div className="space-y-4 rounded-lg bg-stand p-4">
             <div>
-              <div className="mb-2 flex flex-wrap items-center justify-between gap-x-2 text-[0.8rem] text-chalk-2">
+              <div className="mb-2 flex flex-wrap items-center justify-between gap-x-2 text-sm text-chalk-2">
                 <span>Points, last {recentPts.length} matches</span>
                 <span className="tab text-chalk">{recentPts.join(" ")}</span>
               </div>
               <Sparkline values={recentPts} width={320} height={56} label={`Points in the last ${recentPts.length} matches`} />
             </div>
             <div>
-              <div className="mb-2 text-[0.8rem] text-chalk-2">Minutes, last {p.minutes_last10.length} matches (teal: 60+)</div>
+              <div className="mb-2 text-sm text-chalk-2">Minutes, last {p.minutes_last10.length} matches (teal: 60+)</div>
               <MinutesStrip minutes={p.minutes_last10} />
             </div>
             <div className="grid grid-cols-3 gap-3 border-t border-line pt-3">
@@ -232,8 +232,8 @@ export default async function PlayerPage({ params }: PageProps<"/players/[id]">)
       {/* Match log */}
       <Section title="Match by match" id="games">
         <div className="scroll-x rounded-lg bg-stand" tabIndex={0} role="region" aria-label="Match by match">
-          <table className="data w-full min-w-[40rem] text-[0.82rem] tab">
-            <thead className="text-micro text-chalk-3">
+          <table className="data w-full min-w-[40rem] text-sm tab">
+            <thead className="text-xs text-chalk-3">
               <tr className="border-b border-line text-right">
                 <th className="text-left font-normal">GW</th>
                 <th className="text-left font-normal">Opponent</th>
@@ -278,8 +278,8 @@ export default async function PlayerPage({ params }: PageProps<"/players/[id]">)
       {p.history.length > 0 && (
         <Section title="Past seasons" id="history">
           <div className="scroll-x rounded-lg bg-stand" tabIndex={0} role="region" aria-label="Past seasons">
-            <table className="data w-full min-w-[36rem] text-[0.82rem] tab">
-              <thead className="text-micro text-chalk-3">
+            <table className="data w-full min-w-[36rem] text-sm tab">
+              <thead className="text-xs text-chalk-3">
                 <tr className="border-b border-line text-right">
                   <th className="text-left font-normal">Season</th>
                   <th className="font-normal">Apps</th>
@@ -352,8 +352,8 @@ function WindowsTable({ w, gk }: { w: Profile["windows"]; gk: boolean }) {
     ["Bonus per 90", p90("bonus")],
   ];
   return (
-    <table className="data w-full min-w-[30rem] text-[0.84rem] tab">
-      <thead className="text-micro text-chalk-3">
+    <table className="data w-full min-w-[30rem] text-sm tab">
+      <thead className="text-xs text-chalk-3">
         <tr className="border-b border-line">
           <th className="text-left font-normal">
             <span className="sr-only">Measure</span>
@@ -398,12 +398,12 @@ function ShootingPanel({ p, zones }: { p: Profile; zones: Record<string, string>
         <Stat label="In the box" value={pct(s.box_share)} />
         <Stat label="Headers" value={pct(s.head_share)} />
       </div>
-      <h3 className="mt-5 mb-2 text-[0.8rem] text-chalk-2">Where the chances come from (xG by zone)</h3>
+      <h3 className="mt-5 mb-2 text-sm text-chalk-2">Where the chances come from (xG by zone)</h3>
       <ul className="space-y-2">
         {s.zones
           .filter((z) => z.shots > 0)
           .map((z) => (
-            <li key={z.zone} className="grid grid-cols-[minmax(0,8.5rem)_1fr_5.5rem] items-center gap-2 text-[0.8rem]">
+            <li key={z.zone} className="grid grid-cols-[minmax(0,8.5rem)_1fr_5.5rem] items-center gap-2 text-sm">
               <span className="truncate text-chalk-2">{zones[z.zone] ?? z.zone}</span>
               <span className="relative h-2 rounded-full bg-stand-2">
                 <span className="absolute inset-y-0 left-0 rounded-full bg-chalk-2" style={{ width: `${(z.xg / maxXg) * 100}%` }} />
@@ -415,12 +415,12 @@ function ShootingPanel({ p, zones }: { p: Profile; zones: Record<string, string>
           ))}
       </ul>
       {s.pens_taken > 0 && (
-        <p className="mt-3 text-[0.8rem] text-chalk-2">
+        <p className="mt-3 text-sm text-chalk-2">
           Penalties: {s.pens_scored} scored from {s.pens_taken}.
         </p>
       )}
       {p.shooting.last_season && (
-        <p className="mt-3 border-t border-line pt-3 text-[0.8rem] text-chalk-2">
+        <p className="mt-3 border-t border-line pt-3 text-sm text-chalk-2">
           Last season: {p.shooting.last_season.shots} shots, {p.shooting.last_season.goals} goals from {num(p.shooting.last_season.npxg)} npxG.
         </p>
       )}

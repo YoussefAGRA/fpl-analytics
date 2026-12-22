@@ -26,10 +26,10 @@ function Match({ m, clubs, mine, open }: { m: SwingMatch; clubs: Record<number, 
       <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 px-3 py-2 [&::-webkit-details-marker]:hidden">
         <TeamBadge team={h} size={20} />
         <span className="font-semibold text-chalk">
-          {h?.short} <span className="num px-1 text-[1.2rem] tab">{m.score ? `${m.score[0]}–${m.score[1]}` : "v"}</span> {a?.short}
+          {h?.short} <span className="num px-1 text-xl tab">{m.score ? `${m.score[0]}–${m.score[1]}` : "v"}</span> {a?.short}
         </span>
         <TeamBadge team={a} size={20} />
-        <span className={cn("text-micro", m.state === "live" ? "text-signal" : "text-chalk-3")}>{m.state === "live" ? `Live ${m.minutes}'` : "Full time"}</span>
+        <span className={cn("text-xs", m.state === "live" ? "text-signal" : "text-chalk-3")}>{m.state === "live" ? `Live ${m.minutes}'` : "Full time"}</span>
         {mine && (
           <span className={cn("ml-auto font-semibold tab", tone(total(m.players)))}>
             <span className="sr-only">For you: </span>
@@ -44,21 +44,21 @@ function Match({ m, clubs, mine, open }: { m: SwingMatch; clubs: Record<number, 
             {loud.map((p) => (
               <li key={p.id} className="flex items-start justify-between gap-3 border-b border-line/60 py-2 last:border-0">
                 <div className="min-w-0">
-                  <p className="text-[0.9rem] font-semibold text-chalk">
+                  <p className="text-base font-semibold text-chalk">
                     {p.name} <span className="font-normal text-chalk-3">{clubs[p.team]?.short}</span>
                   </p>
-                  <p className="text-micro text-chalk-2">{scoring(p.events.filter((e) => e.stat !== "minutes"), p.bonus).join(" · ")}</p>
-                  <p className="text-micro text-chalk-3">
+                  <p className="text-xs text-chalk-2">{scoring(p.events.filter((e) => e.stat !== "minutes"), p.bonus).join(" · ")}</p>
+                  <p className="text-xs text-chalk-3">
                     {mine ? `${HAVE[p.mine] ?? `×${p.mine}`} · ` : ""}
                     {p.owned === 0 ? "nobody in the league" : `league ${Math.round(p.owned * 100)}%`}
                   </p>
                 </div>
                 <p className="shrink-0 text-right">
-                  <span className="block text-[0.9rem] tab text-chalk">
-                    {p.points} <span className="text-micro text-chalk-3">pts</span>
+                  <span className="block text-base tab text-chalk">
+                    {p.points} <span className="text-xs text-chalk-3">pts</span>
                   </span>
                   {mine && (
-                    <span className={cn("block text-[0.85rem] font-semibold tab", tone(swing(p)))}>
+                    <span className={cn("block text-base font-semibold tab", tone(swing(p)))}>
                       <span className="sr-only">for you </span>
                       {signed(swing(p))}
                     </span>
@@ -68,10 +68,10 @@ function Match({ m, clubs, mine, open }: { m: SwingMatch; clubs: Record<number, 
             ))}
           </ul>
         ) : (
-          <p className="py-2 text-[0.85rem] text-chalk-2">Nothing yet for the players of this league.</p>
+          <p className="py-2 text-base text-chalk-2">Nothing yet for the players of this league.</p>
         )}
         {rest.length > 0 && (
-          <p className="pt-2 text-micro text-chalk-3">
+          <p className="pt-2 text-xs text-chalk-3">
             Appearance points only: {rest.map((p) => p.name).join(", ")}
             {mine ? ` (${signed(total(rest))} for you)` : ""}.
           </p>
@@ -99,7 +99,7 @@ export function MatchFeed({ view, me, clubs }: { view: LeagueView; me: LeagueTea
       id="league-matches"
     >
       {me && view.average != null && (
-        <p className="mb-3 text-[0.95rem] text-chalk">
+        <p className="mb-3 text-lg text-chalk">
           You have {me.points} points before hits, the league {view.average.toFixed(1)} on average: <strong className={tone(all)}>{signed(all)}</strong> for you so far.
         </p>
       )}

@@ -36,12 +36,12 @@ export function XpColumns({ items, height = 72 }: { items: { gw: number; xp: num
     <ol className="grid gap-2" style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}>
       {items.map((it, i) => (
         <li key={it.gw} className="flex flex-col items-center gap-1" title={`GW${it.gw}: ${it.xp.toFixed(2)} projected points`}>
-          <span className="tab text-[0.8rem] text-chalk">{it.xp.toFixed(1)}</span>
+          <span className="tab text-sm text-chalk">{it.xp.toFixed(1)}</span>
           <span className="flex w-full items-end justify-center" style={{ height }}>
             <span className={`w-full max-w-6 rounded-t-[4px] ${i === 0 ? "bg-armband" : "bg-chalk-3"}`} style={{ height: `${(it.xp / max) * 100}%` }} />
           </span>
-          <span className="text-[0.68rem] text-chalk-3">GW{it.gw}</span>
-          <span className="max-w-full truncate text-[0.68rem] text-chalk-2">{it.label}</span>
+          <span className="text-xs text-chalk-3">GW{it.gw}</span>
+          <span className="max-w-full truncate text-xs text-chalk-2">{it.label}</span>
         </li>
       ))}
     </ol>

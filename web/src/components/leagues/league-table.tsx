@@ -14,7 +14,7 @@ function Move({ team }: { team: LeagueTeam }) {
   const up = team.lastRank - team.liveRank;
   const Icon = up > 0 ? ArrowUp : ArrowDown;
   return (
-    <span className={cn("mt-1 flex items-center justify-center text-micro tab", up > 0 ? "text-signal" : "text-flare")}>
+    <span className={cn("mt-1 flex items-center justify-center text-xs tab", up > 0 ? "text-signal" : "text-flare")}>
       <Icon className="size-4" aria-hidden />
       <span className="sr-only">{up > 0 ? "up" : "down"} </span>
       {fmt(Math.abs(up))}
@@ -32,9 +32,9 @@ export function LeagueTable({ view, me, rival, onCompare }: { view: LeagueView; 
   const rows = me && !top.some((t) => t.id === me.id) ? [...top, me] : top;
   return (
     <div>
-      <table className="w-full table-fixed rounded-lg bg-stand text-[0.85rem] md:table-auto">
+      <table className="w-full table-fixed rounded-lg bg-stand text-base md:table-auto">
         <caption className="sr-only">{view.name}, live table</caption>
-        <thead className="text-left text-micro text-chalk-3">
+        <thead className="text-left text-xs text-chalk-3">
           <tr>
             <th scope="col" className="w-12 px-1 py-2 text-center font-normal md:w-16">
               <span className="sr-only">Position</span>
@@ -61,7 +61,7 @@ export function LeagueTable({ view, me, rival, onCompare }: { view: LeagueView; 
                   {t.team}
                   {mine && <span className="ml-2 font-normal text-armband">you</span>}
                 </span>
-                <span className="block truncate text-micro font-normal text-chalk-3">{t.manager}</span>
+                <span className="block truncate text-xs font-normal text-chalk-3">{t.manager}</span>
               </>
             );
             return (
@@ -79,21 +79,21 @@ export function LeagueTable({ view, me, rival, onCompare }: { view: LeagueView; 
                   ) : (
                     <span className="block min-h-11 py-1">{name}</span>
                   )}
-                  <span className="block truncate text-micro font-normal text-chalk-2 md:hidden">
-                    {chip && <abbr title={chip} className="mr-1 rounded-sm bg-stand-2 px-1 text-[0.65rem] font-bold text-chalk no-underline">{CHIP_SHORT[t.chip!] ?? chip}</abbr>}
+                  <span className="block truncate text-xs font-normal text-chalk-2 md:hidden">
+                    {chip && <abbr title={chip} className="mr-1 rounded-sm bg-stand-2 px-1 text-xs font-bold text-chalk no-underline">{CHIP_SHORT[t.chip!] ?? chip}</abbr>}
                     {t.read ? `C ${captain(t)} · ${left(t)}` : "FPL's own figures"}
                   </span>
                 </th>
                 <td className="hidden px-2 py-2 text-chalk-2 md:table-cell">
                   {t.read ? captain(t) : "–"}
-                  {t.captain?.moved && <span className="block text-micro text-chalk-3">vice-captain, armband passed</span>}
+                  {t.captain?.moved && <span className="block text-xs text-chalk-3">vice-captain, armband passed</span>}
                 </td>
                 <td className="hidden px-2 py-2 text-chalk-2 md:table-cell">{chip ?? "–"}</td>
                 <td className={cn("hidden px-2 py-2 text-right tab md:table-cell", t.counts.live ? "text-signal" : "text-chalk-3")}>{t.read ? t.counts.live : "–"}</td>
                 <td className="hidden px-2 py-2 text-right tab text-chalk-2 md:table-cell">{t.read ? t.counts.upcoming : "–"}</td>
                 <td className="px-1 py-2 text-right tab text-chalk md:px-2">
                   {t.net}
-                  {t.hits > 0 && <span className="block text-micro text-chalk-3">−{t.hits} hit</span>}
+                  {t.hits > 0 && <span className="block text-xs text-chalk-3">−{t.hits} hit</span>}
                 </td>
                 <td className="py-2 pr-3 pl-1 text-right font-semibold tab text-chalk">{fmt(t.total)}</td>
               </tr>
@@ -102,12 +102,12 @@ export function LeagueTable({ view, me, rival, onCompare }: { view: LeagueView; 
         </tbody>
       </table>
       <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-        <p className="text-micro text-chalk-3">
+        <p className="text-xs text-chalk-3">
           {onCompare ? "Choose a team to compare it with yours. " : ""}
           {view.teams.some((t) => !t.read) ? "Some teams could not be read: FPL's own figures are shown for them." : ""}
         </p>
         {view.teams.length > FIRST && (
-          <button type="button" onClick={() => setAll(!all)} aria-expanded={all} className="min-h-11 rounded-md border border-line px-4 text-[0.85rem] text-chalk-2 hover:text-chalk">
+          <button type="button" onClick={() => setAll(!all)} aria-expanded={all} className="min-h-11 rounded-md border border-line px-4 text-base text-chalk-2 hover:text-chalk">
             {all ? `Show the first ${FIRST}` : `Show all ${view.teams.length}`}
           </button>
         )}

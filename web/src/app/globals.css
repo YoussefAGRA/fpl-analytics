@@ -51,8 +51,29 @@
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) * 1.4);
 
-  --text-micro: 0.75rem;
-  --text-micro--line-height: 1rem;
+  /* Type scale: ten sizes, 12 to 56 px, and nothing smaller. They reuse Tailwind's own names, because `cn` takes any
+     other name for a colour and drops it. Up to 16 px a size brings its leading; from 20 px the element decides
+     (.num and .heading are set tight). */
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1rem;
+  --text-sm: 0.8125rem;
+  --text-sm--line-height: 1.25rem;
+  --text-base: 0.875rem;
+  --text-base--line-height: 1.25rem;
+  --text-lg: 1rem;
+  --text-lg--line-height: 1.5rem;
+  --text-xl: 1.25rem;
+  --text-xl--line-height: initial;
+  --text-2xl: 1.5rem;
+  --text-2xl--line-height: initial;
+  --text-3xl: 1.75rem;
+  --text-3xl--line-height: initial;
+  --text-4xl: 2rem;
+  --text-4xl--line-height: initial;
+  --text-5xl: 2.5rem;
+  --text-5xl--line-height: initial;
+  --text-6xl: 3.5rem;
+  --text-6xl--line-height: initial;
 }
 
 :root {

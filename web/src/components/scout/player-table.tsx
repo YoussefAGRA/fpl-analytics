@@ -60,7 +60,7 @@ export function PlayerTable({ rows, horizon }: { rows: ScoutRow[]; horizon: numb
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <Choice label="Position" options={POS} value={pos} onChange={setPos} />
         <PriceSelect value={max} onChange={setMax} />
-        <label className="flex min-h-11 flex-1 items-center gap-2 rounded-md bg-stand px-3 text-[0.85rem] focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-armband sm:max-w-64">
+        <label className="flex min-h-11 flex-1 items-center gap-2 rounded-md bg-stand px-3 text-base focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-armband sm:max-w-64">
           <Search className="size-4 shrink-0 text-chalk-3" aria-hidden />
           <span className="sr-only">Search players</span>
           <input
@@ -70,19 +70,19 @@ export function PlayerTable({ rows, horizon }: { rows: ScoutRow[]; horizon: numb
               setLimit(40);
             }}
             placeholder="Player or club (ARS)"
-            className="min-h-11 w-full bg-transparent text-chalk placeholder:text-chalk-3 focus:outline-none"
+            className="min-h-11 w-full bg-transparent text-lg text-chalk md:text-base placeholder:text-chalk-3 focus:outline-none"
           />
         </label>
         <FitToggle checked={onlyFit} onChange={setOnlyFit} />
       </div>
 
       <div className="scroll-x rounded-lg bg-stand">
-        <table className="w-full min-w-[46rem] text-[0.85rem]">
+        <table className="w-full min-w-[46rem] text-base">
           <caption className="sr-only">
             Players sorted by {COLS.find((c) => c.key === sort)?.label}, gameweeks {horizon[0]} to {horizon.at(-1)}
           </caption>
           <thead>
-            <tr className="border-b border-line text-micro text-chalk-3">
+            <tr className="border-b border-line text-xs text-chalk-3">
               <th className="sticky left-0 z-10 bg-stand py-2 pl-4 text-left font-normal">Player</th>
               {COLS.map((c) => (
                 <th key={c.key} className="px-1 text-right font-normal" aria-sort={sort === c.key ? "descending" : "none"}>
@@ -108,7 +108,7 @@ export function PlayerTable({ rows, horizon }: { rows: ScoutRow[]; horizon: numb
                       {r.flag === "undervalued" && <TrendingUp className="size-4 shrink-0 text-signal" aria-label="Due a turn" />}
                       {r.flag === "overvalued" && <TrendingDown className="size-4 shrink-0 text-flare" aria-label="Running hot" />}
                     </span>
-                    <span className="text-micro text-chalk-3">
+                    <span className="text-xs text-chalk-3">
                       {r.team} {r.pos}
                       {r.doubt && <span className="ml-1 font-semibold text-chalk">{r.doubt}</span>}
                     </span>
@@ -125,7 +125,7 @@ export function PlayerTable({ rows, horizon }: { rows: ScoutRow[]; horizon: numb
         </table>
         {!shown.length && <p className="px-4 py-8 text-center text-chalk-3">No player matches these filters.</p>}
       </div>
-      <div className="mt-2 flex items-center justify-between text-[0.8rem] text-chalk-3">
+      <div className="mt-2 flex items-center justify-between text-sm text-chalk-3">
         <span>
           Showing {shown.length} of {list.length}
         </span>

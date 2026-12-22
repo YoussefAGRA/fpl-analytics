@@ -51,8 +51,8 @@ export function Season({ history, live }: { history: EntryHistoryRow[]; live: nu
       <div className="mt-4 grid gap-4 lg:grid-cols-2">
         {ranked.length > 1 && (
           <div className="min-w-0 rounded-lg bg-stand p-4">
-            <h3 className="text-[0.95rem] text-chalk">Overall rank</h3>
-            <p className="mb-2 text-micro text-chalk-3">Higher is better. The scale is logarithmic: each step up is a bigger jump in rank.</p>
+            <h3 className="text-lg font-semibold text-chalk">Overall rank</h3>
+            <p className="mb-2 text-xs text-chalk-3">Higher is better. The scale is logarithmic: each step up is a bigger jump in rank.</p>
             <SeriesChart
               data={ranked.map((h) => ({ gw: h.gw, rank: h.rank }))}
               x="gw"
@@ -72,8 +72,8 @@ export function Season({ history, live }: { history: EntryHistoryRow[]; live: nu
         )}
         {history.length > 1 && (
           <div className="min-w-0 rounded-lg bg-stand p-4">
-            <h3 className="text-[0.95rem] text-chalk">Team value</h3>
-            <p className="mb-2 text-micro text-chalk-3">Players at their market price plus the bank</p>
+            <h3 className="text-lg font-semibold text-chalk">Team value</h3>
+            <p className="mb-2 text-xs text-chalk-3">Players at their market price plus the bank</p>
             <SeriesChart
               data={history.map((h) => ({ gw: h.gw, value: h.value }))}
               x="gw"
@@ -91,13 +91,13 @@ export function Season({ history, live }: { history: EntryHistoryRow[]; live: nu
         )}
       </div>
       <details className="group mt-4 rounded-lg bg-stand">
-        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-4 text-[0.9rem] text-chalk [&::-webkit-details-marker]:hidden">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-4 text-base text-chalk [&::-webkit-details-marker]:hidden">
           Every gameweek
           <ChevronDown className="size-4 shrink-0 text-chalk-3 transition-transform group-open:rotate-180" aria-hidden />
         </summary>
         <div className="scroll-x relative">
-          <table className="data w-full min-w-[40rem] text-[0.84rem] tab">
-            <thead className="text-micro text-chalk-3">
+          <table className="data w-full min-w-[40rem] text-sm tab">
+            <thead className="text-xs text-chalk-3">
               <tr className="border-y border-line text-right">
                 <th className="text-left font-normal">GW</th>
                 <th className="font-normal">Points</th>
@@ -116,7 +116,7 @@ export function Season({ history, live }: { history: EntryHistoryRow[]; live: nu
                 <tr key={h.gw} className="border-b border-line text-right last:border-0">
                   <th scope="row" className="text-left font-normal text-chalk-2">
                     {h.gw}
-                    {h.gw === live && <span className="ml-1 text-micro text-signal">live</span>}
+                    {h.gw === live && <span className="ml-1 text-xs text-signal">live</span>}
                   </th>
                   <td className="text-chalk">{h.points}</td>
                   <td className="text-chalk-2">{h.bench}</td>

@@ -21,7 +21,7 @@ export function SectionTabs({ group }: { group: keyof typeof GROUPS }) {
             key={v.href}
             href={v.href}
             aria-current={on ? "page" : undefined}
-            className="flex-1 text-[0.9rem]"
+            className="flex-1 text-base"
           >
             {v.label}
           </Link>

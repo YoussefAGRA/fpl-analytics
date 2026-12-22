@@ -54,14 +54,14 @@ export default async function TeamPage({ params }: PageProps<"/teams/[id]">) {
         <div className="relative flex flex-wrap items-center gap-4">
           <TeamBadge team={t} size={72} />
           <div className="min-w-0 flex-1">
-            <h1 className="heading text-[2.6rem] md:text-[3.6rem]">{t.name}</h1>
+            <h1 className="heading text-5xl md:text-6xl">{t.name}</h1>
             <ol className="mt-2 flex gap-1" aria-label="Last results, oldest first">
               {t.form.slice(-6).map((f, i) => (
                 <li
                   key={i}
                   title={`${f.res} ${f.gf}-${f.ga} v ${teams.get(f.opp)?.short ?? "?"}`}
                   className={cn(
-                    "grid size-7 place-items-center rounded-[3px] text-[0.75rem] font-bold",
+                    "grid size-7 place-items-center rounded-[3px] text-xs font-bold",
                     f.res === "W" ? "bg-signal text-night" : f.res === "L" ? "bg-flare text-night" : "bg-chalk-3 text-night",
                   )}
                 >
@@ -83,18 +83,18 @@ export default async function TeamPage({ params }: PageProps<"/teams/[id]">) {
           <div className="grid min-w-[36rem] grid-cols-6 gap-2">
             {t.fdr.map((g) => (
               <div key={g.gw} className="rounded-md bg-stand p-2">
-                <div className="mb-2 text-micro text-chalk-3">GW{g.gw}</div>
+                <div className="mb-2 text-xs text-chalk-3">GW{g.gw}</div>
                 {g.fixtures.length ? (
                   g.fixtures.map((f, k) => (
                     <div key={k} className="space-y-1">
                       <FdrCell fx={f} team={teams.get(f.opp)} mode="att" />
-                      <div className="tab text-micro text-chalk-2">
+                      <div className="tab text-xs text-chalk-2">
                         {num(f.xg_for, 1)} xG, {pct(f.cs)} CS
                       </div>
                     </div>
                   ))
                 ) : (
-                  <span className="text-micro text-chalk-3">Blank</span>
+                  <span className="text-xs text-chalk-3">Blank</span>
                 )}
               </div>
             ))}
@@ -133,12 +133,12 @@ export default async function TeamPage({ params }: PageProps<"/teams/[id]">) {
               <IndexBars title="By zone" items={v.zones} labels={meta.zones} />
               <IndexBars title="By situation" items={v.situations} labels={SITUATION} />
               <IndexBars title="By side" items={v.flanks} labels={FLANK} />
-              <p className="text-micro text-chalk-3">Bars compare with the league average; amber marks a weak spot attackers can target.</p>
-              <p className="text-[0.82rem] text-chalk-2">
+              <p className="text-xs text-chalk-3">Bars compare with the league average; amber marks a weak spot attackers can target.</p>
+              <p className="text-sm text-chalk-2">
                 Headers: {pct(v.headers.share)} of chances conceded, {signed((v.headers.index - 1) * 100, 0)}% against the league average.
               </p>
               {v.keeper && (
-                <p className="border-t border-line pt-3 text-[0.85rem] text-chalk-2">
+                <p className="border-t border-line pt-3 text-base text-chalk-2">
                   Goalkeeper{" "}
                   {keeper ? (
                     <Link href={`/players/${keeper.id}`} className="text-chalk underline decoration-chalk-3 underline-offset-4">
@@ -158,17 +158,17 @@ export default async function TeamPage({ params }: PageProps<"/teams/[id]">) {
       <Section title="Results" id="results">
         <ul className="grid gap-2 md:grid-cols-2">
           {results.map((m, i) => (
-            <li key={i} className="flex min-h-12 items-center justify-between gap-3 rounded-md bg-stand px-3 text-[0.85rem]">
+            <li key={i} className="flex min-h-12 items-center justify-between gap-3 rounded-md bg-stand px-3 text-base">
               <span className="flex items-center gap-2">
-                <span className="w-9 text-micro text-chalk-3">{m.gw ? `GW${m.gw}` : ""}</span>
+                <span className="w-9 text-xs text-chalk-3">{m.gw ? `GW${m.gw}` : ""}</span>
                 <Opp fx={m} team={teams.get(m.opp)} />
               </span>
               <span className="tab">
-                <span className={cn("num text-[1.3rem]", m.gf > m.ga ? "text-signal" : m.gf < m.ga ? "text-flare" : "text-chalk")}>
+                <span className={cn("num text-xl", m.gf > m.ga ? "text-signal" : m.gf < m.ga ? "text-flare" : "text-chalk")}>
                   {m.gf}–{m.ga}
                 </span>
                 {m.xgf != null && m.xga != null && (
-                  <span className="ml-2 text-micro text-chalk-3">
+                  <span className="ml-2 text-xs text-chalk-3">
                     xG {m.xgf.toFixed(1)}–{m.xga.toFixed(1)}
                   </span>
                 )}
@@ -195,12 +195,12 @@ function IndexBars({ title, items, labels }: { title: string; items: Record<stri
   const rows = Object.entries(items).filter(([, x]) => x.share > 0.01);
   return (
     <div>
-      <h3 className="mb-2 text-[0.8rem] text-chalk-2">{title}</h3>
+      <h3 className="mb-2 text-sm text-chalk-2">{title}</h3>
       <ul className="space-y-1">
         {rows.map(([k, x]) => {
           const d = Math.max(-1, Math.min(1, x.index - 1));
           return (
-            <li key={k} className="grid grid-cols-[minmax(0,9rem)_1fr_3.2rem] items-center gap-2 text-[0.8rem]" title={`${pct(x.share)} of xG conceded, ${num(x.per_match, 2)} per match`}>
+            <li key={k} className="grid grid-cols-[minmax(0,9rem)_1fr_3.2rem] items-center gap-2 text-sm" title={`${pct(x.share)} of xG conceded, ${num(x.per_match, 2)} per match`}>
               <span className="truncate text-chalk-2">{labels[k] ?? k}</span>
               <span className="relative h-2 rounded-full bg-stand-2">
                 <span className="absolute inset-y-[-3px] left-1/2 w-px bg-chalk-3" />

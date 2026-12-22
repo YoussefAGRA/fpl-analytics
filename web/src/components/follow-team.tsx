@@ -34,7 +34,7 @@ export function FollowTeam() {
     <Section title="Follow your team" sub="Live points, your mini-leagues, your best lineup and transfers" id="follow">
       <EntryForm onSubmit={follow} busy={busy} label="Follow" />
       {error && (
-        <p role="alert" className="mt-3 rounded-md border border-flare/50 bg-flare/10 px-4 py-3 text-[0.9rem] text-chalk">
+        <p role="alert" className="mt-3 rounded-md border border-flare/50 bg-flare/10 px-4 py-3 text-base text-chalk">
           {error}
         </p>
       )}

@@ -31,8 +31,8 @@ export default function TeamsPage() {
               <Link href={`/teams/${t.code}`} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-md bg-stand p-3 hover:bg-stand-2">
                 <TeamBadge team={t} size={28} />
                 <div className="min-w-0">
-                  <div className="truncate text-[0.9rem] font-semibold">{t.name}</div>
-                  <div className="mt-1 grid grid-cols-[3.5rem_1fr] items-center gap-x-2 gap-y-1 text-micro text-chalk-3">
+                  <div className="truncate text-base font-semibold">{t.name}</div>
+                  <div className="mt-1 grid grid-cols-[3.5rem_1fr] items-center gap-x-2 gap-y-1 text-xs text-chalk-3">
                     <span>For</span>
                     <span className="h-1.5 rounded-full bg-stand-2">
                       <span className="block h-full rounded-full bg-chalk-2" style={{ width: `${(t.xg_for / maxXg) * 100}%` }} />
@@ -43,7 +43,7 @@ export default function TeamsPage() {
                     </span>
                   </div>
                 </div>
-                <div className="text-right tab text-[0.8rem]">
+                <div className="text-right tab text-sm">
                   <div className="text-chalk">{num(t.xg_for, 2)}</div>
                   <div className="text-chalk-3">{num(t.xg_against, 2)}</div>
                 </div>
@@ -51,7 +51,7 @@ export default function TeamsPage() {
             </li>
           ))}
         </ul>
-        <p className="mt-2 text-micro text-chalk-3">
+        <p className="mt-2 text-xs text-chalk-3">
           <span className={cn("mr-1 inline-block h-1.5 w-3 rounded-full bg-chalk-2 align-middle")} /> For,
           <span className="mx-1 inline-block h-1.5 w-3 rounded-full bg-flare/80 align-middle" /> Against. Promoted clubs start from a weaker prior.
         </p>

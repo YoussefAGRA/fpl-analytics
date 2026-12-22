@@ -29,7 +29,7 @@ function Tip({
   if (!active || !payload?.length) return null;
   const byKey = new Map(payload.map((p) => [p.dataKey, p.value]));
   return (
-    <div className="rounded-md border border-line bg-night px-3 py-2 text-[0.8rem] shadow-lg">
+    <div className="rounded-md border border-line bg-night px-3 py-2 text-sm shadow-lg">
       <div className="mb-1 text-chalk-2">{label !== undefined ? xLabel(label) : ""}</div>
       {series.map((s) =>
         byKey.has(s.key) ? (
@@ -93,7 +93,7 @@ export function SeriesChart({
   return (
     <figure aria-label={label} className="min-w-0">
       {series.length > 1 && (
-        <ul className="mb-2 flex flex-wrap gap-x-4 gap-y-1 text-[0.78rem] text-chalk-2">
+        <ul className="mb-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-chalk-2">
           {series.map((s) => (
             <li key={s.key} className="flex items-center gap-2">
               <svg width="16" height="8" aria-hidden>

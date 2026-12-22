@@ -19,13 +19,13 @@ export function ScoreBug() {
           className="slab flex shrink-0 items-center gap-2 bg-armband py-2 pr-7 pl-4 text-night [--cut:14px] md:pl-8"
         >
           {/* the spoken name starts with the visible "GW 17", so voice control finds it (WCAG 2.5.3) */}
-          <span className="heading text-[1.05rem] leading-none">GW</span>
-          <span className="num text-[2.6rem]">{gw}</span>
+          <span className="heading text-lg leading-none">GW</span>
+          <span className="num text-5xl">{gw}</span>
           <span className="sr-only">, home</span>
         </Link>
         <div className="flex min-w-0 flex-col justify-center gap-1 px-3 sm:shrink-0">
-          <span className="text-micro whitespace-nowrap text-chalk-3">Deadline {kickoffLabel(deadline, { day: "numeric", month: "short" })}</span>
-          <Countdown to={deadline} className="num text-[1.6rem] text-chalk" />
+          <span className="text-xs whitespace-nowrap text-chalk-3">Deadline {kickoffLabel(deadline, { day: "numeric", month: "short" })}</span>
+          <Countdown to={deadline} className="num text-2xl text-chalk" />
         </div>
         {/* focusable, so the strip can be scrolled from the keyboard when it overflows */}
         <ol tabIndex={0} className="scroll-x ml-auto hidden min-w-0 items-center gap-1 pr-4 sm:flex md:pr-8" aria-label={`Gameweek ${gw} fixtures`}>
@@ -35,7 +35,7 @@ export function ScoreBug() {
             return (
               <li key={f.id} className="flex shrink-0 items-center gap-1 rounded-md px-2 py-1" title={`${h?.name} v ${a?.name}, ${dayLabel(f.kickoff)}`}>
                 <TeamBadge team={h} size={20} />
-                <span className="text-micro text-chalk-3">v</span>
+                <span className="text-xs text-chalk-3">v</span>
                 <TeamBadge team={a} size={20} />
               </li>
             );
@@ -48,7 +48,7 @@ export function ScoreBug() {
           const h = teams.get(f.home);
           const a = teams.get(f.away);
           return (
-            <li key={f.id} className="flex shrink-0 items-center gap-1 text-micro text-chalk-2">
+            <li key={f.id} className="flex shrink-0 items-center gap-1 text-xs text-chalk-2">
               <TeamBadge team={h} size={20} />
               <span>{h?.short}</span>
               <span className="text-chalk-3">v</span>

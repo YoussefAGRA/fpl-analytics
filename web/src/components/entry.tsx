@@ -46,7 +46,7 @@ export function EntryForm({ onSubmit, busy, label, onCancel }: { onSubmit: Submi
   return (
     <form onSubmit={submit} className="flex flex-wrap items-end gap-2 rounded-lg bg-stand p-4">
       <label className="min-w-[9rem] flex-1">
-        <span className="mb-1 block text-[0.85rem] text-chalk-2">Your FPL ID</span>
+        <span className="mb-1 block text-base text-chalk-2">Your FPL ID</span>
         <input
           value={typed}
           onChange={(e) => setTyped(e.target.value)}
@@ -60,16 +60,16 @@ export function EntryForm({ onSubmit, busy, label, onCancel }: { onSubmit: Submi
         {busy ? "Loading" : label}
       </button>
       {onCancel && (
-        <button type="button" onClick={onCancel} className="min-h-11 rounded-md border border-line px-4 text-[0.85rem] text-chalk-2 hover:text-chalk">
+        <button type="button" onClick={onCancel} className="min-h-11 rounded-md border border-line px-4 text-base text-chalk-2 hover:text-chalk">
           Cancel
         </button>
       )}
       {invalid && (
-        <p role="alert" className="w-full text-[0.85rem] text-chalk">
+        <p role="alert" className="w-full text-base text-chalk">
           {NOT_AN_ID}
         </p>
       )}
-      <p className="w-full text-micro text-chalk-3">
+      <p className="w-full text-xs text-chalk-3">
         The number in the address of your Points page: fantasy.premierleague.com/entry/<strong className="text-chalk-2">1234567</strong>/event/16. Asked
         once: it stays on this device and every page uses it. Only public team data is read, nothing is stored on our side.
       </p>
@@ -86,15 +86,15 @@ export function EntryBar({ onSubmit, busy, label, onReload }: { onSubmit: Submit
   if (saved && !editing)
     return (
       <div className="flex min-h-14 items-center gap-2 rounded-lg bg-stand px-4">
-        <p className="min-w-0 flex-1 truncate text-[0.85rem] text-chalk-2">
+        <p className="min-w-0 flex-1 truncate text-base text-chalk-2">
           FPL ID <span className="tab text-chalk">{saved}</span>
         </p>
         {onReload && (
-          <button type="button" onClick={onReload} disabled={busy} className="min-h-11 rounded-md px-3 text-[0.85rem] text-chalk-2 hover:text-chalk disabled:opacity-60">
+          <button type="button" onClick={onReload} disabled={busy} className="min-h-11 rounded-md px-3 text-base text-chalk-2 hover:text-chalk disabled:opacity-60">
             {busy ? "Loading" : "Reload"}
           </button>
         )}
-        <button type="button" onClick={() => setEditing(true)} className="min-h-11 rounded-md px-3 text-[0.85rem] text-chalk-2 hover:text-chalk">
+        <button type="button" onClick={() => setEditing(true)} className="min-h-11 rounded-md px-3 text-base text-chalk-2 hover:text-chalk">
           Change<span className="sr-only"> FPL ID</span>
         </button>
       </div>

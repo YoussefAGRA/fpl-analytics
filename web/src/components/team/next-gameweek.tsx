@@ -79,15 +79,15 @@ export function NextGameweek({
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
         <div className="min-w-0">
           <Pitch xi={lineup.xi.map(card)} bench={lineup.bench.map(card)} captain={chosen?.id} vice={vice?.id} />
-          <p className="mt-2 text-micro text-chalk-3">Numbers under each player: projected points in gameweek {gw}, doubled for the captain. Tap a player for his page.</p>
+          <p className="mt-2 text-xs text-chalk-3">Numbers under each player: projected points in gameweek {gw}, doubled for the captain. Tap a player for his page.</p>
         </div>
 
         <div className="min-w-0 space-y-4">
           <div className="rounded-lg bg-stand p-4">
-            <div className="text-micro text-chalk-3">Projected points, gameweek {gw}</div>
-            <div className="num mt-1 text-[2.4rem] text-armband"><CountUp text={points.toFixed(1)} /></div>
+            <div className="text-xs text-chalk-3">Projected points, gameweek {gw}</div>
+            <div className="num mt-1 text-4xl text-armband"><CountUp text={points.toFixed(1)} /></div>
             {lastPoints != null && !changed && (
-              <p className="mt-1 text-[0.85rem] text-chalk-2">
+              <p className="mt-1 text-base text-chalk-2">
                 {Math.abs(points - lastPoints) < 0.05 ? (
                   <>Your gameweek {picks!.gw} lineup and captain are already the best on these projections.</>
                 ) : (
@@ -99,7 +99,7 @@ export function NextGameweek({
               </p>
             )}
             {(startNow.length > 0 || benchNow.length > 0) && (
-              <p className="mt-2 text-[0.85rem] text-chalk-2">
+              <p className="mt-2 text-base text-chalk-2">
                 {startNow.length > 0 && <>Start {startNow.map((p) => p.name).join(", ")}. </>}
                 {benchNow.length > 0 && <>Bench {benchNow.map((p) => p.name).join(", ")}.</>}
               </p>
@@ -107,8 +107,8 @@ export function NextGameweek({
           </div>
 
           <div className="rounded-lg bg-stand p-4">
-            <h3 className="text-[0.95rem] text-chalk">Captain</h3>
-            <p className="mt-1 text-[0.8rem] text-chalk-2">Your four best-projected starters. Pick one to see his range of outcomes.</p>
+            <h3 className="text-lg font-semibold text-chalk">Captain</h3>
+            <p className="mt-1 text-sm text-chalk-2">Your four best-projected starters. Pick one to see his range of outcomes.</p>
             <div role="radiogroup" aria-label="Captain" className="mt-3 space-y-2">
               {options.map((p, i) => {
                 const w = week(p);
@@ -126,17 +126,17 @@ export function NextGameweek({
                     )}
                   >
                     <span className="min-w-0">
-                      <span className="block truncate text-[0.9rem] text-chalk">
+                      <span className="block truncate text-base text-chalk">
                         {p.name}
-                        {i === 0 && <span className="ml-2 text-micro text-chalk-2">best</span>}
+                        {i === 0 && <span className="ml-2 text-xs text-chalk-2">best</span>}
                       </span>
                       {w && (
-                        <span className="block text-micro text-chalk-3">
+                        <span className="block text-xs text-chalk-3">
                           20+ points {pct(w.p10plus)} · 2 or fewer {pct(w.pblank)}
                         </span>
                       )}
                     </span>
-                    <span className="num text-[1.3rem] text-chalk">{((p.xp[0] ?? 0) * 2).toFixed(1)}</span>
+                    <span className="num text-xl text-chalk">{((p.xp[0] ?? 0) * 2).toFixed(1)}</span>
                   </button>
                 );
               })}
@@ -147,13 +147,13 @@ export function NextGameweek({
               </div>
             )}
             {chosen && week(chosen) && (
-              <p className="mt-2 text-[0.8rem] text-chalk-2">
+              <p className="mt-2 text-sm text-chalk-2">
                 As captain: half the time between <span className="tab text-chalk">{week(chosen)!.q[1] * 2}</span> and{" "}
                 <span className="tab text-chalk">{week(chosen)!.q[3] * 2}</span> points; one week in ten <span className="tab text-chalk">{week(chosen)!.q[4] * 2}</span> or more.
               </p>
             )}
             {chosen && lineup.captain && chosen.id !== lineup.captain.id && (
-              <p className="mt-2 text-[0.8rem] text-chalk-3">
+              <p className="mt-2 text-sm text-chalk-3">
                 {signed((chosen.xp[0] ?? 0) - (lineup.captain.xp[0] ?? 0))} points against {lineup.captain.name}, on average.{" "}
                 <button type="button" onClick={() => onCaptain(null)} className="text-chalk underline decoration-chalk-3 underline-offset-4">
                   Back to the best
@@ -163,16 +163,16 @@ export function NextGameweek({
           </div>
 
           <div className="rounded-lg bg-stand p-4">
-            <h3 className="text-[0.95rem] text-chalk">Bench order</h3>
-            <p className="mt-1 text-[0.8rem] text-chalk-2">If a starter does not play, FPL brings on the first substitute who keeps a legal formation</p>
-            <ol className="mt-3 space-y-2 text-[0.85rem]">
+            <h3 className="text-lg font-semibold text-chalk">Bench order</h3>
+            <p className="mt-1 text-sm text-chalk-2">If a starter does not play, FPL brings on the first substitute who keeps a legal formation</p>
+            <ol className="mt-3 space-y-2 text-base">
               {lineup.bench.map((p, i) => {
                 const w = week(p);
                 return (
                   <li key={p.id} className="flex items-center gap-3">
-                    <span className="w-8 shrink-0 text-micro text-chalk-3">{p.pos === "GKP" ? "GK" : `${lineup.bench.slice(0, i + 1).filter((q) => q.pos !== "GKP").length}.`}</span>
+                    <span className="w-8 shrink-0 text-xs text-chalk-3">{p.pos === "GKP" ? "GK" : `${lineup.bench.slice(0, i + 1).filter((q) => q.pos !== "GKP").length}.`}</span>
                     <span className="min-w-0 flex-1 truncate text-chalk">{p.name}</span>
-                    {w && <span className="text-micro text-chalk-3">plays 60+ {pct(w.p60)}</span>}
+                    {w && <span className="text-xs text-chalk-3">plays 60+ {pct(w.p60)}</span>}
                     <span className="tab w-10 text-right text-chalk-2">{(p.xp[0] ?? 0).toFixed(1)}</span>
                   </li>
                 );
@@ -181,7 +181,7 @@ export function NextGameweek({
           </div>
         </div>
       </div>
-      {squad.length < 15 && <p className="mt-2 text-[0.8rem] text-chalk">Some of your players are missing from our data, so this lineup is built from the {squad.length} we know.</p>}
+      {squad.length < 15 && <p className="mt-2 text-sm text-chalk">Some of your players are missing from our data, so this lineup is built from the {squad.length} we know.</p>}
     </Section>
   );
 }

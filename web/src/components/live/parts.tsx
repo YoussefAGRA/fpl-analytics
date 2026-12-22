@@ -80,7 +80,7 @@ function Card({ p, club, matches, counting }: { p: LivePlayer; club?: Club; matc
         {(p.captain || p.vice) && (
           <span
             className={cn(
-              "absolute -top-1 -right-1 grid size-5 place-items-center rounded-full text-[0.65rem] font-bold text-night",
+              "absolute -top-1 -right-1 grid size-5 place-items-center rounded-full text-xs font-bold text-night",
               p.captain ? "bg-armband" : "bg-chalk",
             )}
           >
@@ -88,16 +88,16 @@ function Card({ p, club, matches, counting }: { p: LivePlayer; club?: Club; matc
           </span>
         )}
         {p.sub && (
-          <span className={cn("absolute -top-1 -left-1 rounded-sm px-1 text-[0.6rem] font-bold text-night", p.sub === "in" ? "bg-signal" : "bg-flare")}>
+          <span className={cn("absolute -top-1 -left-1 rounded-sm px-1 text-xs font-bold text-night", p.sub === "in" ? "bg-signal" : "bg-flare")}>
             {p.sub === "in" ? "On" : "Off"}
           </span>
         )}
       </span>
-      <span className="kit w-full truncate rounded-t-[3px] bg-night/90 px-1 pl-2 text-center text-[0.7rem] font-semibold text-chalk" style={{ "--kit": club?.kit } as React.CSSProperties}>
+      <span className="kit narrow w-full truncate rounded-t-[3px] bg-night/90 px-1 pl-2 text-center text-xs font-semibold text-chalk" style={{ "--kit": club?.kit } as React.CSSProperties}>
         {p.name}
       </span>
-      <span className={cn("num w-full py-0.5 text-center text-[1.05rem] !leading-[1.2] tab", counting ? "bg-chalk text-night" : "bg-stand-2/90 text-chalk-2")}>{shown}</span>
-      <span className={cn("w-full truncate rounded-b-[3px] bg-night/80 px-0.5 text-center text-[0.62rem] tab", s.live ? "text-signal" : "text-chalk-2")}>
+      <span className={cn("num w-full py-0.5 text-center text-lg !leading-[1.2] tab", counting ? "bg-chalk text-night" : "bg-stand-2/90 text-chalk-2")}>{shown}</span>
+      <span className={cn("narrow w-full truncate rounded-b-[3px] bg-night/80 px-1 text-center text-xs tab", s.live ? "text-signal" : "text-chalk-2")}>
         {s.live && <span aria-hidden className="mr-0.5 inline-block size-1.5 animate-pulse rounded-full bg-signal align-middle" />}
         {s.text}
       </span>
@@ -125,7 +125,7 @@ export function LivePitch({ view, clubs, matches }: { view: LiveView; clubs: Rec
         ))}
       </div>
       <div className="flex items-start justify-center gap-1 bg-stand-2 px-1 py-3 @lg:gap-3">
-        <span className="self-center pr-1 text-micro text-chalk-3">{bb ? "Bench (boosted)" : "Bench"}</span>
+        <span className="self-center pr-1 text-xs text-chalk-3">{bb ? "Bench (boosted)" : "Bench"}</span>
         {strip.map((p) => (
           <Card key={p.id} p={p} club={clubs[p.team]} matches={matches} counting={bb} />
         ))}
@@ -167,7 +167,7 @@ export function useRefresh(view: { anyLive: boolean; nextKickoff: string | null;
 export function UpdatedBar({ view, busy, onRefresh }: { view: { anyLive: boolean; finished: boolean; updated: string }; busy: boolean; onRefresh: () => void }) {
   return (
     <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
-      <p className="text-micro text-chalk-3" aria-live="polite">
+      <p className="text-xs text-chalk-3" aria-live="polite">
         Updated {clock(view.updated)}
         {view.anyLive ? " · refreshes every minute while matches are on" : view.finished ? "" : " · refreshes at the next kick-off"}
       </p>
@@ -175,7 +175,7 @@ export function UpdatedBar({ view, busy, onRefresh }: { view: { anyLive: boolean
         type="button"
         onClick={onRefresh}
         disabled={busy}
-        className="inline-flex min-h-11 items-center gap-2 rounded-md border border-line px-4 text-[0.85rem] text-chalk-2 hover:text-chalk disabled:opacity-60"
+        className="inline-flex min-h-11 items-center gap-2 rounded-md border border-line px-4 text-base text-chalk-2 hover:text-chalk disabled:opacity-60"
       >
         <RefreshCw className={cn("size-4", busy && "animate-spin")} aria-hidden />
         {busy ? "Refreshing" : "Refresh"}

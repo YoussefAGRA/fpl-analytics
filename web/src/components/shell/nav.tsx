@@ -39,7 +39,7 @@ function SideLink({ item: { href, label, icon: Icon }, path }: { item: Item; pat
       href={href}
       aria-current={on ? "page" : undefined}
       className={cn(
-        "flex min-h-11 items-center gap-3 rounded-md px-3 text-[0.95rem] text-chalk-2 transition-colors hover:bg-stand hover:text-chalk",
+        "flex min-h-11 items-center gap-3 rounded-md px-3 text-lg text-chalk-2 transition-colors hover:bg-stand hover:text-chalk",
         on && "bg-stand text-chalk shadow-[inset_3px_0_0_var(--color-armband)]",
       )}
     >
@@ -54,27 +54,27 @@ export function Sidebar() {
   return (
     <aside className="sticky top-0 hidden h-dvh flex-col overflow-y-auto border-r border-line bg-night px-3 py-6 md:flex">
       <Link href="/" className="mb-6 flex min-h-11 items-center gap-1 px-3">
-        <span className="num text-[2rem] text-chalk">FPL</span>
-        <span className="num text-[2rem] text-armband">Edge</span>
+        <span className="num text-4xl text-chalk">FPL</span>
+        <span className="num text-4xl text-armband">Edge</span>
         <span className="sr-only">, home</span>
       </Link>
       <nav className="flex flex-col gap-1" aria-label="Main">
         {DAILY.map((item) => (
           <SideLink key={item.href} item={item} path={path} />
         ))}
-        <p className="mt-5 mb-1 px-3 text-micro text-chalk-3">More</p>
+        <p className="mt-5 mb-1 px-3 text-xs text-chalk-3">More</p>
         {TOOLS.map((item) => (
           <SideLink key={item.href} item={item} path={path} />
         ))}
       </nav>
-      <p className="mt-auto px-3 pt-6 text-micro text-chalk-3">
+      <p className="mt-auto px-3 pt-6 text-xs text-chalk-3">
         Projections from shot-level data. Not affiliated with the Premier League.
       </p>
     </aside>
   );
 }
 
-const TAB = "flex h-full w-full flex-col items-center justify-center gap-1 whitespace-nowrap text-[0.72rem] text-chalk-3";
+const TAB = "flex h-full w-full flex-col items-center justify-center gap-1 whitespace-nowrap text-xs text-chalk-3";
 
 function TabFace({ icon: Icon, label, on }: { icon: LucideIcon; label: string; on: boolean }) {
   return (
@@ -120,7 +120,7 @@ export function BottomTabs() {
               className="gap-0 rounded-t-xl border-line bg-stand px-4 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom))] md:hidden"
             >
               <div className="flex items-center justify-between">
-                <SheetTitle className="heading text-[1.5rem] text-chalk">More</SheetTitle>
+                <SheetTitle className="heading text-2xl text-chalk">More</SheetTitle>
                 <SheetClose className="-mr-2 grid size-11 place-items-center rounded-md text-chalk-2 hover:text-chalk">
                   <X className="size-5" aria-hidden />
                   <span className="sr-only">Close</span>
@@ -140,8 +140,8 @@ export function BottomTabs() {
                       >
                         <Icon className={cn("size-5 shrink-0", on ? "text-armband" : "text-chalk-2")} aria-hidden />
                         <span className="min-w-0">
-                          <span className="block text-[0.92rem] font-semibold text-chalk">{label}</span>
-                          <span className="block text-micro text-chalk-2">{note}</span>
+                          <span className="block text-base font-semibold text-chalk">{label}</span>
+                          <span className="block text-xs text-chalk-2">{note}</span>
                         </span>
                       </Link>
                     </li>

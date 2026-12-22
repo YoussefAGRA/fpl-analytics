@@ -115,7 +115,7 @@ export function TeamDashboard({
       <EntryBar onSubmit={load} busy={busy} label="Load my team" onReload={() => saved && void load(saved)} />
 
       {live != null && (
-        <Link href="/live" className="mt-3 flex min-h-11 items-center justify-between gap-3 rounded-lg bg-stand px-4 text-[0.9rem] text-chalk hover:bg-stand-2">
+        <Link href="/live" className="mt-3 flex min-h-11 items-center justify-between gap-3 rounded-lg bg-stand px-4 text-base text-chalk hover:bg-stand-2">
           <span>
             <span aria-hidden className="mr-2 inline-block size-2 animate-pulse rounded-full bg-signal align-middle" />
             Gameweek {live} is being played: follow your points live
@@ -125,13 +125,13 @@ export function TeamDashboard({
       )}
 
       {error && (
-        <p role="alert" className="mt-4 rounded-md border border-flare/50 bg-flare/10 px-4 py-3 text-[0.9rem] text-chalk">
+        <p role="alert" className="mt-4 rounded-md border border-flare/50 bg-flare/10 px-4 py-3 text-base text-chalk">
           {error}
         </p>
       )}
 
       {!entry && !error && (
-        <p className="mt-4 text-[0.9rem] text-chalk-2" aria-live="polite">
+        <p className="mt-4 text-base text-chalk-2" aria-live="polite">
           {busy ? "Reading your team from FPL." : saved === "" ? "Your best lineup, captain, warnings and season appear here." : ""}
         </p>
       )}
@@ -141,13 +141,13 @@ export function TeamDashboard({
           <div className="rounded-lg bg-stand p-4">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <div className="min-w-0">
-                <h2 className="heading truncate text-[1.9rem] text-chalk">{entry.team}</h2>
-                <p className="text-[0.85rem] text-chalk-2">
+                <h2 className="heading truncate text-3xl text-chalk">{entry.team}</h2>
+                <p className="text-base text-chalk-2">
                   {entry.manager}
                   {entry.picks ? `, squad from gameweek ${entry.picks.gw}` : ""}
                 </p>
               </div>
-              {entry.unknown.length > 0 && <p className="text-[0.8rem] text-chalk">{entry.unknown.length} player(s) could not be matched to our data.</p>}
+              {entry.unknown.length > 0 && <p className="text-sm text-chalk">{entry.unknown.length} player(s) could not be matched to our data.</p>}
             </div>
             <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-4 sm:grid-cols-3 lg:grid-cols-6">
               <Stat label="Overall rank" value={rank(entry.summary?.rank ?? last?.rank)} />

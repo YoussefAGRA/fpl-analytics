@@ -90,7 +90,7 @@ export default function ScoutPage() {
           { href: "#matchups", label: "Matchup edges" },
           { href: "#value", label: "Hidden value" },
         ].map((l) => (
-          <a key={l.href} href={l.href} className="inline-flex min-h-11 items-center rounded-md border border-line px-3 text-[0.85rem] text-chalk hover:bg-stand-2">
+          <a key={l.href} href={l.href} className="inline-flex min-h-11 items-center rounded-md border border-line px-3 text-base text-chalk hover:bg-stand-2">
             {l.label}
           </a>
         ))}
@@ -105,7 +105,7 @@ export default function ScoutPage() {
           id="vulnerability"
         >
           <VulnerabilityChart points={vulnerable} gw={mu.gw} />
-          <div className="mt-3 max-w-[70ch] space-y-2 text-[0.82rem] text-chalk-2">
+          <div className="mt-3 max-w-[70ch] space-y-2 text-sm text-chalk-2">
             <p>
               The index ranks this fixture among all those a player of the same position can face this season, home and away: 90 means softer than 90% of
               them. It combines what the opponent concedes at that venue with the player&apos;s shooting style.
@@ -169,7 +169,7 @@ export default function ScoutPage() {
         <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
           <div className="rounded-lg bg-stand p-4">
             <ValueScatter points={points} />
-            <p className="mt-2 text-micro text-chalk-3">Outfield players, last 10 matches. Tap a dot to open the player.</p>
+            <p className="mt-2 text-xs text-chalk-3">Outfield players, last 10 matches. Tap a dot to open the player.</p>
           </div>
           {value.backtest && <FlagsBacktest stats={value.backtest.by_flag} horizon={value.backtest.horizon_gws} />}
         </div>
@@ -195,8 +195,8 @@ function ValueList({
 }) {
   return (
     <div>
-      <h3 className="mb-2 text-[0.9rem] text-chalk">
-        {title} <span className="text-chalk-3">({rows.length})</span>
+      <h3 className="mb-2 text-lg font-semibold text-chalk">
+        {title} <span className="font-normal text-chalk-3">({rows.length})</span>
       </h3>
       {!rows.length ? (
         <EmptyNote>No player meets the bar right now.</EmptyNote>
@@ -220,7 +220,7 @@ function ValueList({
                           g.fixtures.length ? (
                             <FdrCell key={g.gw} fx={g.fixtures[0]} team={teams.get(g.fixtures[0].opp)} mode="att" />
                           ) : (
-                            <span key={g.gw} className="flex min-h-9 items-center justify-center rounded-[3px] bg-stand-2 text-micro text-chalk-3">
+                            <span key={g.gw} className="flex min-h-9 items-center justify-center rounded-[3px] bg-stand-2 text-xs text-chalk-3">
                               Blank
                             </span>
                           ),
@@ -243,14 +243,14 @@ function FlagsBacktest({ stats, horizon }: { stats: FlagStat[]; horizon: number 
   const rows = order.map((f) => stats.find((s) => s.flag === f)).filter(Boolean) as FlagStat[];
   return (
     <div className="rounded-lg bg-stand p-4">
-      <h3 className="text-[0.9rem] text-chalk">Did the flags work in the past?</h3>
-      <p className="mt-1 text-[0.82rem] text-chalk-2">
+      <h3 className="text-lg font-semibold text-chalk">Did the flags work in the past?</h3>
+      <p className="mt-1 text-sm text-chalk-2">
         Every past gameweek we flagged players with the same rules, using only data known at the time, then compared their points per match over the
         next {horizon} gameweeks with the {horizon} before.
       </p>
       <div className="scroll-x mt-3" tabIndex={0} role="region" aria-label="Past results of the flags">
-        <table className="data [--edge:0px] w-full min-w-[24rem] text-[0.82rem] tab">
-          <thead className="text-micro text-chalk-3">
+        <table className="data [--edge:0px] w-full min-w-[24rem] text-sm tab">
+          <thead className="text-xs text-chalk-3">
             <tr className="border-b border-line text-left">
               <th className="font-normal">Group</th>
               <th className="text-right font-normal">Cases</th>
@@ -274,7 +274,7 @@ function FlagsBacktest({ stats, horizon }: { stats: FlagStat[]; horizon: number 
           </tbody>
         </table>
       </div>
-      <p className="mt-2 text-micro text-chalk-3">Points per match. Everyone drifts down a little (the control group): what matters is the gap to it.</p>
+      <p className="mt-2 text-xs text-chalk-3">Points per match. Everyone drifts down a little (the control group): what matters is the gap to it.</p>
     </div>
   );
 }

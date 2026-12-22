@@ -59,8 +59,8 @@ export function PlanView({
               onClick={() => setK(i)}
               className="flex-none grow py-1 whitespace-nowrap"
             >
-              <span className="text-[0.85rem] font-semibold">GW{w.gw}</span>
-              <span className="text-[0.68rem] font-normal text-chalk-2">
+              <span className="text-base font-semibold">GW{w.gw}</span>
+              <span className="text-xs font-normal text-chalk-2">
                 {!showTransfers ? `${w.xp.toFixed(1)} pts` : w.chip ? CHIP[w.chip] ?? w.chip : isNew(i, w) ? "New squad" : w.transfers ? `${w.transfers} transfer${w.transfers > 1 ? "s" : ""}` : "Roll"}
                 {showTransfers && w.hits ? `, −${w.hits * 4}` : ""}
               </span>
@@ -71,17 +71,17 @@ export function PlanView({
 
       <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_16rem]">
         <Pitch xi={xi} bench={bench} captain={week.captain} vice={week.vice} fresh={moves ? week.in : []} />
-        <div className="space-y-3 rounded-lg bg-stand p-4 text-[0.85rem]">
+        <div className="space-y-3 rounded-lg bg-stand p-4 text-base">
           <div className="flex items-baseline justify-between">
             <span className="text-chalk-2">Projected, GW{week.gw}</span>
-            <span className="num text-[2rem] text-armband">{week.xp.toFixed(1)}</span>
+            <span className="num text-4xl text-armband">{week.xp.toFixed(1)}</span>
           </div>
           {week.chip && <p className="rounded bg-stand-2 px-2 py-1 text-chalk">{CHIP[week.chip] ?? week.chip} played</p>}
           {rebuilt && <p className="text-chalk-2">New squad built from scratch.</p>}
           {moves && (week.out.length > 0 || week.in.length > 0) && (
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <div className="mb-1 text-micro text-chalk-3">Sell</div>
+                <div className="mb-1 text-xs text-chalk-3">Sell</div>
                 <ul className="space-y-1">
                   {week.out.map((id) => (
                     <li key={id} className={onExclude ? "flex min-h-11 items-center text-flare" : "text-flare"}>
@@ -91,7 +91,7 @@ export function PlanView({
                 </ul>
               </div>
               <div>
-                <div className="mb-1 text-micro text-chalk-3">Buy</div>
+                <div className="mb-1 text-xs text-chalk-3">Buy</div>
                 <ul className="space-y-1">
                   {week.in.map((id) => (
                     <li key={id} className="flex items-center justify-between gap-1">
@@ -137,7 +137,7 @@ export function PlanView({
           {showTransfers && plan.plan.length > 1 && (
             <div className="flex items-baseline justify-between border-t border-line pt-3">
               <span className="text-chalk-2">All {plan.plan.length} gameweeks</span>
-              <span className="num text-[1.6rem] text-chalk">{plan.total_xp.toFixed(1)}</span>
+              <span className="num text-2xl text-chalk">{plan.total_xp.toFixed(1)}</span>
             </div>
           )}
         </div>

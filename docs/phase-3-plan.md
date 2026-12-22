@@ -148,6 +148,17 @@ Les captures servent d'exemple de fonctions, pas de modèle graphique : le site 
 - Corrigé au passage, sur les pages My team et Planner avec une équipe chargée, que les tests n'ouvraient pas : boutons et liens de moins de 44 px, deux champs sans étiquette, un nom de bouton différent de son texte, et un saut de la page au chargement du planner (décalage de 0,35 à 0 sur téléphone).
 - Reste une petite descente du contenu du planner pour un visiteur sans ID sur ordinateur (décalage de 0,09, sous le seuil de 0,1).
 
+### Lot 12 : refonte visuelle
+
+Demandé par l'utilisateur après la fin du plan : passer le site au skill « unslop » en gardant l'identité « Floodlit ».
+
+**État (2026-12-22) : fait sur la branche `lot-12-unslop`, attend l'accord de l'utilisateur pour la fusion.**
+- Mesuré sur les mêmes 33 captures (1440 et 390 px), avant et après : textes sous 12 px, graphiques compris, 3 265 sur 15 546 → 0 (le plus petit faisait 6,4 px, dans le nuage de points de Scout sur téléphone) ; tailles de texte à l'écran 38 → 11 (les dix de l'échelle, et le radar, agrandi avec son dessin).
+- Corrigé au passage : champ de recherche de Scout écrasé sur téléphone, chiffres du club posés sur son nom, repère « 8 » des histogrammes placé sous la colonne 10, écusson de Tottenham invisible sur le fond, bouton d'exclusion du planner à 32 px au lieu de 44.
+- Règles du skill écartées parce que « Floodlit » l'emporte : graisses 700 à 900 des titres, surfaces bleu nuit, bandeau biseauté, chiffres légèrement resserrés.
+- Limites : sur le terrain à 375 px, un nom très long peut encore être coupé (« Thomas-Asante » dans le planner) ; le fondu des tableaux qui défilent n'existe que dans les navigateurs qui gèrent `animation-timeline`, les autres affichent le tableau sans fondu.
+- Vu au passage, non modifié : en local, juste après une construction, la première visite d'un club inexistant affiche bien la page 404, mais avec le statut 200 ; les visites suivantes répondent 404.
+
 ## Hors du plan
 
 - Estimation du rang en direct : écartée par l'utilisateur le 2026-12-21.

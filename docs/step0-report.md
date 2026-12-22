@@ -59,6 +59,13 @@ A night-match broadcast package.
 - Signature: the score-bug slab, slant-cut panels with huge shirt-number numerals for the GW hero and captain podium. Everything else is quiet: list rows with a club kit stripe, not a wall of identical cards.
 - Motion: one orchestrated entrance per page (numerals count up, shot dots drop in by xG), plus press and expand feedback. Reduced motion gives a static page. Built in phase 2 (lot 5): the first page of a visit shows at once, pages opened from a link play the entrance.
 - Revision: the first instinct was PL purple + Barlow Condensed + Inter, the default sports-app look, and the brief rules out purple gradients. Replaced with floodlit navy/turf, an armband-amber accent and signage type.
+- Rules since lot 12 (`web/src/app/globals.css`):
+  - Amber marks the key figure, the main action, the active page, the captain, hauls in a histogram, goals on a shot map, a club's weak spots and the best week in the chip tables. A chosen item in a group, a warning and repeated bars are neutral.
+  - Ten text sizes, `text-xs` (12 px) to `text-6xl` (56 px), and nothing smaller, charts included. Keep Tailwind's names: `cn` drops a size it does not know.
+  - Spacing on a 4 px grid. `.seg` is the choice control (44 px), `.data` the table padding.
+  - Icons from lucide only: 16 px, 20 px in the phone's bar, stroke 1.5. Crests at 16, 20, 28 and 72 px.
+  - One motion curve, `--swift`: 150 ms for feedback, 200 for a panel, 400 for an entrance. Nothing pulses.
+  - A one-sentence subheading or caption has no full stop.
 - Navigation: bottom tabs on mobile (Home, Captain, Scout, Planner, Teams, My team), sidebar on desktop (+ Backtest). My team was added as a sixth tab in phase 2 (lot 4). Since phase 3 (lot 11) the phone bar holds Live, My team, Leagues, Fixtures and a More menu, and the sidebar lists the same four first.
 
 ## 4. Feature checklist

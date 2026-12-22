@@ -97,7 +97,7 @@ export function ShotMap({
               ))}
           </div>
           <label className="ml-auto inline-flex min-h-11 items-center gap-2 text-[0.8rem] text-chalk-2">
-            <input type="checkbox" checked={noPens} onChange={(e) => setNoPens(e.target.checked)} className="size-4 accent-armband" />
+            <input type="checkbox" checked={noPens} onChange={(e) => setNoPens(e.target.checked)} className="size-4 accent-chalk" />
             Hide penalties
           </label>
         </div>

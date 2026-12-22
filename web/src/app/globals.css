@@ -167,11 +167,12 @@
     color: var(--color-chalk);
   }
   .seg > :is([aria-checked="true"], [aria-selected="true"], [aria-pressed="true"], [aria-current="page"]) {
-    color: var(--color-night);
+    color: var(--color-chalk);
     font-weight: 600;
   }
   .seg > :is([aria-checked="true"], [aria-selected="true"], [aria-pressed="true"], [aria-current="page"])::before {
-    background-color: var(--color-armband);
+    background-color: rgb(241 243 234 / 0.14);
+    box-shadow: inset 0 0 0 1px rgb(241 243 234 / 0.45);
   }
   /* data tables: 8 px around every cell, 16 px at both ends (--edge: 0px inside a padded card) */
   .data :is(th, td) {

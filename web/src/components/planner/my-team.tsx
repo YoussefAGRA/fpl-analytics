@@ -191,7 +191,7 @@ export function MyTeam({ teams, riskReady, preset }: { teams: TeamLook; riskRead
                   {entry.manager}, planning from gameweek {entry.gw}
                 </p>
               </div>
-              {entry.unknown.length > 0 && <p className="text-[0.8rem] text-armband">{entry.unknown.length} player(s) could not be matched.</p>}
+              {entry.unknown.length > 0 && <p className="text-[0.8rem] text-chalk">{entry.unknown.length} player(s) could not be matched.</p>}
             </div>
           )}
           <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_0.8fr_1fr]">
@@ -232,7 +232,7 @@ export function MyTeam({ teams, riskReady, preset }: { teams: TeamLook; riskRead
             {riskReady && (
               <div className="sm:pt-5">
                 <label className="flex min-h-11 cursor-pointer items-center gap-2 text-[0.85rem] text-chalk-2">
-                  <input type="checkbox" checked={steady} onChange={(e) => setSteady(e.target.checked)} aria-describedby="steady-note" className="size-4 accent-armband" />
+                  <input type="checkbox" checked={steady} onChange={(e) => setSteady(e.target.checked)} aria-describedby="steady-note" className="size-4 accent-chalk" />
                   Prefer steady scorers
                 </label>
                 <p id="steady-note" className="text-micro text-chalk-3">
@@ -244,7 +244,7 @@ export function MyTeam({ teams, riskReady, preset }: { teams: TeamLook; riskRead
           <div className="mt-3 grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
             <Segmented label={`Chip in gameweek ${entry.gw}`} value={chip} options={chipOptions} onChange={setChip} />
             <label className="flex min-h-11 cursor-pointer items-center gap-2 text-[0.85rem] text-chalk-2">
-              <input type="checkbox" checked={compare} onChange={(e) => setCompare(e.target.checked)} className="size-4 accent-armband" />
+              <input type="checkbox" checked={compare} onChange={(e) => setCompare(e.target.checked)} className="size-4 accent-chalk" />
               Plan my chips (about 30 s)
             </label>
           </div>
@@ -263,12 +263,12 @@ export function MyTeam({ teams, riskReady, preset }: { teams: TeamLook; riskRead
                         aria-label={`${named(id)}: ${s === "keep" ? "kept every week" : s === "sell" ? "sold now" : "left to the plan"}`}
                         className={cn(
                           "flex min-h-11 items-center gap-2 rounded-md border px-3 text-[0.82rem]",
-                          s === "keep" ? "border-armband bg-armband/15 text-chalk" : s === "sell" ? "border-flare bg-flare/15 text-chalk" : "border-line text-chalk-2 hover:text-chalk",
+                          s === "keep" ? "border-chalk-3 bg-stand-2 text-chalk" : s === "sell" ? "border-flare bg-flare/15 text-chalk" : "border-line text-chalk-2 hover:text-chalk",
                         )}
                       >
                         <span className="text-micro text-chalk-3">{people[id]?.pos ?? ""}</span>
                         <span className="max-w-[8rem] truncate">{named(id)}</span>
-                        {s && <span className={cn("rounded-sm px-1 text-[0.65rem] font-bold text-night", s === "keep" ? "bg-armband" : "bg-flare")}>{s === "keep" ? "KEEP" : "SELL"}</span>}
+                        {s && <span className={cn("rounded-sm px-1 text-[0.65rem] font-bold text-night", s === "keep" ? "bg-chalk" : "bg-flare")}>{s === "keep" ? "KEEP" : "SELL"}</span>}
                       </button>
                     </li>
                   );
@@ -299,7 +299,7 @@ export function MyTeam({ teams, riskReady, preset }: { teams: TeamLook; riskRead
           <button
             onClick={() => runPlan(entry, current)}
             disabled={busy !== null}
-            className="mt-4 min-h-11 w-full rounded-md border border-armband px-5 font-semibold text-armband hover:bg-armband/10 disabled:opacity-60 sm:w-auto"
+            className="mt-4 min-h-11 w-full rounded-md bg-armband px-5 font-semibold text-night disabled:opacity-60 sm:w-auto"
           >
             {busy === "plan" ? "Planning" : "Plan transfers"}
           </button>
@@ -314,14 +314,14 @@ export function MyTeam({ teams, riskReady, preset }: { teams: TeamLook; riskRead
               : "Searching every legal squad for the best transfers. This takes a few seconds."}
           </p>
           <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-stand-2">
-            <div className="h-full w-1/3 animate-[slide_1.4s_ease-in-out_infinite] rounded-full bg-armband" />
+            <div className="h-full w-1/3 animate-[slide_1.4s_ease-in-out_infinite] rounded-full bg-chalk-2" />
           </div>
         </div>
       )}
 
       {plan && busy !== "plan" && (
         <div className="space-y-4">
-          {plan.note && <p className="text-[0.85rem] text-armband">{plan.note}</p>}
+          {plan.note && <p className="text-[0.85rem] text-chalk">{plan.note}</p>}
           {plan.status !== "optimal" && (
             <p className="text-[0.8rem] text-chalk-3">
               {plan.proven_gap != null

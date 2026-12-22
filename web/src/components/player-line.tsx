@@ -34,7 +34,7 @@ export function PlayerLine({
             {team?.short} {p.pos}
           </span>
           <span className="tab">£{p.price.toFixed(1)}m</span>
-          {p.status && p.status !== "a" && <span className="text-armband">{p.chance ? `${p.chance}% to play` : "Out"}</span>}
+          {p.status && p.status !== "a" && <span className="font-semibold text-chalk">{p.chance ? `${p.chance}% to play` : "Out"}</span>}
           {fixtures?.map((f, i) => <Opp key={i} fx={f} team={teams?.get(f.opp)} compact />)}
         </div>
         {sub}

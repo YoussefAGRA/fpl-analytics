@@ -175,7 +175,7 @@ export default function Home() {
               <div className="mt-3 grid grid-cols-2 gap-3">
                 <div>
                   <div className="text-micro text-chalk-3">Our average miss</div>
-                  <div className="num mt-1 text-[2.2rem] text-armband"><CountUp text={num(bt.model.mae, 2)} /></div>
+                  <div className="num mt-1 text-[2.2rem] text-chalk"><CountUp text={num(bt.model.mae, 2)} /></div>
                   <div className="text-micro text-chalk-2">points per player</div>
                 </div>
                 <div>

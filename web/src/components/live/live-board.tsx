@@ -186,14 +186,14 @@ export function LiveBoard({ clubs }: { clubs: Record<number, Club> }) {
               <Stat label="Gameweek rank" value={fmt(view.gwRank)} sub="official, updated by FPL" />
               <Stat label="Bench" value={String(view.benchPoints)} sub={view.chip === "bboost" ? "boosted: counted above" : "points not counting"} />
             </div>
-            <p className="mt-5 flex flex-wrap gap-2 text-[0.85rem]" aria-label="Players">
-              <span className="rounded-full bg-stand-2 px-3 py-1 text-chalk-2">
+            <p className="mt-5 flex flex-wrap gap-x-4 gap-y-1 text-[0.85rem] text-chalk-2" aria-label="Players">
+              <span>
                 <strong className="text-chalk">{c.done}</strong> played
               </span>
-              <span className="rounded-full bg-signal/15 px-3 py-1 text-chalk-2">
+              <span>
                 <strong className="text-signal">{c.live}</strong> playing now
               </span>
-              <span className="rounded-full bg-stand-2 px-3 py-1 text-chalk-2">
+              <span>
                 <strong className="text-chalk">{c.upcoming}</strong> still to play
               </span>
             </p>

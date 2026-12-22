@@ -82,7 +82,7 @@ export default async function PlayerPage({ params }: PageProps<"/players/[id]">)
               )}
             </div>
             {doubt && (
-              <p className="mt-3 inline-block rounded-md border border-armband/50 bg-armband/10 px-3 py-2 text-[0.85rem] text-chalk">
+              <p className="mt-3 inline-block rounded-md border border-flare/50 bg-flare/10 px-3 py-2 text-[0.85rem] text-chalk">
                 {p.chance != null ? `${p.chance}% chance of playing` : "Unavailable"}
                 {p.news && `: ${p.news}`}
               </p>
@@ -178,7 +178,7 @@ export default async function PlayerPage({ params }: PageProps<"/players/[id]">)
                 <span>Points, last {recentPts.length} matches</span>
                 <span className="tab text-chalk">{recentPts.join(" ")}</span>
               </div>
-              <Sparkline values={recentPts} width={320} height={56} color="#ffb81c" label={`Points in the last ${recentPts.length} matches`} />
+              <Sparkline values={recentPts} width={320} height={56} label={`Points in the last ${recentPts.length} matches`} />
             </div>
             <div>
               <div className="mb-2 text-[0.8rem] text-chalk-2">Minutes, last {p.minutes_last10.length} matches (teal: 60+)</div>
@@ -259,7 +259,7 @@ export default async function PlayerPage({ params }: PageProps<"/players/[id]">)
                       <Opp fx={g} team={teams.get(g.opp)} compact />
                     </td>
                     <td className={g.min === 0 ? "text-chalk-3" : undefined}>{g.min}</td>
-                    <td className={cn("font-semibold", g.pts >= 8 ? "text-armband" : "text-chalk")}>{g.pts}</td>
+                    <td className={g.pts >= 8 ? "font-semibold text-chalk" : undefined}>{g.pts}</td>
                     <td>{g.g || ""}</td>
                     <td>{g.a || ""}</td>
                     <td>{gk ? (g.sv ?? "–") : num(g.npxg, 2)}</td>
@@ -406,7 +406,7 @@ function ShootingPanel({ p, zones }: { p: Profile; zones: Record<string, string>
             <li key={z.zone} className="grid grid-cols-[minmax(0,8.5rem)_1fr_5.5rem] items-center gap-2 text-[0.8rem]">
               <span className="truncate text-chalk-2">{zones[z.zone] ?? z.zone}</span>
               <span className="relative h-2 rounded-full bg-stand-2">
-                <span className="absolute inset-y-0 left-0 rounded-full bg-armband" style={{ width: `${(z.xg / maxXg) * 100}%` }} />
+                <span className="absolute inset-y-0 left-0 rounded-full bg-chalk-2" style={{ width: `${(z.xg / maxXg) * 100}%` }} />
               </span>
               <span className="tab text-right text-chalk">
                 {num(z.xg)} <span className="text-chalk-3">({z.shots})</span>

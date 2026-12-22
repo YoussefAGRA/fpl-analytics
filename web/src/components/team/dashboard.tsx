@@ -114,7 +114,7 @@ export function TeamDashboard({
       <EntryBar onSubmit={load} busy={busy} label="Load my team" onReload={() => saved && void load(saved)} />
 
       {live != null && (
-        <Link href="/live" className="mt-3 flex min-h-11 items-center justify-between gap-3 rounded-lg border border-signal/40 bg-signal/10 px-4 text-[0.9rem] text-chalk hover:bg-signal/15">
+        <Link href="/live" className="mt-3 flex min-h-11 items-center justify-between gap-3 rounded-lg bg-stand px-4 text-[0.9rem] text-chalk hover:bg-stand-2">
           <span>
             <span aria-hidden className="mr-2 inline-block size-2 animate-pulse rounded-full bg-signal align-middle" />
             Gameweek {live} is being played: follow your points live
@@ -146,7 +146,7 @@ export function TeamDashboard({
                   {entry.picks ? `, squad from gameweek ${entry.picks.gw}` : ""}
                 </p>
               </div>
-              {entry.unknown.length > 0 && <p className="text-[0.8rem] text-armband">{entry.unknown.length} player(s) could not be matched to our data.</p>}
+              {entry.unknown.length > 0 && <p className="text-[0.8rem] text-chalk">{entry.unknown.length} player(s) could not be matched to our data.</p>}
             </div>
             <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-4 sm:grid-cols-3 lg:grid-cols-6">
               <Stat label="Overall rank" value={rank(entry.summary?.rank ?? last?.rank)} />

@@ -112,7 +112,7 @@ export function Season({ history, live }: { history: EntryHistoryRow[]; live: nu
                 <tr key={h.gw} className="border-b border-line text-right last:border-0">
                   <th scope="row" className="text-left font-normal text-chalk-2">
                     {h.gw}
-                    {h.gw === live && <span className="ml-1 text-micro text-armband">live</span>}
+                    {h.gw === live && <span className="ml-1 text-micro text-signal">live</span>}
                   </th>
                   <td className="text-chalk">{h.points}</td>
                   <td className="text-chalk-2">{h.bench}</td>

@@ -160,7 +160,7 @@ export default function BacktestPage() {
       {b.captains && (
         <Section title="Captain picks" id="captains">
           <div className="grid gap-3 rounded-lg bg-stand p-4 sm:grid-cols-4">
-            <Stat label="Our captains" value={<span className="text-armband">{b.captains.ours.toLocaleString("en-GB")}</span>} sub={`${b.captains.gws} gameweeks, doubled`} />
+            <Stat label="Our captains" value={b.captains.ours.toLocaleString("en-GB")} sub={`${b.captains.gws} gameweeks, doubled`} />
             <Stat label="Most owned or captained" value={b.captains.bench.toLocaleString("en-GB")} sub={b.captains.ours >= b.captains.bench ? `we are ${b.captains.ours - b.captains.bench} ahead` : `we are ${b.captains.bench - b.captains.ours} behind`} />
             <Stat label="Top FPL xP pick" value={b.captains.fplxp?.toLocaleString("en-GB") ?? "–"} sub={`ours ${b.captains.ours_on_fplxp_gws ?? "–"} over the same ${b.captains.fplxp_gws} weeks`} />
             <Stat label="Beat or tied the crowd" value={pct(b.captains.beat_bench + b.captains.tie_bench)} sub={`won outright ${pct(b.captains.beat_bench)}`} />
@@ -250,7 +250,7 @@ function Leaderboard({ aggs }: { aggs: Record<string, Agg> }) {
                     </span>
                   </span>
                 </td>
-                <td className={cn(a.mae === best ? "font-semibold text-armband" : "text-chalk-2")}>{num(a.mae, 3)}</td>
+                <td className={cn(a.mae === best ? "font-semibold text-chalk" : "text-chalk-2")}>{num(a.mae, 3)}</td>
                 <td className="text-chalk-2">{num(a.rmse, 2)}</td>
                 <td className="text-chalk-2">{num(a.spearman, 3)}</td>
                 <td className="text-chalk-2">{num(a.top10_actual, 2)}</td>
@@ -415,7 +415,7 @@ function Leak({ rows, post, fair }: { rows: BacktestData["fpl_xp_leak"]; post?: 
                 <tr key={r.season} className="border-b border-line text-right last:border-0">
                   <td className="text-left">{SEASON_SHORT(r.season)}</td>
                   <td>{num(r.ending_n_minus_1, 2)}</td>
-                  <td className="font-semibold text-armband">{num(r.ending_n, 2)}</td>
+                  <td className="font-semibold text-chalk">{num(r.ending_n, 2)}</td>
                   <td>{num(r.ending_n_plus_1, 2)}</td>
                 </tr>
               ))}

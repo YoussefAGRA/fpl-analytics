@@ -89,7 +89,7 @@ export function PlayerTable({ rows, horizon }: { rows: ScoutRow[]; horizon: numb
                   <button
                     onClick={() => setSort(c.key)}
                     title={c.label}
-                    className={cn("inline-flex min-h-11 min-w-11 items-center justify-end gap-1 px-1", sort === c.key ? "font-semibold text-armband" : "hover:text-chalk")}
+                    className={cn("inline-flex min-h-11 min-w-11 items-center justify-end gap-1 px-1", sort === c.key ? "font-semibold text-chalk" : "hover:text-chalk")}
                   >
                     {c.short}
                     {sort === c.key && <ArrowDown className="size-3" aria-hidden />}
@@ -110,7 +110,7 @@ export function PlayerTable({ rows, horizon }: { rows: ScoutRow[]; horizon: numb
                     </span>
                     <span className="text-micro text-chalk-3">
                       {r.team} {r.pos}
-                      {r.doubt && <span className="ml-1 text-armband">{r.doubt}</span>}
+                      {r.doubt && <span className="ml-1 font-semibold text-chalk">{r.doubt}</span>}
                     </span>
                   </Link>
                 </td>

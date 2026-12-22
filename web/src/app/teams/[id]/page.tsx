@@ -209,7 +209,7 @@ function IndexBars({ title, items, labels }: { title: string; items: Record<stri
                   style={d >= 0 ? { left: "50%", width: `${d * 50}%` } : { right: "50%", width: `${-d * 50}%` }}
                 />
               </span>
-              <span className={cn("tab text-right", d > 0.1 ? "text-armband" : "text-chalk-2")}>{signed(d * 100, 0)}%</span>
+              <span className={cn("tab text-right", d > 0.1 ? "font-semibold text-chalk" : "text-chalk-2")}>{signed(d * 100, 0)}%</span>
             </li>
           );
         })}

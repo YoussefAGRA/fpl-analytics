@@ -42,7 +42,7 @@ export default function CaptainPage() {
               <div className="flex items-end gap-3 px-4 pt-4" style={{ background: `linear-gradient(180deg, ${kitColor(team)}22, transparent)` }}>
                 <div className="min-w-0 flex-1 pb-3">
                   <div className="flex items-center gap-2 text-[0.8rem] text-chalk-2">
-                    <span className={cn("num rounded-sm px-2 py-1 text-[1rem]", i === 0 ? "bg-armband text-night" : "bg-stand-2 text-chalk")}>{i + 1}</span>
+                    <span className={cn("num rounded-sm px-2 py-1 text-[1rem]", i === 0 ? "bg-chalk text-night" : "bg-stand-2 text-chalk")}>{i + 1}</span>
                     {KIND[c.kind]}
                   </div>
                   <Link href={`/players/${c.id}`} className="heading mt-1 block min-h-11 truncate py-2 text-[2rem] hover:underline">
@@ -144,7 +144,7 @@ export default function CaptainPage() {
           <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
             <div className="rounded-lg bg-stand p-4">
               <div className="grid grid-cols-2 gap-4">
-                <Stat label="Our captains" value={<span className="text-armband">{bt.ours.toLocaleString("en-GB")}</span>} sub={`over ${bt.gws} gameweeks`} />
+                <Stat label="Our captains" value={bt.ours.toLocaleString("en-GB")} sub={`over ${bt.gws} gameweeks`} />
                 <Stat
                   label="Benchmark"
                   value={bt.bench.toLocaleString("en-GB")}

@@ -59,7 +59,7 @@ export function PlanView({
               className="flex-none grow py-1 whitespace-nowrap"
             >
               <span className="text-[0.85rem] font-semibold">GW{w.gw}</span>
-              <span className="text-[0.68rem]">
+              <span className="text-[0.68rem] font-normal text-chalk-2">
                 {!showTransfers ? `${w.xp.toFixed(1)} pts` : w.chip ? CHIP[w.chip] ?? w.chip : isNew(i, w) ? "New squad" : w.transfers ? `${w.transfers} transfer${w.transfers > 1 ? "s" : ""}` : "Roll"}
                 {showTransfers && w.hits ? `, −${w.hits * 4}` : ""}
               </span>
@@ -75,7 +75,7 @@ export function PlanView({
             <span className="text-chalk-2">Projected, GW{week.gw}</span>
             <span className="num text-[2rem] text-armband">{week.xp.toFixed(1)}</span>
           </div>
-          {week.chip && <p className="rounded bg-armband/15 px-2 py-1 text-chalk">{CHIP[week.chip] ?? week.chip} played</p>}
+          {week.chip && <p className="rounded bg-stand-2 px-2 py-1 text-chalk">{CHIP[week.chip] ?? week.chip} played</p>}
           {rebuilt && <p className="text-chalk-2">New squad built from scratch.</p>}
           {moves && (week.out.length > 0 || week.in.length > 0) && (
             <div className="grid grid-cols-2 gap-3">

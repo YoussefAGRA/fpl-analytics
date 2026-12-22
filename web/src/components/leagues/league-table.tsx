@@ -72,7 +72,7 @@ export function LeagueTable({ view, me, rival, onCompare }: { view: LeagueView; 
                 </td>
                 <th scope="row" className="max-w-0 px-2 py-2 text-left md:w-[34%]">
                   {onCompare && !mine && t.read ? (
-                    <button type="button" onClick={() => onCompare(t.id)} aria-pressed={rival === t.id} className="block min-h-11 w-full min-w-0 text-left hover:[&>span:first-child]:text-armband">
+                    <button type="button" onClick={() => onCompare(t.id)} aria-pressed={rival === t.id} className="block min-h-11 w-full min-w-0 text-left hover:[&>span:first-child]:underline">
                       {name}
                       <span className="sr-only">, compare with your team</span>
                     </button>
@@ -80,7 +80,7 @@ export function LeagueTable({ view, me, rival, onCompare }: { view: LeagueView; 
                     <span className="block min-h-11 py-1">{name}</span>
                   )}
                   <span className="block truncate text-micro font-normal text-chalk-2 md:hidden">
-                    {chip && <abbr title={chip} className="mr-1 rounded-sm bg-armband px-1 text-[0.65rem] font-bold text-night no-underline">{CHIP_SHORT[t.chip!] ?? chip}</abbr>}
+                    {chip && <abbr title={chip} className="mr-1 rounded-sm bg-stand-2 px-1 text-[0.65rem] font-bold text-chalk no-underline">{CHIP_SHORT[t.chip!] ?? chip}</abbr>}
                     {t.read ? `C ${captain(t)} · ${left(t)}` : "FPL's own figures"}
                   </span>
                 </th>

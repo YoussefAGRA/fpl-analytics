@@ -40,7 +40,7 @@ export function PriceSelect({ value, onChange }: { value: number; onChange: (v: 
 export function FitToggle({ checked, onChange }: { checked: boolean; onChange: (v: boolean) => void }) {
   return (
     <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-md bg-stand px-3 text-[0.85rem] text-chalk-2">
-      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="size-4 accent-armband" />
+      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="size-4 accent-chalk" />
       Likely to play
     </label>
   );

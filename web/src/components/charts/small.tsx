@@ -29,16 +29,16 @@ export function Sparkline({
   );
 }
 
-/** Projected points per gameweek of the horizon, as short columns with the value on the cap. */
+/** Projected points per gameweek of the horizon, as short columns with the value on the cap; the next one is amber. */
 export function XpColumns({ items, height = 72 }: { items: { gw: number; xp: number; label: string }[]; height?: number }) {
   const max = Math.max(...items.map((i) => i.xp), 1);
   return (
     <ol className="grid gap-2" style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}>
-      {items.map((it) => (
+      {items.map((it, i) => (
         <li key={it.gw} className="flex flex-col items-center gap-1" title={`GW${it.gw}: ${it.xp.toFixed(2)} projected points`}>
           <span className="tab text-[0.8rem] text-chalk">{it.xp.toFixed(1)}</span>
           <span className="flex w-full items-end justify-center" style={{ height }}>
-            <span className="w-full max-w-6 rounded-t-[4px] bg-armband" style={{ height: `${(it.xp / max) * 100}%` }} />
+            <span className={`w-full max-w-6 rounded-t-[4px] ${i === 0 ? "bg-armband" : "bg-chalk-3"}`} style={{ height: `${(it.xp / max) * 100}%` }} />
           </span>
           <span className="text-[0.68rem] text-chalk-3">GW{it.gw}</span>
           <span className="max-w-full truncate text-[0.68rem] text-chalk-2">{it.label}</span>

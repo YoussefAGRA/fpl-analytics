@@ -119,7 +119,7 @@ export function ChipPlan({ data, people, teams, gws }: { data: ChipPlanData; peo
             type="button"
             onClick={() => setShow((v) => !v)}
             aria-expanded={show}
-            className="min-h-11 rounded-md border border-armband px-4 text-[0.88rem] font-semibold text-armband hover:bg-armband/10"
+            className="min-h-11 rounded-md border border-line px-4 text-[0.88rem] text-chalk hover:bg-stand-2"
           >
             {show ? "Hide the plan with these chips" : "Show the plan with these chips"}
           </button>

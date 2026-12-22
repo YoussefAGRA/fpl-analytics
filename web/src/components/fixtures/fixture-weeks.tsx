@@ -133,7 +133,7 @@ export function FixtureWeeks({ weeks, current, over, clubs }: { weeks: Week[]; c
             className="min-w-[4.5rem] flex-1 px-2 py-1"
           >
             <span className="block text-[0.9rem] font-semibold">GW{g}</span>
-            <span className={cn("block text-[0.7rem]", g === gw ? "text-night" : "text-chalk-3")}>{g === playing ? (view?.anyLive ? "Live" : "Scores") : "Predicted"}</span>
+            <span className="block text-[0.7rem] font-normal text-chalk-2">{g === playing ? (view?.anyLive ? "Live" : "Scores") : "Predicted"}</span>
           </button>
         ))}
       </div>

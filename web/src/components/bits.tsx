@@ -51,15 +51,9 @@ export function Section({
 export function Chips({ chips, className }: { chips: Chip[]; className?: string }) {
   if (!chips.length) return null;
   return (
-    <ul className={cn("flex flex-wrap gap-2", className)}>
+    <ul className={cn("flex flex-wrap gap-x-4 gap-y-1", className)}>
       {chips.map((c) => (
-        <li
-          key={c.label}
-          className={cn(
-            "inline-flex min-h-7 items-center gap-1 rounded-full border px-3 text-[0.78rem] text-chalk",
-            c.tone === "good" ? "border-signal/40 bg-signal/10" : "border-flare/40 bg-flare/10",
-          )}
-        >
+        <li key={c.label} className="inline-flex items-center gap-2 text-[0.78rem] text-chalk-2">
           {c.tone === "good" ? (
             <TrendingUp className="size-3.5 text-signal" aria-label="Positive" />
           ) : (

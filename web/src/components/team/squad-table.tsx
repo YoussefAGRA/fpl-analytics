@@ -114,7 +114,7 @@ export function SquadTable({
           ))}
         </div>
         <label className="flex min-h-11 cursor-pointer items-center gap-2 text-[0.85rem] text-chalk-2">
-          <input type="checkbox" checked={warned} onChange={(e) => setWarned(e.target.checked)} className="size-4 accent-armband" />
+          <input type="checkbox" checked={warned} onChange={(e) => setWarned(e.target.checked)} className="size-4 accent-chalk" />
           Only players with a warning
         </label>
       </div>
@@ -137,7 +137,7 @@ export function SquadTable({
           </thead>
           <tbody>
             {rows.map(({ p, flags: fl, total }) => (
-              <tr key={p.id} className={cn("border-b border-line align-top last:border-0", picking === p.id && "bg-armband/5")}>
+              <tr key={p.id} className={cn("border-b border-line align-top last:border-0", picking === p.id && "bg-stand-2")}>
                 <th scope="row" className="sticky left-0 z-10 max-w-[13rem] bg-stand px-3 py-2 text-left font-normal">
                   <Link href={`/players/${p.id}`} className="group flex min-h-11 flex-col justify-center">
                     <span className="block truncate text-[0.9rem] text-chalk group-hover:underline">{p.name}</span>
@@ -147,16 +147,14 @@ export function SquadTable({
                     </span>
                   </Link>
                   {fl.length > 0 && (
-                    <ul className="mt-1 flex flex-wrap gap-1">
+                    <ul className="mt-1 space-y-1">
                       {fl.map((f) => (
                         <li
                           key={f.label}
                           title={f.detail}
-                          className={cn(
-                            "rounded-full border px-2 text-[0.68rem] leading-5 text-chalk",
-                            f.tone === "good" ? "border-signal/40 bg-signal/10" : "border-flare/40 bg-flare/10",
-                          )}
+                          className="flex items-center gap-2 text-[0.68rem] text-chalk-2"
                         >
+                          <span aria-hidden className={cn("size-2 shrink-0 rounded-full", f.tone === "good" ? "bg-signal" : "bg-flare")} />
                           <span className="sr-only">{f.tone === "good" ? "Good: " : "Warning: "}</span>
                           {f.label}
                         </li>
@@ -185,7 +183,7 @@ export function SquadTable({
                       onClick={() => (picking === p.id ? setPicking(null) : openPicker(p.id))}
                       aria-expanded={picking === p.id}
                       aria-controls="swap-picker"
-                      className="min-h-11 rounded-md border border-line px-2 text-[0.78rem] text-chalk-2 hover:border-armband hover:text-chalk"
+                      className="min-h-11 rounded-md border border-line px-2 text-[0.78rem] text-chalk-2 hover:border-chalk-3 hover:text-chalk"
                     >
                       Swap
                     </button>
@@ -195,7 +193,7 @@ export function SquadTable({
                       aria-pressed={compare.includes(p.id)}
                       className={cn(
                         "min-h-11 rounded-md border px-2 text-[0.78rem]",
-                        compare.includes(p.id) ? "border-armband bg-armband/15 text-chalk" : "border-line text-chalk-2 hover:text-chalk",
+                        compare.includes(p.id) ? "border-chalk-3 bg-stand-2 text-chalk" : "border-line text-chalk-2 hover:text-chalk",
                       )}
                     >
                       Compare
@@ -216,7 +214,7 @@ export function SquadTable({
       </div>
 
       {out && (
-        <div id="swap-picker" className="mt-3 rounded-lg border border-armband/40 bg-stand p-4 animate-in fade-in-0 slide-in-from-top-1 duration-200">
+        <div id="swap-picker" className="mt-3 rounded-lg border border-chalk-3/50 bg-stand p-4 animate-in fade-in-0 slide-in-from-top-1 duration-200">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h3 className="text-[0.95rem] text-chalk">Replace {out.name}</h3>
             <button type="button" onClick={() => setPicking(null)} className="min-h-11 px-2 text-[0.82rem] text-chalk-2 hover:text-chalk">
@@ -243,7 +241,7 @@ export function SquadTable({
                     onSwap({ out: out.id, in: c.id });
                     setPicking(null);
                   }}
-                  className="grid min-h-11 w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 rounded-md border border-line px-3 py-2 text-left hover:border-armband"
+                  className="grid min-h-11 w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 rounded-md border border-line px-3 py-2 text-left hover:border-chalk-3"
                 >
                   <span className="min-w-0">
                     <span className="block truncate text-[0.88rem] text-chalk">{c.name}</span>

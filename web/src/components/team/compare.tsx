@@ -59,7 +59,7 @@ export function Compare({
   return (
     <Section
       title="Compare players"
-      sub="Up to three players side by side: tap Compare on a squad player above, or search for anyone. Amber marks the best figure of each projected row."
+      sub="Up to three players side by side: tap Compare on a squad player above, or search for anyone. The best figure of each projected row is in bold."
       className="mt-10"
       id="compare"
       action={
@@ -89,7 +89,7 @@ export function Compare({
                   onToggle(p.id);
                   setQuery("");
                 }}
-                className="flex min-h-11 items-center gap-2 rounded-md border border-line px-3 text-[0.82rem] text-chalk-2 hover:border-armband hover:text-chalk"
+                className="flex min-h-11 items-center gap-2 rounded-md border border-line px-3 text-[0.82rem] text-chalk-2 hover:border-chalk-3 hover:text-chalk"
               >
                 <span className="text-chalk">{p.name}</span>
                 <span className="text-micro text-chalk-3">
@@ -142,7 +142,7 @@ export function Compare({
                     {r.values.map((v, i) => {
                       const best = top != null && v != null && Math.abs(v - top) < 1e-9;
                       return (
-                        <td key={chosen[i].id} className={cn("tab px-3 py-2 text-right", best ? "font-semibold text-armband" : "text-chalk")}>
+                        <td key={chosen[i].id} className={cn("tab px-3 py-2 text-right", best ? "font-semibold text-chalk" : "text-chalk-2")}>
                           {r.show(v)}
                           {best && <span className="sr-only"> (best)</span>}
                           {gw != null && <span className="block text-[0.68rem] font-normal text-chalk-3">{opp(chosen[i], gw)}</span>}

@@ -122,13 +122,13 @@ export function NextGameweek({
                     onClick={() => onCaptain(p.id)}
                     className={cn(
                       "grid min-h-11 w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 rounded-md border px-3 py-2 text-left",
-                      on ? "border-armband bg-armband/10" : "border-line hover:border-chalk-3",
+                      on ? "border-chalk-3 bg-stand-2" : "border-line hover:border-chalk-3",
                     )}
                   >
                     <span className="min-w-0">
                       <span className="block truncate text-[0.9rem] text-chalk">
                         {p.name}
-                        {i === 0 && <span className="ml-2 text-micro text-armband">best</span>}
+                        {i === 0 && <span className="ml-2 text-micro text-chalk-2">best</span>}
                       </span>
                       {w && (
                         <span className="block text-micro text-chalk-3">
@@ -155,7 +155,7 @@ export function NextGameweek({
             {chosen && lineup.captain && chosen.id !== lineup.captain.id && (
               <p className="mt-2 text-[0.8rem] text-chalk-3">
                 {signed((chosen.xp[0] ?? 0) - (lineup.captain.xp[0] ?? 0))} points against {lineup.captain.name}, on average.{" "}
-                <button type="button" onClick={() => onCaptain(null)} className="text-armband underline-offset-2 hover:underline">
+                <button type="button" onClick={() => onCaptain(null)} className="text-chalk underline decoration-chalk-3 underline-offset-4">
                   Back to the best
                 </button>
               </p>
@@ -181,7 +181,7 @@ export function NextGameweek({
           </div>
         </div>
       </div>
-      {squad.length < 15 && <p className="mt-2 text-[0.8rem] text-armband">Some of your players are missing from our data, so this lineup is built from the {squad.length} we know.</p>}
+      {squad.length < 15 && <p className="mt-2 text-[0.8rem] text-chalk">Some of your players are missing from our data, so this lineup is built from the {squad.length} we know.</p>}
     </Section>
   );
 }

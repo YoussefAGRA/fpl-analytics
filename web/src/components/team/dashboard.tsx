@@ -117,7 +117,7 @@ export function TeamDashboard({
       {live != null && (
         <Link href="/live" className="mt-3 flex min-h-11 items-center justify-between gap-3 rounded-lg bg-stand px-4 text-base text-chalk hover:bg-stand-2">
           <span>
-            <span aria-hidden className="mr-2 inline-block size-2 animate-pulse rounded-full bg-signal align-middle" />
+            <span aria-hidden className="mr-2 inline-block size-2 rounded-full bg-signal align-middle" />
             Gameweek {live} is being played: follow your points live
           </span>
           <ArrowRight className="size-4 shrink-0 text-chalk-3" aria-hidden />

@@ -51,6 +51,11 @@
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) * 1.4);
 
+  /* motion: one curve, quick to answer and soft to settle; 150 ms for feedback, 200 for a panel, 400 for an entrance */
+  --ease-swift: var(--swift);
+  --default-transition-duration: 150ms;
+  --default-transition-timing-function: var(--swift);
+
   /* Type scale: ten sizes, 12 to 56 px, and nothing smaller. They reuse Tailwind's own names, because `cn` takes any
      other name for a colour and drops it. Up to 16 px a size brings its leading; from 20 px the element decides
      (.num and .heading are set tight). */
@@ -98,6 +103,7 @@
   --ring: #ffb81c;
   --radius: 0.5rem;
   --tab-h: 4rem;
+  --swift: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @layer base {
@@ -279,7 +285,7 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .page-enter > * {
-    animation: rise 0.42s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+    animation: rise 400ms var(--swift) backwards;
   }
   .page-enter > :nth-child(2) {
     animation-delay: 60ms;
@@ -300,7 +306,8 @@
   @media (prefers-reduced-motion: no-preference) {
     button:not(:disabled) {
       transition-property: color, background-color, border-color, scale;
-      transition-duration: 120ms;
+      transition-duration: 150ms;
+      transition-timing-function: var(--swift);
     }
     button:not(:disabled):active {
       scale: 0.97;

@@ -116,7 +116,7 @@ export function ShotMap({
                 r={r}
                 initial={{ opacity: 0, cy: sy(s[0]) - 6 }}
                 animate={{ opacity: 1, cy: sy(s[0]) }}
-                transition={{ delay: Math.min(1.2, k * 0.008), duration: 0.35, ease: "easeOut" }}
+                transition={{ delay: Math.min(0.4, k * 0.004), duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
                 fill={st.hollow ? "transparent" : st.fill}
                 stroke={st.hollow ? st.fill : "#0e3b2b"}
                 strokeWidth={st.hollow ? 0.45 : 0.35}

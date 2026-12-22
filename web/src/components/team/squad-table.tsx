@@ -215,7 +215,7 @@ export function SquadTable({
       </div>
 
       {out && (
-        <div id="swap-picker" className="mt-3 rounded-lg border border-chalk-3/50 bg-stand p-4 animate-in fade-in-0 slide-in-from-top-1 duration-200">
+        <div id="swap-picker" className="mt-3 rounded-lg border border-chalk-3/50 bg-stand p-4 animate-in fade-in-0 slide-in-from-top-1 duration-200 ease-swift">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h3 className="text-lg font-semibold text-chalk">Replace {out.name}</h3>
             <button type="button" onClick={() => setPicking(null)} className="min-h-11 px-2 text-sm text-chalk-2 hover:text-chalk">
@@ -263,7 +263,7 @@ export function SquadTable({
       )}
 
       {swaps.length > 0 && (
-        <div className="mt-3 rounded-lg bg-stand p-4 animate-in fade-in-0 slide-in-from-top-1 duration-200" aria-live="polite">
+        <div className="mt-3 rounded-lg bg-stand p-4 animate-in fade-in-0 slide-in-from-top-1 duration-200 ease-swift" aria-live="polite">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h3 className="text-lg font-semibold text-chalk">What if</h3>
             <button type="button" onClick={onReset} className="min-h-11 px-2 text-sm text-chalk-2 hover:text-chalk">

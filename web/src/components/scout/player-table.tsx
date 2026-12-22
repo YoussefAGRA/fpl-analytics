@@ -108,7 +108,7 @@ export function PlayerTable({ rows, horizon }: { rows: ScoutRow[]; horizon: numb
                       {r.flag === "undervalued" && <TrendingUp className="size-4 shrink-0 text-signal" aria-label="Due a turn" />}
                       {r.flag === "overvalued" && <TrendingDown className="size-4 shrink-0 text-flare" aria-label="Running hot" />}
                     </span>
-                    <span className="text-xs text-chalk-3">
+                    <span className="text-xs text-chalk-2">
                       {r.team} {r.pos}
                       {r.doubt && <span className="ml-1 font-semibold text-chalk">{r.doubt}</span>}
                     </span>

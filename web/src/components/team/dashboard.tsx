@@ -10,6 +10,7 @@ import type { TeamLook } from "@/components/planner/plan-view";
 import { Compare } from "@/components/team/compare";
 import { NextGameweek } from "@/components/team/next-gameweek";
 import { Season } from "@/components/team/season";
+import { LitPanel } from "@/components/stage";
 import { SquadTable } from "@/components/team/squad-table";
 import { applySwaps, bestXI, budgetAfter, horizonPoints, type Fixtures, type Lines, type Lite, type Swap } from "@/components/team/squad";
 import type { EntryData } from "@/lib/types";
@@ -115,7 +116,7 @@ export function TeamDashboard({
       <EntryBar onSubmit={load} busy={busy} label="Load my team" onReload={() => saved && void load(saved)} />
 
       {live != null && (
-        <Link href="/live" className="mt-3 flex min-h-11 items-center justify-between gap-3 rounded-lg bg-stand px-4 text-base text-chalk hover:bg-stand-2">
+        <Link href="/live" className="mt-3 flex min-h-14 items-center justify-between gap-3 rounded-[1.75rem] bg-stand px-5 py-2 text-base text-chalk hover:bg-stand-2">
           <span>
             <span aria-hidden className="mr-2 inline-block size-2 rounded-full bg-signal align-middle" />
             Gameweek {live} is being played: follow your points live
@@ -138,18 +139,21 @@ export function TeamDashboard({
 
       {entry && (
         <div className="mt-6">
-          <div className="rounded-lg bg-stand p-4">
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <div className="min-w-0">
-                <h2 className="heading truncate text-3xl text-chalk">{entry.team}</h2>
-                <p className="text-base text-chalk-2">
-                  {entry.manager}
-                  {entry.picks ? `, squad from gameweek ${entry.picks.gw}` : ""}
-                </p>
-              </div>
-              {entry.unknown.length > 0 && <p className="text-sm text-chalk">{entry.unknown.length} player(s) could not be matched to our data.</p>}
-            </div>
-            <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-4 sm:grid-cols-3 lg:grid-cols-6">
+          <LitPanel labelledby="team-h" lit={next.captain ? teams[next.captain.team]?.kit : undefined} photo={next.captain?.photo}>
+            <h2 id="team-h" className="heading max-w-[62%] text-4xl wrap-break-word text-chalk lg:max-w-none lg:text-6xl">
+              {entry.team}
+            </h2>
+            <p className="mt-3 max-w-[60%] text-base text-chalk-2 lg:max-w-none">
+              {entry.manager}
+              {entry.picks ? `, squad from gameweek ${entry.picks.gw}` : ""}
+            </p>
+            {next.captain && (
+              <p className="mt-1 max-w-[60%] text-base text-chalk-2 lg:max-w-none">
+                Best captain for gameweek {gws[0]}: <span className="font-semibold text-chalk">{next.captain.name}</span>
+              </p>
+            )}
+            {entry.unknown.length > 0 && <p className="mt-2 text-sm text-chalk">{entry.unknown.length} player(s) could not be matched to our data.</p>}
+            <div className="mt-8 grid grid-cols-2 gap-x-6 gap-y-6 sm:grid-cols-3">
               <Stat label="Overall rank" value={rank(entry.summary?.rank ?? last?.rank)} />
               <Stat label="Total points" value={entry.summary?.points ?? last?.total ?? "–"} />
               <Stat
@@ -161,7 +165,7 @@ export function TeamDashboard({
               <Stat label="In the bank" value={`£${entry.bank.toFixed(1)}m`} />
               <Stat label="Free transfers" value={entry.ft} sub="estimated from your history" />
             </div>
-          </div>
+          </LitPanel>
 
           <NextGameweek
             entry={entry}
@@ -202,7 +206,7 @@ export function TeamDashboard({
           <Section
             title="Transfers and chips"
             sub="The optimiser searches every legal squad for the best transfers over the next gameweeks, then, if you ask, the best weeks for your chips. It plans from your real squad, without the what-if swaps above."
-            className="mt-10"
+            className="mt-12 lg:mt-16"
           >
             <MyTeam key={entry.id} preset={entry} teams={teams} riskReady={riskReady} />
           </Section>

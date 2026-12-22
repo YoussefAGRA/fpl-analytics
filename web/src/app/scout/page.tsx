@@ -4,7 +4,7 @@ import { ValueScatter } from "@/components/charts/value-scatter";
 import { PlayerLine } from "@/components/player-line";
 import { PlayerTable, type ScoutRow } from "@/components/scout/player-table";
 import { VulnerabilityChart } from "@/components/scout/vulnerability-chart";
-import { kitColor } from "@/lib/color";
+import { litColor } from "@/lib/color";
 import { getMatchups, getMeta, getPlayers, getValue, playerMap, teamMap } from "@/lib/data";
 import { num, pct, signed } from "@/lib/format";
 import type { FlagStat, ValueRow } from "@/lib/types";
@@ -29,7 +29,7 @@ export default function ScoutPage() {
         id: p.id,
         name: p.name,
         team: t?.short ?? "",
-        kit: kitColor(t),
+        kit: litColor(t),
         pos: p.pos,
         price: p.price,
         own: p.own,
@@ -53,7 +53,7 @@ export default function ScoutPage() {
       id: p.id,
       name: p.name,
       team: t?.short ?? "",
-      kit: kitColor(t),
+      kit: litColor(t),
       pos: p.pos,
       price: p.price,
       minutes: p.minutes,

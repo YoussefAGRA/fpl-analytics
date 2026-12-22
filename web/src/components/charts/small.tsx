@@ -33,15 +33,15 @@ export function Sparkline({
 export function XpColumns({ items, height = 72 }: { items: { gw: number; xp: number; label: string }[]; height?: number }) {
   const max = Math.max(...items.map((i) => i.xp), 1);
   return (
-    <ol className="grid gap-2" style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}>
+    <ol className="grid gap-1 sm:gap-2" style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}>
       {items.map((it, i) => (
         <li key={it.gw} className="flex flex-col items-center gap-1" title={`GW${it.gw}: ${it.xp.toFixed(2)} projected points`}>
           <span className="tab text-sm text-chalk">{it.xp.toFixed(1)}</span>
           <span className="flex w-full items-end justify-center" style={{ height }}>
-            <span className={`w-full max-w-6 rounded-t-sm ${i === 0 ? "bg-chalk" : "bg-dim"}`} style={{ height: `${(it.xp / max) * 100}%` }} />
+            <span className={`w-full max-w-7 rounded-t-[4px] ${i === 0 ? "bg-chalk" : "bg-dim"}`} style={{ height: `${(it.xp / max) * 100}%` }} />
           </span>
           <span className="text-xs text-chalk-3">GW{it.gw}</span>
-          <span className="max-w-full truncate text-xs text-chalk-2">{it.label}</span>
+          <span className="narrow max-w-full truncate text-xs text-chalk-2">{it.label}</span>
         </li>
       ))}
     </ol>

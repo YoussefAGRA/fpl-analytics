@@ -84,7 +84,7 @@ export function FdrGrid({ teams, gws, all }: { teams: FdrTeam[]; gws: number[]; 
               <tr key={t.code}>
                 <td className="sticky left-0 z-10 bg-stand">
                   <Link href={`/teams/${t.code}`} className="flex min-h-11 items-center gap-2 rounded pr-2 pl-2 font-medium text-chalk hover:bg-stand-2">
-                    <TeamBadge team={t} size={20} />
+                    <TeamBadge team={t} size={24} />
                     {t.short}
                   </Link>
                 </td>

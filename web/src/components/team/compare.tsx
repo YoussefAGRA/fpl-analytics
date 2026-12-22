@@ -60,7 +60,7 @@ export function Compare({
     <Section
       title="Compare players"
       sub="Up to three players side by side: tap Compare on a squad player above, or search for anyone. The best figure of each projected row is in bold."
-      className="mt-10"
+      className="mt-12 lg:mt-16"
       id="compare"
       action={
         chosen.length > 0 ? (
@@ -76,7 +76,7 @@ export function Compare({
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search a player to add"
           aria-label="Search a player to compare"
-          className="min-h-11 w-full rounded-md border border-line bg-night px-3 text-chalk placeholder:text-chalk-3 focus:border-armband focus:outline-none"
+          className="min-h-11 w-full rounded-md bg-stand-2 px-4 text-chalk placeholder:text-chalk-3"
         />
       </div>
       {matches.length > 0 && (

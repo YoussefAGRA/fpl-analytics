@@ -61,7 +61,7 @@ export default async function TeamPage({ params }: PageProps<"/teams/[id]">) {
               title={`${f.res} ${f.gf}-${f.ga} v ${teams.get(f.opp)?.short ?? "?"}`}
               className={cn(
                 "grid size-8 shrink-0 place-items-center rounded-full text-sm font-bold",
-                f.res === "W" ? "bg-white text-black" : f.res === "L" ? "bg-black/55 text-white" : "bg-[#a3a3ad] text-black",
+                f.res === "W" ? "bg-white text-black" : f.res === "L" ? "bg-black/55 text-white inset-ring inset-ring-white/50" : "bg-[#a3a3ad] text-black",
               )}
             >
               {f.res}

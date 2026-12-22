@@ -45,7 +45,7 @@ export function TopNav() {
             href={href}
             aria-current={on ? "page" : undefined}
             className={cn(
-              "flex min-h-11 items-center rounded-full px-2 text-sm font-medium text-white/80 transition-colors hover:text-white xl:px-3 xl:text-base",
+              "flex min-h-11 min-w-11 items-center justify-center rounded-full px-2 text-sm font-medium whitespace-nowrap text-white/80 transition-colors hover:text-white xl:px-3 xl:text-base",
               on && "font-semibold text-white underline decoration-2 underline-offset-8",
             )}
           >

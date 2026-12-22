@@ -123,7 +123,7 @@ export default async function PlayerPage({ params }: PageProps<"/players/[id]">)
               <div className="flex flex-col rounded-lg bg-stand p-4 lg:p-6">
                 <h3 className="text-lg font-semibold text-chalk">Gameweek {next.gw}, every outcome</h3>
                 <p className="mb-4 text-sm text-chalk-3">How often each points total comes up in the simulations. White: 8 points or more.</p>
-                <Histogram hist={p.hist} threshold={8} height={150} label={`${p.name} gameweek ${next.gw} points distribution`} />
+                <Histogram hist={p.hist} threshold={8} height={190} label={`${p.name} gameweek ${next.gw} points distribution`} />
               </div>
             )}
             <div className="rounded-lg bg-stand p-4 lg:p-6">

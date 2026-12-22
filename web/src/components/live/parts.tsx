@@ -73,10 +73,9 @@ function Card({ p, club, matches, counting }: { p: LivePlayer; club?: Club; matc
   const s = status(p, matches);
   const shown = counting ? p.points * Math.max(1, p.mult) : p.points;
   return (
-    <div className="flex max-w-20 min-w-0 flex-1 flex-col items-center @lg:w-24 @lg:max-w-none @lg:flex-none">
+    <div className="flex max-w-20 min-w-0 flex-1 flex-col items-center @lg:w-26 @4xl:w-32 @lg:max-w-none @lg:flex-none">
       <span className="relative">
-        <PlayerPhoto src={p.photo} name={p.name} size={46} className="@lg:hidden" />
-        <PlayerPhoto src={p.photo} name={p.name} size={58} className="@max-lg:hidden" />
+        <PlayerPhoto src={p.photo} name={p.name} size={100} className="aspect-[11/14] h-auto! w-[46px]! @lg:w-[76px]! @4xl:w-[100px]!" />
         {(p.captain || p.vice) && (
           <span
             className={cn(
@@ -93,11 +92,11 @@ function Card({ p, club, matches, counting }: { p: LivePlayer; club?: Club; matc
           </span>
         )}
       </span>
-      <span className="kit slim w-full truncate rounded-t-sm bg-night/90 px-1 pl-2 text-center text-xs font-semibold text-chalk" style={{ "--kit": club?.kit } as React.CSSProperties}>
+      <span className="kit slim w-full truncate rounded-t-[6px] bg-night/90 px-1 pl-2 text-center text-xs font-semibold text-chalk" style={{ "--kit": club?.kit } as React.CSSProperties}>
         {p.name}
       </span>
       <span className={cn("num w-full py-0.5 text-center text-lg !leading-[1.2] tab", counting ? "bg-chalk text-night" : "bg-stand-2/90 text-chalk-2")}>{shown}</span>
-      <span className={cn("narrow w-full truncate rounded-b-sm bg-night/80 px-1 text-center text-xs tab", s.live ? "text-signal" : "text-chalk-2")}>
+      <span className={cn("narrow w-full truncate rounded-b-[6px] bg-night/80 px-1 text-center text-xs tab", s.live ? "text-signal" : "text-chalk-2")}>
         {s.live && <span aria-hidden className="mr-1 inline-block size-1.5 rounded-full bg-signal align-middle" />}
         {s.text}
       </span>
@@ -111,7 +110,7 @@ export function LivePitch({ view, clubs, matches }: { view: LiveView; clubs: Rec
   const onPitch = bb ? view.players.filter((p) => p.position <= 11) : view.players.filter((p) => p.counting);
   const strip = bb ? view.players.filter((p) => p.position > 11) : view.players.filter((p) => !p.counting);
   return (
-    <div className="@container overflow-hidden rounded-lg" aria-hidden>
+    <div className="@container overflow-hidden rounded-xl" aria-hidden>
       <div className="turf relative space-y-3 px-1 py-4 @lg:space-y-5 @lg:py-6">
         <div className="absolute inset-x-[12%] top-0 h-[16%] border-x-2 border-b-2 border-white/15" />
         {ORDER.map((pos) => (

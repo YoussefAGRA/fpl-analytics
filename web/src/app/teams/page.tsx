@@ -4,6 +4,7 @@ import { PageTitle, Section } from "@/components/bits";
 import { SectionTabs } from "@/components/shell/section-tabs";
 import { TeamBadge } from "@/components/team-badge";
 import { FdrGrid, type FdrTeam } from "@/components/teams/fdr-grid";
+import { litColor } from "@/lib/color";
 import { getMeta, getTeams } from "@/lib/data";
 import { num } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -28,11 +29,11 @@ export default function TeamsPage() {
         <ul className="grid gap-2 md:grid-cols-2">
           {byAttack.map((t) => (
             <li key={t.code}>
-              <Link href={`/teams/${t.code}`} className="flex items-center gap-4 rounded-md bg-stand p-3 hover:bg-stand-2">
-                <TeamBadge team={t} size={28} />
+              <Link href={`/teams/${t.code}`} className="kit flex items-center gap-5 rounded-lg bg-stand p-4 transition-[background-color] hover:bg-stand-2" style={{ "--kit": litColor(t) } as React.CSSProperties}>
+                <TeamBadge team={t} size={44} />
                 <div className="min-w-0 flex-1">
-                  <div className="truncate text-base font-semibold">{t.name}</div>
-                  <div className="mt-1 grid grid-cols-[3rem_1fr_2rem] items-center gap-x-2 text-xs text-chalk-3">
+                  <div className="truncate text-lg font-semibold">{t.name}</div>
+                  <div className="mt-1 grid grid-cols-[3.25rem_1fr_2.25rem] items-center gap-x-2 text-xs text-chalk-2">
                     <span>For</span>
                     <span className="h-1.5 rounded-full bg-stand-2">
                       <span className="block h-full rounded-full bg-chalk-2" style={{ width: `${(t.xg_for / maxXg) * 100}%` }} />

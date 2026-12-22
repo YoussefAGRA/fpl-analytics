@@ -29,7 +29,7 @@ function Side({ view, lead }: { view: LiveView; lead: boolean }) {
   return (
     <div className="min-w-0">
       <p className="truncate font-semibold text-chalk">{view.team}</p>
-      <p className={cn("num mt-1 text-5xl tab", lead ? "text-armband" : "text-chalk")}>{view.net}</p>
+      <p className={cn("num mt-2 text-6xl lg:text-7xl", lead ? "text-chalk" : "text-chalk-3")}>{view.net}</p>
       <p className="mt-1 text-xs text-chalk-2">
         {fmt(view.total)} in all · {view.counts.live} playing, {view.counts.upcoming} to play
       </p>
@@ -72,7 +72,7 @@ export function Compare({ me, rival, updated, clubs, onClose }: { me: number; ri
   const both = views && split(views[0], views[1]);
   const gap = views ? views[0].net - views[1].net : 0;
   return (
-    <section aria-labelledby="compare-h" className="rounded-lg bg-stand p-4 md:p-5">
+    <section aria-labelledby="compare-h" className="rounded-xl bg-stand p-4 lg:p-8">
       <div className="flex items-start justify-between gap-3">
         <h2 id="compare-h" ref={heading} tabIndex={-1} className="heading scroll-mt-20 text-3xl text-chalk outline-none">
           Head to head

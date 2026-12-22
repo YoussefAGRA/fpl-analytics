@@ -172,7 +172,7 @@ export default function CaptainPage() {
                     <tr key={s.season} className="border-b border-line last:border-0">
                       <td>
                         {SEASON_SHORT(s.season)}
-                        {s.bench_kind && <span className="ml-1 text-xs text-chalk-3">({s.bench_kind === "most_captained" ? "most captained" : "most owned"})</span>}
+                        {s.bench_kind && <span className="ml-1 text-xs text-chalk-3 max-sm:ml-0 max-sm:block">({s.bench_kind === "most_captained" ? "most captained" : "most owned"})</span>}
                       </td>
                       <td className="text-right">{s.gws}</td>
                       <td className="text-right text-chalk">{s.ours}</td>

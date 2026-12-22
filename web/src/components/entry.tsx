@@ -44,7 +44,7 @@ export function EntryForm({ onSubmit, busy, label, onCancel }: { onSubmit: Submi
     if (ok) void onSubmit(clean);
   }
   return (
-    <form onSubmit={submit} className="flex flex-wrap items-end gap-2 rounded-lg bg-stand p-4">
+    <form onSubmit={submit} className="flex flex-wrap items-end gap-3 rounded-xl bg-stand p-5 lg:p-8">
       <label className="min-w-[9rem] flex-1 sm:max-w-80">
         <span className="mb-1 block text-base text-chalk-2">Your FPL ID</span>
         <input
@@ -53,7 +53,7 @@ export function EntryForm({ onSubmit, busy, label, onCancel }: { onSubmit: Submi
           inputMode="numeric"
           autoComplete="off"
           placeholder="e.g. 1234567"
-          className="min-h-11 w-full rounded-md border border-line bg-night px-3 text-chalk placeholder:text-chalk-3 focus:border-armband focus:outline-none"
+          className="min-h-11 w-full rounded-md bg-stand-2 px-4 text-chalk placeholder:text-chalk-3"
         />
       </label>
       <button type="submit" disabled={busy} className="btn disabled:opacity-60">
@@ -69,7 +69,7 @@ export function EntryForm({ onSubmit, busy, label, onCancel }: { onSubmit: Submi
           {NOT_AN_ID}
         </p>
       )}
-      <p className="w-full text-xs text-chalk-3">
+      <p className="wrap-anywhere w-full text-xs text-chalk-3">
         The number in the address of your Points page: fantasy.premierleague.com/entry/<strong className="text-chalk-2">1234567</strong>/event/16. Asked
         once: it stays on this device and every page uses it. Only public team data is read, nothing is stored on our side.
       </p>
@@ -82,19 +82,19 @@ export function EntryBar({ onSubmit, busy, label, onReload }: { onSubmit: Submit
   const saved = useEntry();
   const [editing, setEditing] = useState(false);
   // as tall as the line below, so that nothing moves for a reader whose ID is known
-  if (saved == null) return <div className="min-h-14 rounded-lg bg-stand" aria-hidden />;
+  if (saved == null) return <div className="min-h-14 rounded-full bg-stand" aria-hidden />;
   if (saved && !editing)
     return (
-      <div className="flex min-h-14 items-center gap-2 rounded-lg bg-stand px-4">
+      <div className="flex min-h-14 items-center gap-1 rounded-full bg-stand pr-2 pl-5">
         <p className="min-w-0 flex-1 truncate text-base text-chalk-2">
           FPL ID <span className="tab text-chalk">{saved}</span>
         </p>
         {onReload && (
-          <button type="button" onClick={onReload} disabled={busy} className="min-h-11 rounded-md px-3 text-base text-chalk-2 hover:text-chalk disabled:opacity-60">
+          <button type="button" onClick={onReload} disabled={busy} className="min-h-11 rounded-full px-4 text-base font-semibold text-chalk-2 hover:text-chalk disabled:opacity-60">
             {busy ? "Loading" : "Reload"}
           </button>
         )}
-        <button type="button" onClick={() => setEditing(true)} className="min-h-11 rounded-md px-3 text-base text-chalk-2 hover:text-chalk">
+        <button type="button" onClick={() => setEditing(true)} className="min-h-11 rounded-full px-4 text-base font-semibold text-chalk-2 hover:text-chalk">
           Change<span className="sr-only"> FPL ID</span>
         </button>
       </div>

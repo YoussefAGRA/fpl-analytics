@@ -5,6 +5,7 @@ import { Breakdown } from "@/components/breakdown";
 import { Histogram } from "@/components/charts/histogram";
 import { FixtureBoard } from "@/components/fixture-board";
 import { FollowTeam } from "@/components/follow-team";
+import { Miss } from "@/components/miss";
 import { PlayerLine } from "@/components/player-line";
 import { CutOut } from "@/components/cut-out";
 import { Stage, StageName } from "@/components/stage";
@@ -95,8 +96,8 @@ export default function Home() {
               >
                 <CutOut src={p.photo} sizes="12rem" className="absolute! right-1 -bottom-7 -z-1 h-36 transition-[scale] duration-400 ease-swift group-hover:scale-104 lg:-bottom-9 lg:h-46" />
                 <span className="text-lg font-bold">{p.name}</span>
-                <span className="flex items-baseline gap-2">
-                  <span className="num text-4xl lg:text-5xl">{num(c.cap)}</span>
+                <span className="flex items-baseline gap-2 lg:max-xl:flex-col lg:max-xl:gap-0">
+                  <span className="num text-4xl xl:text-5xl">{num(c.cap)}</span>
                   <span className="text-sm text-chalk-2">pts, {pct(c.own / 100)} owned</span>
                 </span>
               </Link>
@@ -166,20 +167,5 @@ export default function Home() {
         )}
       </div>
     </>
-  );
-}
-
-/** one average miss, as a figure and a bar on the same scale as the other's */
-function Miss({ label, value, of, ours = false }: { label: string; value: number; of: number; ours?: boolean }) {
-  return (
-    <div className="mt-5">
-      <div className="flex items-end justify-between text-lg">
-        <span>{label}</span>
-        <span className="num text-4xl">
-          <CountUp text={num(value, 2)} />
-        </span>
-      </div>
-      <div className="mt-3 h-2.5 rounded-full" style={{ width: `${(value / of) * 100}%`, background: ours ? "var(--color-chalk)" : "var(--color-dim)" }} />
-    </div>
   );
 }

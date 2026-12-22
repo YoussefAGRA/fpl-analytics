@@ -263,8 +263,8 @@ export function MyTeam({ teams, riskReady, preset }: { teams: TeamLook; riskRead
                         onClick={() => cycle(id)}
                         aria-label={`${named(id)}: ${s === "keep" ? "kept every week" : s === "sell" ? "sold now" : "left to the plan"}`}
                         className={cn(
-                          "flex min-h-11 items-center gap-2 rounded-md border px-3 text-sm",
-                          s === "keep" ? "border-chalk-3 bg-stand-2 text-chalk" : s === "sell" ? "border-flare bg-flare/15 text-chalk" : "border-line text-chalk-2 hover:text-chalk",
+                          "flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm",
+                          s === "keep" ? "border-chalk bg-stand-2 text-chalk" : s === "sell" ? "border-flare bg-flare/15 text-chalk" : "border-transparent bg-stand-2 text-chalk-2 hover:text-chalk",
                         )}
                       >
                         <span className="text-xs text-chalk-3">{people[id]?.pos ?? ""}</span>

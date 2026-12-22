@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ChevronDown } from "lucide-react";
 import { EmptyNote, PageTitle, Section, Stat } from "@/components/bits";
 import { Calibration } from "@/components/charts/calibration";
+import { Miss } from "@/components/miss";
 import { SeriesChart } from "@/components/charts/series";
 import { getBacktest, playerByCode } from "@/lib/data";
 import { num, pct, SEASON_SHORT, signed } from "@/lib/format";
@@ -16,7 +17,7 @@ export const metadata: Metadata = {
 
 const METHOD: Record<string, { label: string; note: string; color: string }> = {
   model: { label: "FPL Edge", note: "Our projections", color: "#ffffff" },
-  model_matchup: { label: "FPL Edge + matchups", note: "With style-versus-weakness adjustments", color: "#ffffff" },
+  model_matchup: { label: "FPL Edge + matchups", note: "With style-versus-weakness adjustments", color: "#8e8e98" },
   fpl_xp: { label: "FPL expected points", note: "The last figure FPL published before the deadline", color: "#338ced" },
   form: { label: "FPL form", note: "Average points over the last 30 days", color: "#e24d8b" },
   xg_only: { label: "xG and xA only", note: "Attacking numbers, no minutes or defence model", color: "#9887ef" },
@@ -56,22 +57,22 @@ export default function BacktestPage() {
         sub={`Every gameweek of ${seasons.map(SEASON_SHORT).join(", ")} replayed: the model only sees what was known before that deadline, then we score its forecast against what happened`}
       />
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-lg bg-stand p-4">
-          <Stat label="Gameweeks replayed" value={all.model.gws} sub={`${all.model.n.toLocaleString("en-GB")} player forecasts`} />
-        </div>
-        <div className="rounded-lg bg-stand p-4">
-          <Stat label="Our average miss" value={<span className="text-armband">{num(m.mae, 2)}</span>} sub={`points per player, FPL's own: ${num(f?.mae, 2)}`} />
-        </div>
-        <div className="rounded-lg bg-stand p-4">
+      <div className="grid gap-3 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:gap-4">
+        <section aria-labelledby="miss-h" className="rounded-xl bg-stand p-5 lg:p-8">
+          <h2 id="miss-h" className="text-lg font-semibold">
+            Average miss, in points per player
+          </h2>
+          <Miss label="FPL Edge" value={m.mae} of={Math.max(m.mae, f?.mae ?? 0)} ours />
+          {f && <Miss label="FPL's own forecast" value={f.mae} of={Math.max(m.mae, f.mae)} />}
+        </section>
+        <div className="grid grid-cols-2 content-center gap-6 rounded-xl bg-stand p-5 lg:p-8">
           <Stat
             label="Weeks we beat FPL's forecast"
             value={pct(pairedFair.fpl_xp?.win_mae)}
             sub={`${pairedFair.fpl_xp?.gws ?? 0} gameweeks with a fair FPL figure`}
           />
-        </div>
-        <div className="rounded-lg bg-stand p-4">
           <Stat label="Ranking accuracy" value={num(m.spearman, 2)} sub={`rank correlation, FPL's own: ${num(f?.spearman, 2)}`} />
+          <Stat className="col-span-2" label="Gameweeks replayed" value={all.model.gws} sub={`${all.model.n.toLocaleString("en-GB")} player forecasts`} />
         </div>
       </div>
 
@@ -195,7 +196,7 @@ export default function BacktestPage() {
                     const p = byCode.get(x.code);
                     return (
                       <li key={i} className="flex min-h-11 items-center justify-between gap-2 border-b border-line last:border-0">
-                        <span className="truncate">
+                        <span className="min-w-0">
                           {p ? (
                             <Link href={`/players/${p.id}`} className="inline-flex min-h-11 min-w-11 items-center hover:underline">
                               {x.name ?? p.name}

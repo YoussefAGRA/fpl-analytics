@@ -10,26 +10,19 @@ function luminance(hex: string) {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
-/** Club colour that stays visible on the night stands: a near-black kit falls back to its second colour. */
-export function kitColor(team?: Pick<TeamMeta, "colors">, fallback = "#94a1b3") {
-  if (!team) return fallback;
-  const { primary, secondary } = team.colors;
-  if (luminance(primary) >= 0.035) return primary;
-  return luminance(secondary) >= 0.035 ? secondary : fallback;
-}
-
 const toHex = (rgb: number[]) => `#${rgb.map((v) => Math.round(v).toString(16).padStart(2, "0")).join("")}`;
 
 /**
  * The club's light on the black stage: its first colour, or its second when the first is white or black. Darkened until
- * white text on it reaches a contrast of 4.5.
+ * white text on it reaches a contrast of 4.5, and a navy raised until it still reads as a light.
  */
-export function litColor(team?: Pick<TeamMeta, "colors">, fallback = "#3a3a42") {
+export function litColor(team?: Pick<TeamMeta, "colors">, fallback = "#4a4a54") {
   if (!team) return fallback;
   const { primary, secondary, glow } = team.colors;
   const plain = (c: string) => luminance(c) > 0.75 || luminance(c) < 0.018;
   const pick = [primary, secondary, glow].find((c) => c && !plain(c)) ?? fallback;
   let rgb = [1, 3, 5].map((i) => parseInt(pick.slice(i, i + 2), 16));
   while (1.05 / (luminance(toHex(rgb)) + 0.05) < 4.5) rgb = rgb.map((v) => v * 0.96);
+  while (luminance(toHex(rgb)) < 0.045) rgb = rgb.map((v) => Math.min(255, v * 1.06 + 1));
   return toHex(rgb);
 }

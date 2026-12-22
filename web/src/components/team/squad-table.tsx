@@ -96,7 +96,7 @@ export function SquadTable({
     <Section
       title={`Your squad over ${gws.length} gameweeks`}
       sub="Projected points each gameweek, with the opponent underneath (the bar's colour is the difficulty, green easy to red hard) and anything to watch. Swap a player to see what a transfer would change; nothing is sent to FPL."
-      className="mt-10"
+      className="mt-12 lg:mt-16"
       id="squad"
     >
       <div className="mb-3 flex flex-wrap items-center gap-3">
@@ -184,7 +184,7 @@ export function SquadTable({
                       onClick={() => (picking === p.id ? setPicking(null) : openPicker(p.id))}
                       aria-expanded={picking === p.id}
                       aria-controls="swap-picker"
-                      className="btn-2"
+                      className="btn-2 px-3.5 text-sm"
                     >
                       Swap
                     </button>
@@ -193,8 +193,8 @@ export function SquadTable({
                       onClick={() => onCompare(p.id)}
                       aria-pressed={compare.includes(p.id)}
                       className={cn(
-                        "min-h-11 rounded-md border px-2 text-xs",
-                        compare.includes(p.id) ? "border-chalk-3 bg-stand-2 text-chalk" : "border-line text-chalk-2 hover:text-chalk",
+                        "btn-2 px-3.5 text-sm",
+                        compare.includes(p.id) && "bg-chalk text-night hover:bg-chalk",
                       )}
                     >
                       Compare
@@ -215,7 +215,7 @@ export function SquadTable({
       </div>
 
       {out && (
-        <div id="swap-picker" className="mt-3 rounded-lg border border-chalk-3/50 bg-stand p-4 animate-in fade-in-0 slide-in-from-top-1 duration-200 ease-swift">
+        <div id="swap-picker" className="mt-3 rounded-lg bg-stand p-4 ring-1 ring-chalk-3/50 lg:p-6 animate-in fade-in-0 slide-in-from-top-1 duration-200 ease-swift">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h3 className="text-lg font-semibold text-chalk">Replace {out.name}</h3>
             <button type="button" onClick={() => setPicking(null)} className="min-h-11 px-2 text-sm text-chalk-2 hover:text-chalk">
@@ -231,7 +231,7 @@ export function SquadTable({
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search a name"
             aria-label="Search a replacement by name"
-            className="mt-3 min-h-11 w-full rounded-md border border-line bg-night px-3 text-chalk placeholder:text-chalk-3 focus:border-armband focus:outline-none sm:max-w-xs"
+            className="mt-3 min-h-11 w-full rounded-md bg-stand-2 px-4 text-chalk placeholder:text-chalk-3 sm:max-w-xs"
           />
           <ul className="mt-3 grid gap-2 sm:grid-cols-2">
             {candidates.map((c) => (
@@ -242,7 +242,7 @@ export function SquadTable({
                     onSwap({ out: out.id, in: c.id });
                     setPicking(null);
                   }}
-                  className="grid min-h-11 w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 rounded-md border border-line px-3 py-2 text-left hover:border-chalk-3"
+                  className="grid min-h-11 w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 rounded-md bg-stand-2 px-4 py-2 text-left hover:bg-white/20"
                 >
                   <span className="min-w-0">
                     <span className="block truncate text-base text-chalk">{c.name}</span>
@@ -279,7 +279,7 @@ export function SquadTable({
                   className="btn-2"
                 >
                   <span className="sr-only">Undo: </span>
-                  <span className="text-flare">{byId.get(s.out)?.name}</span>
+                  <span className="line-through decoration-flare decoration-2">{byId.get(s.out)?.name}</span>
                   <ArrowRight className="size-4 text-chalk-3" aria-hidden />
                   <span className="sr-only"> out, </span>
                   <span className="text-signal">{byId.get(s.in)?.name}</span>

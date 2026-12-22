@@ -57,15 +57,15 @@ export function LeagueTable({ view, me, rival, onCompare }: { view: LeagueView; 
             const chip = t.chip ? (CHIPS[t.chip] ?? t.chip) : null;
             const name = (
               <>
-                <span className="block truncate font-semibold text-chalk">
-                  {t.team}
-                  {mine && <span className="ml-2 font-normal text-armband">you</span>}
+                <span className="flex items-center gap-2 font-semibold text-chalk">
+                  <span className="truncate">{t.team}</span>
+                  {mine && <span className="shrink-0 rounded-full bg-chalk px-2 text-xs font-semibold text-night">you</span>}
                 </span>
                 <span className="block truncate text-xs font-normal text-chalk-3">{t.manager}</span>
               </>
             );
             return (
-              <tr key={t.id} data-team={t.id} className={cn("border-t border-line align-middle", mine && "bg-armband/10", rival === t.id && "bg-stand-2")}>
+              <tr key={t.id} data-team={t.id} className={cn("border-t border-line align-middle", mine && "bg-white/10", rival === t.id && "bg-stand-2")}>
                 <td className="px-1 py-2 text-center tab">
                   <span className="block text-chalk">{fmt(t.liveRank ?? t.rank)}</span>
                   <Move team={t} />

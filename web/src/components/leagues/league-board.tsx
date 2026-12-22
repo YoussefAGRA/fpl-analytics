@@ -7,6 +7,7 @@ import { Compare } from "@/components/leagues/compare";
 import { LeagueTable } from "@/components/leagues/league-table";
 import { MatchFeed } from "@/components/leagues/match-feed";
 import { fmt, UpdatedBar, useRefresh, type Club } from "@/components/live/parts";
+import { LitPanel } from "@/components/stage";
 import type { LeagueList, LeagueTeam, LeagueView } from "@/lib/league";
 
 const LEAGUE_KEY = "fpl-edge:league";
@@ -142,9 +143,9 @@ export function LeagueBoard({ clubs }: { clubs: Record<number, Club> }) {
       )}
 
       {list && groups.length > 0 && (
-        <label className="mt-4 block rounded-lg bg-stand p-4">
+        <label className="mt-3 block rounded-lg bg-stand p-4">
           <span className="mb-1 block text-base text-chalk-2">League</span>
-          <select value={league ?? ""} onChange={(e) => choose(Number(e.target.value))} className="min-h-11 w-full rounded-md border border-line bg-night px-3 text-chalk sm:max-w-96">
+          <select value={league ?? ""} onChange={(e) => choose(Number(e.target.value))} className="min-h-11 w-full rounded-md bg-stand-2 px-4 text-chalk sm:max-w-96">
             {groups.map((g) => (
               <optgroup key={g.label} label={g.label}>
                 {g.rows.map((l) => (
@@ -166,31 +167,36 @@ export function LeagueBoard({ clubs }: { clubs: Record<number, Club> }) {
       )}
 
       {view && (
-        <div className="mt-6 space-y-8">
-          <section aria-labelledby="league-name" className="rounded-lg bg-stand p-4 md:p-5">
-            <h2 id="league-name" className="heading text-3xl break-words text-chalk">
+        <div className="mt-6 space-y-10 lg:space-y-14">
+          <LitPanel labelledby="league-name">
+            <h2 id="league-name" className="heading text-3xl break-words text-chalk lg:text-4xl">
               {view.name}
             </h2>
-            <p className="text-xs text-chalk-3">
-              Gameweek {view.gw} · {view.more ? "the first 50 teams" : `${view.teams.length} team${view.teams.length === 1 ? "" : "s"}`}
-              {view.start > 1 ? ` · counts from gameweek ${view.start}` : ""}
-              {view.finished ? " · all matches played" : ""}
+            <p className="mt-1 text-sm text-chalk-2">
+              Gameweek {view.gw}, {view.more ? "the first 50 teams" : `${view.teams.length} team${view.teams.length === 1 ? "" : "s"}`}
+              {view.start > 1 ? `, counts from gameweek ${view.start}` : ""}
+              {view.finished ? ", all matches played" : ""}
             </p>
             {me && (
-              <>
-                <div className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-4">
-                  <Stat label="Your position" value={fmt(me.liveRank ?? me.rank)} sub={me.liveRank == null ? "official, updated by FPL" : "as it stands"} />
-                  <Stat label="Your gameweek" value={String(me.net)} sub={view.average == null ? undefined : `league average ${view.average.toFixed(1)}${me.hits ? `, before your ${me.hits}-point hit` : ""}`} />
-                  <Stat label="Your total" value={fmt(me.total)} sub="as it stands" />
-                  <Stat label="Still to come" value={String(me.counts.live + me.counts.upcoming)} sub={`${me.counts.live} playing now, ${me.counts.upcoming} to play`} />
+              <div className="mt-6 grid gap-x-12 gap-y-7 lg:grid-cols-[auto_minmax(0,1fr)] lg:items-end">
+                <div>
+                  <div className="num -ml-[0.04em] text-7xl text-white lg:text-8xl">{fmt(me.liveRank ?? me.rank)}</div>
+                  <p className="mt-3 text-sm text-chalk-2">{me.liveRank == null ? "your position, official, updated by FPL" : "your position as it stands"}</p>
                 </div>
-                <p className="mt-4 text-lg text-chalk">
-                  <span className="font-semibold">{me.team}</span>: {standing(view, me)}.
-                </p>
-              </>
+                <div>
+                  <p className="mb-6 text-lg text-chalk">
+                    <span className="font-semibold">{me.team}</span>: {standing(view, me)}.
+                  </p>
+                  <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+                    <Stat label="Your gameweek" value={String(me.net)} sub={view.average == null ? undefined : `league average ${view.average.toFixed(1)}${me.hits ? `, before your ${me.hits}-point hit` : ""}`} />
+                    <Stat label="Your total" value={fmt(me.total)} sub="as it stands" />
+                    <Stat label="Still to come" value={String(me.counts.live + me.counts.upcoming)} sub={`${me.counts.live} playing now, ${me.counts.upcoming} to play`} />
+                  </div>
+                </div>
+              </div>
             )}
             <UpdatedBar view={view} busy={busy} onRefresh={refresh} />
-          </section>
+          </LitPanel>
 
           {view.teams.length === 0 ? (
             <p className="text-base text-chalk-2">FPL has not published this league&apos;s table yet: it appears once the teams have played a gameweek.</p>

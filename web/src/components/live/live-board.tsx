@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Section, Stat } from "@/components/bits";
 import { EntryBar, saveEntry, useEntry } from "@/components/entry";
 import { CHIPS, fmt, LivePitch, opponents, scoring, status, UpdatedBar, useRefresh, type Club } from "@/components/live/parts";
+import { LitPanel } from "@/components/stage";
 import { TeamBadge } from "@/components/team-badge";
 import { kickoffLabel } from "@/lib/format";
 import type { LiveMatch, LiveView } from "@/lib/live";
@@ -70,24 +71,28 @@ function PointsTable({ view, clubs, matches }: { view: LiveView; clubs: Record<n
 
 function Matches({ view, clubs }: { view: LiveView; clubs: Record<number, Club> }) {
   return (
-    <ul className="grid gap-2 sm:grid-cols-2">
+    <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
       {view.matches.map((m) => {
         const h = clubs[m.home];
         const a = clubs[m.away];
         const state = m.state === "live" ? `Live ${m.minutes}'` : m.state === "done" ? "Full time" : kickoffLabel(m.kickoff);
         return (
-          <li key={m.id} className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 rounded-md bg-stand px-3 py-2">
+          <li
+            key={m.id}
+            className="versus grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 rounded-lg px-4 py-3"
+            style={{ "--home": h?.kit, "--away": a?.kit } as React.CSSProperties}
+          >
             <span className="flex min-w-0 items-center gap-2">
-              <TeamBadge team={h} size={20} />
+              <TeamBadge team={h} size={32} />
               <span className="truncate font-semibold">{h?.short}</span>
             </span>
             <span className="text-center">
-              <span className="num block text-xl tab">{m.score ? `${m.score[0]}–${m.score[1]}` : "v"}</span>
-              <span className={cn("block text-xs", m.state === "live" ? "text-signal" : "text-chalk-3")}>{state}</span>
+              <span className="num block text-2xl">{m.score ? `${m.score[0]}–${m.score[1]}` : "v"}</span>
+              <span className={cn("block text-xs", m.state === "live" ? "font-semibold text-signal" : "text-chalk-2")}>{state}</span>
             </span>
             <span className="flex min-w-0 items-center justify-end gap-2">
               <span className="truncate font-semibold">{a?.short}</span>
-              <TeamBadge team={a} size={20} />
+              <TeamBadge team={a} size={32} />
             </span>
           </li>
         );
@@ -149,6 +154,8 @@ export function LiveBoard({ clubs }: { clubs: Record<number, Club> }) {
 
   const matches = new Map((view?.matches ?? []).map((m) => [m.id, m]));
   const c = view?.counts;
+  // the light and the cut-out of the panel: whoever wears the armband
+  const captain = view?.players.find((p) => p.captain);
 
   return (
     <div>
@@ -161,27 +168,22 @@ export function LiveBoard({ clubs }: { clubs: Record<number, Club> }) {
       )}
 
       {view && c && (
-        <div className="mt-6 space-y-8">
-          <section aria-labelledby="live-team" className="rounded-lg bg-stand p-4 md:p-5">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div className="min-w-0">
-                <h2 id="live-team" className="heading truncate text-3xl text-chalk">
-                  {view.team}
-                </h2>
-                <p className="text-xs text-chalk-3">
-                  {view.manager} · Gameweek {view.gw}
-                  {view.chip ? ` · ${CHIPS[view.chip] ?? view.chip}` : ""}
-                  {view.finished ? " · all matches played" : ""}
-                </p>
-              </div>
-              <div className="text-right">
-                <div className="num text-6xl leading-none text-armband tab">{view.net}</div>
-                <div className="mt-1 text-xs text-chalk-2">
-                  {view.hits ? `points, after a ${view.hits}-point hit (${view.points} before it)` : "points this gameweek"}
-                </div>
-              </div>
-            </div>
-            <div className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-4">
+        <div className="mt-6 space-y-10 lg:space-y-14">
+          <LitPanel labelledby="live-team" lit={captain && clubs[captain.team]?.kit} photo={captain?.photo}>
+            <h2 id="live-team" className="heading max-w-[58%] text-3xl wrap-break-word text-chalk lg:max-w-none lg:text-4xl">
+              {view.team}
+            </h2>
+            <p className="mt-2 max-w-[58%] text-sm text-chalk-2 lg:max-w-none">
+              {view.manager}, gameweek {view.gw}
+              {view.chip ? `, ${CHIPS[view.chip] ?? view.chip}` : ""}
+              {view.finished ? ", all matches played" : ""}
+            </p>
+            <div className="num mt-6 -ml-[0.04em] text-8xl text-white">{view.net}</div>
+            <p className="mt-3 text-sm text-chalk-2">
+              {view.hits ? `points, after a ${view.hits}-point hit (${view.points} before it)` : "points this gameweek"}
+              {captain ? `. Captain: ${captain.name}` : ""}
+            </p>
+            <div className="mt-7 grid grid-cols-2 gap-4 sm:grid-cols-4">
               <Stat label="Season total" value={fmt(view.total)} sub="as it stands" />
               <Stat label="Overall rank" value={fmt(view.rank)} sub="official, updated by FPL" />
               <Stat label="Gameweek rank" value={fmt(view.gwRank)} sub="official, updated by FPL" />
@@ -204,7 +206,7 @@ export function LiveBoard({ clubs }: { clubs: Record<number, Club> }) {
               </p>
             )}
             <UpdatedBar view={view} busy={busy} onRefresh={refresh} />
-          </section>
+          </LitPanel>
 
           <LivePitch view={view} clubs={clubs} matches={matches} />
 

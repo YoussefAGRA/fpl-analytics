@@ -5,7 +5,7 @@ import { MyTeam } from "@/components/planner/my-team";
 import { PlanView, type Person, type TeamLook } from "@/components/planner/plan-view";
 import { SectionTabs } from "@/components/shell/section-tabs";
 import { TeamBadge } from "@/components/team-badge";
-import { kitColor } from "@/lib/color";
+import { litColor } from "@/lib/color";
 import { getMeta, getPlanner, playerMap, teamMap } from "@/lib/data";
 import { num } from "@/lib/format";
 import type { PlanResult } from "@/lib/types";
@@ -21,7 +21,7 @@ export default function PlannerPage() {
   const planner = getPlanner();
   const players = playerMap();
   const teams = teamMap();
-  const look: TeamLook = Object.fromEntries([...teams.values()].map((t) => [t.code, { short: t.short, kit: kitColor(t), glow: t.colors.glow }]));
+  const look: TeamLook = Object.fromEntries([...teams.values()].map((t) => [t.code, { short: t.short, kit: litColor(t), glow: t.colors.glow }]));
 
   // only the players that appear in a precomputed plan travel to the browser
   const ids = new Set<number>();
@@ -60,7 +60,7 @@ export default function PlannerPage() {
       />
       <SectionTabs group="team" />
 
-      <Section title="My team" sub="Load your squad and get the transfer plan that maximises projected points, hits included" id="my-team">
+      <Section title="My team" sub="Load your squad and get the transfer plan that maximises projected points, hits included" id="my-team" className="mt-0 lg:mt-0">
         <MyTeam teams={look} riskReady={riskReady} />
       </Section>
 
@@ -78,7 +78,7 @@ export default function PlannerPage() {
             <div className="scroll-x">
               <ol className="grid min-w-[40rem] grid-cols-6 gap-2">
                 {planner.signals.map((s) => (
-                  <li key={s.gw} className="rounded-md bg-stand p-3">
+                  <li key={s.gw} className="rounded-lg bg-stand p-3 lg:p-4">
                     <div className="heading text-xl">GW{s.gw}</div>
                     <div className="text-xs text-chalk-3">{s.fixtures} matches</div>
                     <div className="mt-2 text-xs text-chalk-3">Free Hit XI</div>
@@ -106,7 +106,7 @@ export default function PlannerPage() {
                     {s.top_captain[0] && (
                       <div className="mt-2 text-xs text-chalk-3">
                         Top pick
-                        <Link href={`/players/${s.top_captain[0].id}`} className="block truncate py-3 text-sm leading-5 text-chalk-2 hover:text-chalk hover:underline">
+                        <Link href={`/players/${s.top_captain[0].id}`} className="narrow block truncate py-3 text-sm leading-5 text-chalk-2 hover:text-chalk hover:underline">
                           {players.get(s.top_captain[0].id)?.name}
                         </Link>
                       </div>

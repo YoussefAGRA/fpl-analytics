@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useState } from "react";
 
-/** Small player cut-out for rows and the pitch. Falls back to initials when the photo is missing. */
+/** Small player cut-out for rows and the pitch; `size` is its largest width. Falls back to initials when the photo is missing. */
 export function PlayerPhoto({
   src,
   name,
@@ -28,7 +28,7 @@ export function PlayerPhoto({
   return (
     <span
       className={`relative inline-block shrink-0 overflow-hidden ${className}`}
-      style={{ width: size, height: h }}
+      style={{ width: size, height: h, containerType: "inline-size" }}
     >
       {src && !failed ? (
         <Image
@@ -41,7 +41,7 @@ export function PlayerPhoto({
           onError={() => setFailed(true)}
         />
       ) : (
-        <span className="num absolute inset-0 grid place-items-center text-chalk-2" style={{ fontSize: size * 0.42 }} aria-label={name}>
+        <span className="num absolute inset-0 grid place-items-center text-chalk-2" style={{ fontSize: "42cqw" }} aria-label={name}>
           {initials}
         </span>
       )}

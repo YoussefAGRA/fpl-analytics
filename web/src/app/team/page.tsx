@@ -4,7 +4,7 @@ import type { TeamLook } from "@/components/planner/plan-view";
 import { SectionTabs } from "@/components/shell/section-tabs";
 import { TeamDashboard } from "@/components/team/dashboard";
 import type { Fixtures, Lines, Lite } from "@/components/team/squad";
-import { kitColor } from "@/lib/color";
+import { litColor } from "@/lib/color";
 import { getMeta, getPlayers, teamMap } from "@/lib/data";
 
 export const metadata: Metadata = {
@@ -17,7 +17,7 @@ const r2 = (x: number) => Math.round(x * 100) / 100;
 export default function TeamPage() {
   const meta = getMeta();
   const teams = teamMap();
-  const look: TeamLook = Object.fromEntries([...teams.values()].map((t) => [t.code, { short: t.short, kit: kitColor(t), glow: t.colors.glow }]));
+  const look: TeamLook = Object.fromEntries([...teams.values()].map((t) => [t.code, { short: t.short, kit: litColor(t), glow: t.colors.glow }]));
   const clubs = Object.fromEntries([...teams.values()].map((t) => [t.code, { short: t.short, name: t.name }]));
   // every projected player travels to the browser (about 700 short rows): swaps and comparisons run there
   const players: Lite[] = getPlayers()

@@ -243,6 +243,15 @@
   .lit {
     background: linear-gradient(100deg, var(--color-stand) 30%, color-mix(in oklab, var(--lit) 82%, #000));
   }
+  /* the same light in a panel that also carries text: kept to the corner of the cut-out */
+  .lit-panel {
+    background: radial-gradient(24rem 19rem at 92% 5rem, color-mix(in oklab, var(--lit) 90%, #000), transparent 88%), var(--color-stand);
+  }
+  @media (width >= 64rem) {
+    .lit-panel {
+      background: radial-gradient(48% 125% at 84% 46%, color-mix(in oklab, var(--lit) 92%, #000), transparent 96%), var(--color-stand);
+    }
+  }
   /* a poster: the club's colour from top to bottom, black at the foot where the name is */
   .poster {
     position: relative;
@@ -280,6 +289,12 @@
     font-size: var(--text-base);
     font-weight: 600;
     white-space: nowrap;
+  }
+  @media (width < 22rem) {
+    .btn,
+    .btn-2 {
+      white-space: normal;
+    }
   }
   .btn {
     background-color: #fff;
@@ -354,7 +369,7 @@
     font-weight: 600;
   }
   .seg > :is([aria-checked="true"], [aria-selected="true"], [aria-pressed="true"], [aria-current="page"]) * {
-    color: inherit;
+    color: inherit !important; /* a second line in its own grey would vanish on the white pill */
   }
   .seg > :is([aria-checked="true"], [aria-selected="true"], [aria-pressed="true"], [aria-current="page"])::before {
     background-color: #fff;
@@ -377,6 +392,7 @@
       repeating-linear-gradient(var(--color-turf-stripe) 0 10%, var(--color-turf) 10% 20%);
   }
   .scroll-x {
+    position: relative; /* keeps the hidden labels of its content inside, or the page itself would scroll sideways */
     overflow-x: auto;
     scrollbar-width: none;
     overscroll-behavior-x: contain;

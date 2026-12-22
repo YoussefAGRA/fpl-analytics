@@ -24,35 +24,35 @@ function Score({ m, clubs }: { m: GameweekMatch; clubs: Record<number, Club> }) 
     { label: m.bonusFinal ? "Bonus" : "Bonus so far", h: names(hs.bonus, (n) => ` ${n}`), a: names(as.bonus, (n) => ` ${n}`) },
   ].filter((r) => r.h.length > 0 || r.a.length > 0);
   return (
-    <li className="rounded-md bg-stand px-3 py-3" data-state={m.state}>
+    <li className="versus rounded-lg px-4 py-4" style={{ "--home": h?.kit, "--away": a?.kit } as React.CSSProperties} data-state={m.state}>
       <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-x-3">
         <div className="flex min-w-0 items-center gap-2">
-          <TeamBadge team={h} size={28} />
+          <TeamBadge team={h} size={44} />
           <span className="truncate text-base font-semibold">{h?.short ?? "?"}</span>
         </div>
         <div className="text-center">
-          <div className="num text-2xl tab">
+          <div className="num text-4xl">
             {m.score ? (
               <>
                 {m.score[0]}
-                <span className="px-1 text-chalk-3">–</span>
+                <span className="px-0.5">–</span>
                 {m.score[1]}
               </>
             ) : (
               <span className="text-chalk-3">v</span>
             )}
           </div>
-          <div className={cn("text-xs", m.state === "live" ? "font-semibold text-signal" : "text-chalk-3")}>
+          <div className={cn("mt-2 text-sm", m.state === "live" ? "font-semibold text-signal" : "text-chalk-2")}>
             {m.state === "live" ? `Live ${m.minutes}'` : m.state === "done" ? "Full time" : m.kickoff ? kickoffLabel(m.kickoff) : "Date to come"}
           </div>
         </div>
         <div className="flex min-w-0 items-center justify-end gap-2">
           <span className="truncate text-base font-semibold">{a?.short ?? "?"}</span>
-          <TeamBadge team={a} size={28} />
+          <TeamBadge team={a} size={44} />
         </div>
       </div>
       {rows.length > 0 && (
-        <dl className="mt-2 space-y-1 border-t border-line pt-2 text-xs text-chalk-2">
+        <dl className="mt-4 space-y-1.5 border-t border-line pt-3 text-xs text-chalk-2">
           {rows.map((r) => (
             <div key={r.label} className="grid grid-cols-[minmax(0,1fr)_5rem_minmax(0,1fr)] gap-x-2">
               <dt className="col-start-2 row-start-1 text-center text-xs text-chalk-3">{r.label}</dt>
@@ -74,11 +74,11 @@ function Scores({ view, clubs }: { view: GameweekView; clubs: Record<number, Clu
     days.set(k, [...(days.get(k) ?? []), m]);
   }
   return (
-    <div className="space-y-4">
+    <div className="space-y-7">
       {[...days].map(([day, list]) => (
         <div key={day}>
-          <h3 className="mb-2 text-sm text-chalk-3">{day}</h3>
-          <ul className="grid gap-2 lg:grid-cols-2">
+          <h3 className="mb-3 text-base font-semibold text-chalk-2">{day}</h3>
+          <ul className="grid items-start gap-3 md:grid-cols-2 xl:grid-cols-3 lg:gap-4">
             {list.map((m) => (
               <Score key={m.id} m={m} clubs={clubs} />
             ))}
@@ -140,7 +140,7 @@ export function FixtureWeeks({ weeks, current, over, clubs }: { weeks: Week[]; c
 
       {gw === playing && (
         <section aria-labelledby="scores-h" className="mb-10">
-          <h2 id="scores-h" className="heading mb-3 text-3xl text-chalk">
+          <h2 id="scores-h" className="heading mb-5 text-2xl text-chalk lg:text-3xl">
             Gameweek {gw} scores
           </h2>
           {error && (
@@ -154,10 +154,10 @@ export function FixtureWeeks({ weeks, current, over, clubs }: { weeks: Week[]; c
               <UpdatedBar view={view} busy={busy} onRefresh={() => void refresh()} />
             </>
           ) : busy || !error ? (
-            <div className="grid min-h-[60dvh] content-start gap-2 lg:grid-cols-2" aria-busy>
+            <div className="grid min-h-[60dvh] content-start gap-3 md:grid-cols-2 xl:grid-cols-3 lg:gap-4" aria-busy>
               <p className="sr-only">Reading the scores from FPL.</p>
               {Array.from({ length: 10 }, (_, i) => (
-                <div key={i} className="h-[4.6rem] rounded-md bg-stand" />
+                <div key={i} className="h-30 rounded-lg bg-stand" />
               ))}
             </div>
           ) : (
@@ -170,10 +170,10 @@ export function FixtureWeeks({ weeks, current, over, clubs }: { weeks: Week[]; c
 
       {week && (
         <section aria-labelledby="predicted-h">
-          <h2 id="predicted-h" className="heading text-3xl text-chalk">
+          <h2 id="predicted-h" className="heading text-2xl text-chalk lg:text-3xl">
             Gameweek {gw} predictions
           </h2>
-          <p className="mt-1 mb-3 max-w-[65ch] text-base text-chalk-3">
+          <p className="mt-2 mb-5 max-w-[65ch] text-base text-chalk-3">
             {week.deadline ? `Deadline ${kickoffLabel(week.deadline, { day: "numeric", month: "short" })}. ` : ""}
             The big score is the likeliest score of the likeliest result.
           </p>

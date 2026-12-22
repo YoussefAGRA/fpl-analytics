@@ -69,12 +69,12 @@ export function PlanView({
         </div>
       )}
 
-      <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_16rem]">
+      <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_19rem] lg:gap-4">
         <Pitch xi={xi} bench={bench} captain={week.captain} vice={week.vice} fresh={moves ? week.in : []} />
-        <div className="space-y-3 rounded-lg bg-stand p-4 text-base">
+        <div className="space-y-4 self-start rounded-xl bg-stand p-5 text-base">
           <div className="flex items-baseline justify-between">
             <span className="text-chalk-2">Projected, GW{week.gw}</span>
-            <span className="num text-4xl text-armband">{week.xp.toFixed(1)}</span>
+            <span className="num text-5xl text-chalk">{week.xp.toFixed(1)}</span>
           </div>
           {week.chip && <p className="rounded bg-stand-2 px-2 py-1 text-chalk">{CHIP[week.chip] ?? week.chip} played</p>}
           {rebuilt && <p className="text-chalk-2">New squad built from scratch.</p>}

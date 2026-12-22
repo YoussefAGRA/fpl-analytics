@@ -18,7 +18,7 @@ export function TopBar() {
         </Link>
         <TopNav />
         <p
-          className="ml-auto flex min-h-9 items-center gap-1 rounded-full bg-black/45 px-4 text-sm whitespace-nowrap text-white/85"
+          className="ml-auto flex min-h-9 items-center gap-1 rounded-full bg-black/45 px-4 text-sm lg:max-xl:bg-transparent lg:max-xl:px-0 whitespace-nowrap text-white/85"
           title={`Gameweek ${gw} deadline: ${kickoffLabel(deadline, { day: "numeric", month: "short" })}`}
         >
           <span className="max-xl:hidden">Gameweek {gw} locks in</span>

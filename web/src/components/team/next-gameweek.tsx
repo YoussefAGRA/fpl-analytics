@@ -73,7 +73,7 @@ export function NextGameweek({
     <Section
       title={`Gameweek ${gw}`}
       sub={`The best lineup from ${changed ? "your squad with the what-if swaps below" : "your squad"}, picked on projected points. The captain's points count twice.`}
-      className="mt-10"
+      className="mt-12 lg:mt-16"
       id="next"
     >
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
@@ -83,11 +83,11 @@ export function NextGameweek({
         </div>
 
         <div className="min-w-0 space-y-4">
-          <div className="rounded-lg bg-stand p-4">
-            <div className="text-xs text-chalk-3">Projected points, gameweek {gw}</div>
-            <div className="num mt-1 text-4xl text-armband"><CountUp text={points.toFixed(1)} /></div>
+          <div className="rounded-lg bg-stand p-4 lg:p-6">
+            <div className="text-base text-chalk-2">Projected points, gameweek {gw}</div>
+            <div className="num mt-3 -ml-[0.04em] text-7xl text-chalk"><CountUp text={points.toFixed(1)} /></div>
             {lastPoints != null && !changed && (
-              <p className="mt-1 text-base text-chalk-2">
+              <p className="mt-3 text-base text-chalk-2">
                 {Math.abs(points - lastPoints) < 0.05 ? (
                   <>Your gameweek {picks!.gw} lineup and captain are already the best on these projections.</>
                 ) : (
@@ -106,7 +106,7 @@ export function NextGameweek({
             )}
           </div>
 
-          <div className="rounded-lg bg-stand p-4">
+          <div className="rounded-lg bg-stand p-4 lg:p-6">
             <h3 className="text-lg font-semibold text-chalk">Captain</h3>
             <p className="mt-1 text-sm text-chalk-2">Your four best-projected starters. Pick one to see his range of outcomes.</p>
             <div role="radiogroup" aria-label="Captain" className="mt-3 space-y-2">
@@ -122,7 +122,7 @@ export function NextGameweek({
                     onClick={() => onCaptain(p.id)}
                     className={cn(
                       "grid min-h-11 w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 rounded-md border px-3 py-2 text-left",
-                      on ? "border-chalk-3 bg-stand-2" : "border-line hover:border-chalk-3",
+                      on ? "border-chalk bg-stand-2" : "border-transparent bg-stand-2/60 hover:bg-stand-2",
                     )}
                   >
                     <span className="min-w-0">
@@ -162,7 +162,7 @@ export function NextGameweek({
             )}
           </div>
 
-          <div className="rounded-lg bg-stand p-4">
+          <div className="rounded-lg bg-stand p-4 lg:p-6">
             <h3 className="text-lg font-semibold text-chalk">Bench order</h3>
             <p className="mt-1 text-sm text-chalk-2">If a starter does not play, FPL brings on the first substitute who keeps a legal formation</p>
             <ol className="mt-3 space-y-2 text-base">

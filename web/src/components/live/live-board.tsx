@@ -77,7 +77,7 @@ function Matches({ view, clubs }: { view: LiveView; clubs: Record<number, Club> 
         return (
           <li key={m.id} className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 rounded-md bg-stand px-3 py-2">
             <span className="flex min-w-0 items-center gap-2">
-              <TeamBadge team={h} size={22} />
+              <TeamBadge team={h} size={20} />
               <span className="truncate font-semibold">{h?.short}</span>
             </span>
             <span className="text-center">
@@ -86,7 +86,7 @@ function Matches({ view, clubs }: { view: LiveView; clubs: Record<number, Club> 
             </span>
             <span className="flex min-w-0 items-center justify-end gap-2">
               <span className="truncate font-semibold">{a?.short}</span>
-              <TeamBadge team={a} size={22} />
+              <TeamBadge team={a} size={20} />
             </span>
           </li>
         );

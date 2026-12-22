@@ -88,7 +88,7 @@ export default function PlannerPage() {
                         <div className="text-micro text-signal">Double</div>
                         <div className="mt-1 flex flex-wrap gap-1">
                           {s.doubles.map((c) => (
-                            <TeamBadge key={c} team={teams.get(c)} size={18} />
+                            <TeamBadge key={c} team={teams.get(c)} size={20} />
                           ))}
                         </div>
                       </div>
@@ -98,7 +98,7 @@ export default function PlannerPage() {
                         <div className="text-micro text-flare">Blank</div>
                         <div className="mt-1 flex flex-wrap gap-1">
                           {s.blanks.map((c) => (
-                            <TeamBadge key={c} team={teams.get(c)} size={18} />
+                            <TeamBadge key={c} team={teams.get(c)} size={20} />
                           ))}
                         </div>
                       </div>

@@ -15,7 +15,7 @@ function Move({ team }: { team: LeagueTeam }) {
   const Icon = up > 0 ? ArrowUp : ArrowDown;
   return (
     <span className={cn("mt-1 flex items-center justify-center text-micro tab", up > 0 ? "text-signal" : "text-flare")}>
-      <Icon className="size-3" aria-hidden />
+      <Icon className="size-4" aria-hidden />
       <span className="sr-only">{up > 0 ? "up" : "down"} </span>
       {fmt(Math.abs(up))}
     </span>

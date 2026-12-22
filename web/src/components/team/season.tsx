@@ -1,5 +1,6 @@
 "use client";
 
+import { ChevronDown } from "lucide-react";
 import { Section, Stat } from "@/components/bits";
 import { SeriesChart } from "@/components/charts/series";
 import type { EntryHistoryRow } from "@/lib/types";
@@ -89,8 +90,11 @@ export function Season({ history, live }: { history: EntryHistoryRow[]; live: nu
           </div>
         )}
       </div>
-      <details className="mt-4 rounded-lg bg-stand">
-        <summary className="min-h-11 cursor-pointer px-4 py-3 text-[0.9rem] text-chalk">Every gameweek</summary>
+      <details className="group mt-4 rounded-lg bg-stand">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-4 text-[0.9rem] text-chalk [&::-webkit-details-marker]:hidden">
+          Every gameweek
+          <ChevronDown className="size-4 shrink-0 text-chalk-3 transition-transform group-open:rotate-180" aria-hidden />
+        </summary>
         <div className="scroll-x relative">
           <table className="data w-full min-w-[40rem] text-[0.84rem] tab">
             <thead className="text-micro text-chalk-3">

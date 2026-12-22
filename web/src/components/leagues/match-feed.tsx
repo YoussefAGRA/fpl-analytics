@@ -24,11 +24,11 @@ function Match({ m, clubs, mine, open }: { m: SwingMatch; clubs: Record<number, 
   return (
     <details open={open} className="group rounded-lg bg-stand">
       <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 px-3 py-2 [&::-webkit-details-marker]:hidden">
-        <TeamBadge team={h} size={22} />
+        <TeamBadge team={h} size={20} />
         <span className="font-semibold text-chalk">
           {h?.short} <span className="num px-1 text-[1.2rem] tab">{m.score ? `${m.score[0]}–${m.score[1]}` : "v"}</span> {a?.short}
         </span>
-        <TeamBadge team={a} size={22} />
+        <TeamBadge team={a} size={20} />
         <span className={cn("text-micro", m.state === "live" ? "text-signal" : "text-chalk-3")}>{m.state === "live" ? `Live ${m.minutes}'` : "Full time"}</span>
         {mine && (
           <span className={cn("ml-auto font-semibold tab", tone(total(m.players)))}>

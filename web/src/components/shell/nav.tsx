@@ -43,7 +43,7 @@ function SideLink({ item: { href, label, icon: Icon }, path }: { item: Item; pat
         on && "bg-stand text-chalk shadow-[inset_3px_0_0_var(--color-armband)]",
       )}
     >
-      <Icon className={cn("size-[1.1rem]", on ? "text-armband" : "text-chalk-3")} aria-hidden />
+      <Icon className={cn("size-4 shrink-0", on ? "text-armband" : "text-chalk-3")} aria-hidden />
       {label}
     </Link>
   );

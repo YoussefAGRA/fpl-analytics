@@ -55,9 +55,9 @@ export function Chips({ chips, className }: { chips: Chip[]; className?: string 
       {chips.map((c) => (
         <li key={c.label} className="inline-flex items-center gap-2 text-[0.78rem] text-chalk-2">
           {c.tone === "good" ? (
-            <TrendingUp className="size-3.5 text-signal" aria-label="Positive" />
+            <TrendingUp className="size-4 shrink-0 text-signal" aria-label="Positive" />
           ) : (
-            <TrendingDown className="size-3.5 text-flare" aria-label="Negative" />
+            <TrendingDown className="size-4 shrink-0 text-flare" aria-label="Negative" />
           )}
           {c.label}
         </li>
@@ -104,8 +104,8 @@ export function KitRow({ color, href, children, className }: { color?: string; h
 /** Opponent label: "ARS (H)" with crest. */
 export function Opp({ fx, team, compact = false }: { fx: Fx; team?: TeamMeta; compact?: boolean }) {
   return (
-    <span className="inline-flex items-center gap-1 whitespace-nowrap">
-      <TeamBadge team={team} size={compact ? 14 : 16} />
+    <span className="inline-flex items-center gap-2 whitespace-nowrap">
+      <TeamBadge team={team} size={16} />
       <span className={cn(compact ? "text-micro" : "text-[0.8rem]", fx.home ? "text-chalk" : "text-chalk-2")}>
         {team?.short ?? "?"} {fx.home ? "(H)" : "(A)"}
       </span>

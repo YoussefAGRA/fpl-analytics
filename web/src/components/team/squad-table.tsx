@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { ArrowRight, X } from "lucide-react";
 import { useState } from "react";
 import { FDR_BG, Section } from "@/components/bits";
 import type { Clubs } from "@/components/team/dashboard";
@@ -279,11 +280,11 @@ export function SquadTable({
                 >
                   <span className="sr-only">Undo: </span>
                   <span className="text-flare">{byId.get(s.out)?.name}</span>
-                  <span aria-hidden>→</span>
+                  <ArrowRight className="size-4 text-chalk-3" aria-hidden />
                   <span className="sr-only"> out, </span>
                   <span className="text-signal">{byId.get(s.in)?.name}</span>
                   <span className="sr-only"> in</span>
-                  <span aria-hidden className="text-chalk-3">×</span>
+                  <X className="size-4 text-chalk-3" aria-hidden />
                 </button>
               </li>
             ))}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { X } from "lucide-react";
 import { Pitch, type PitchPlayer } from "@/components/planner/pitch";
 import type { PlanResult } from "@/lib/types";
 
@@ -83,8 +84,8 @@ export function PlanView({
                 <div className="mb-1 text-micro text-chalk-3">Sell</div>
                 <ul className="space-y-1">
                   {week.out.map((id) => (
-                    <li key={id} className="truncate text-flare">
-                      {name(id)}
+                    <li key={id} className={onExclude ? "flex min-h-11 items-center text-flare" : "text-flare"}>
+                      <span className="block truncate">{name(id)}</span>
                     </li>
                   ))}
                 </ul>
@@ -103,9 +104,9 @@ export function PlanView({
                           onClick={() => onExclude(id)}
                           aria-label={`Never buy ${name(id)}, and plan again`}
                           title="Never buy, and plan again"
-                          className="-my-1 grid size-8 shrink-0 place-items-center rounded text-chalk-3 hover:bg-stand-2 hover:text-flare"
+                          className="-mr-3 grid size-11 shrink-0 place-items-center rounded text-chalk-3 hover:bg-stand-2 hover:text-flare"
                         >
-                          ×
+                          <X className="size-4" aria-hidden />
                         </button>
                       )}
                     </li>

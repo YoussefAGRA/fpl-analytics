@@ -61,7 +61,7 @@ export function PlayerTable({ rows, horizon }: { rows: ScoutRow[]; horizon: numb
         <Choice label="Position" options={POS} value={pos} onChange={setPos} />
         <PriceSelect value={max} onChange={setMax} />
         <label className="flex min-h-11 flex-1 items-center gap-2 rounded-md bg-stand px-3 text-[0.85rem] focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-armband sm:max-w-64">
-          <Search className="size-4 text-chalk-3" aria-hidden />
+          <Search className="size-4 shrink-0 text-chalk-3" aria-hidden />
           <span className="sr-only">Search players</span>
           <input
             value={q}
@@ -92,7 +92,7 @@ export function PlayerTable({ rows, horizon }: { rows: ScoutRow[]; horizon: numb
                     className={cn("inline-flex min-h-11 min-w-11 items-center justify-end gap-1 px-1", sort === c.key ? "font-semibold text-chalk" : "hover:text-chalk")}
                   >
                     {c.short}
-                    {sort === c.key && <ArrowDown className="size-3" aria-hidden />}
+                    {sort === c.key && <ArrowDown className="size-4" aria-hidden />}
                   </button>
                 </th>
               ))}
@@ -105,8 +105,8 @@ export function PlayerTable({ rows, horizon }: { rows: ScoutRow[]; horizon: numb
                   <Link href={`/players/${r.id}`} className="kit flex min-h-12 flex-col justify-center pr-3 pl-4" style={{ "--kit": r.kit } as React.CSSProperties}>
                     <span className="flex items-center gap-2 font-medium text-chalk">
                       {r.name}
-                      {r.flag === "undervalued" && <TrendingUp className="size-3.5 text-signal" aria-label="Due a turn" />}
-                      {r.flag === "overvalued" && <TrendingDown className="size-3.5 text-flare" aria-label="Running hot" />}
+                      {r.flag === "undervalued" && <TrendingUp className="size-4 shrink-0 text-signal" aria-label="Due a turn" />}
+                      {r.flag === "overvalued" && <TrendingDown className="size-4 shrink-0 text-flare" aria-label="Running hot" />}
                     </span>
                     <span className="text-micro text-chalk-3">
                       {r.team} {r.pos}

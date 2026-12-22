@@ -28,11 +28,11 @@ export function ValueScatter({ points }: { points: ScatterPoint[] }) {
     <figure className="min-w-0">
       <ul className="mb-2 flex flex-wrap gap-x-4 gap-y-1 text-[0.78rem] text-chalk-2">
         <li className="flex items-center gap-2">
-          <TrendingUp className="size-3.5 text-signal" aria-hidden />
+          <TrendingUp className="size-4 shrink-0 text-signal" aria-hidden />
           Due a turn
         </li>
         <li className="flex items-center gap-2">
-          <TrendingDown className="size-3.5 text-flare" aria-hidden />
+          <TrendingDown className="size-4 shrink-0 text-flare" aria-hidden />
           Running hot
         </li>
         <li className="flex items-center gap-2">

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { X } from "lucide-react";
 import { EntryBar, saveEntry, useEntry } from "@/components/entry";
 import { ChipPlan } from "@/components/planner/chip-plan";
 import { PlanView, type Person, type TeamLook } from "@/components/planner/plan-view";
@@ -287,7 +288,7 @@ export function MyTeam({ teams, riskReady, preset }: { teams: TeamLook; riskRead
                           className="flex min-h-11 items-center gap-2 rounded-md border border-line px-3 text-[0.82rem] text-chalk-2 hover:text-chalk"
                         >
                           <span className="max-w-[8rem] truncate line-through decoration-flare">{named(id)}</span>
-                          <span aria-hidden className="text-chalk-3">×</span>
+                          <X className="size-4 text-chalk-3" aria-hidden />
                         </button>
                       </li>
                     ))}

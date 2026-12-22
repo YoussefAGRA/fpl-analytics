@@ -134,6 +134,10 @@
   .slab-l {
     clip-path: polygon(var(--cut, 18px) 0, 100% 0, 100% 100%, 0 100%);
   }
+  /* one icon set, one line weight; 16 px in the page, 20 px in the phone's bar and for closing a panel */
+  .lucide {
+    stroke-width: 1.5;
+  }
   /* club kit stripe on list rows */
   .kit {
     box-shadow: inset 4px 0 0 var(--kit, var(--color-chalk-3));

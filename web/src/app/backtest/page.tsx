@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ChevronDown } from "lucide-react";
 import { EmptyNote, PageTitle, Section, Stat } from "@/components/bits";
 import { Calibration } from "@/components/charts/calibration";
 import { SeriesChart } from "@/components/charts/series";
@@ -80,8 +81,11 @@ export default function BacktestPage() {
         id="leaderboard"
       >
         <Leaderboard aggs={fair} />
-        <details className="mt-2 rounded-lg bg-stand px-4 py-2 text-[0.85rem]">
-          <summary className="min-h-11 cursor-pointer content-center text-chalk-2">All gameweeks, including those without an FPL figure</summary>
+        <details className="group mt-2 rounded-lg bg-stand px-4 text-[0.85rem]">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 text-chalk-2 hover:text-chalk [&::-webkit-details-marker]:hidden">
+            All gameweeks, including those without an FPL figure
+            <ChevronDown className="size-4 shrink-0 text-chalk-3 transition-transform group-open:rotate-180" aria-hidden />
+          </summary>
           <div className="mt-2 -mx-4">
             <Leaderboard aggs={all} />
           </div>

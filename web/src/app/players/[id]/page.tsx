@@ -57,7 +57,7 @@ export default async function PlayerPage({ params }: PageProps<"/players/[id]">)
         <div className="relative flex items-end gap-4 px-4 pt-5 md:px-7 md:pt-7">
           <div className="min-w-0 flex-1 pb-5 md:pb-7">
             <div className="flex items-center gap-2 text-[0.85rem] text-chalk-2">
-              <TeamBadge team={team} size={22} />
+              <TeamBadge team={team} size={20} />
               <Link href={`/teams/${p.team}`} className="inline-flex min-h-11 items-center hover:text-chalk hover:underline">
                 {team?.name}
               </Link>

@@ -34,9 +34,9 @@ export function ScoreBug() {
             const a = teams.get(f.away);
             return (
               <li key={f.id} className="flex shrink-0 items-center gap-1 rounded-md px-2 py-1" title={`${h?.name} v ${a?.name}, ${dayLabel(f.kickoff)}`}>
-                <TeamBadge team={h} size={22} />
+                <TeamBadge team={h} size={20} />
                 <span className="text-micro text-chalk-3">v</span>
-                <TeamBadge team={a} size={22} />
+                <TeamBadge team={a} size={20} />
               </li>
             );
           })}
@@ -49,11 +49,11 @@ export function ScoreBug() {
           const a = teams.get(f.away);
           return (
             <li key={f.id} className="flex shrink-0 items-center gap-1 text-micro text-chalk-2">
-              <TeamBadge team={h} size={18} />
+              <TeamBadge team={h} size={20} />
               <span>{h?.short}</span>
               <span className="text-chalk-3">v</span>
               <span>{a?.short}</span>
-              <TeamBadge team={a} size={18} />
+              <TeamBadge team={a} size={20} />
             </li>
           );
         })}

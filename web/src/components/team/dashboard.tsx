@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { ArrowRight } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Section, Stat } from "@/components/bits";
 import { EntryBar, saveEntry, useEntry } from "@/components/entry";
@@ -119,7 +120,7 @@ export function TeamDashboard({
             <span aria-hidden className="mr-2 inline-block size-2 animate-pulse rounded-full bg-signal align-middle" />
             Gameweek {live} is being played: follow your points live
           </span>
-          <span aria-hidden>→</span>
+          <ArrowRight className="size-4 shrink-0 text-chalk-3" aria-hidden />
         </Link>
       )}
 

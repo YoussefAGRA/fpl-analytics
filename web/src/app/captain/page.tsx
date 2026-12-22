@@ -4,9 +4,10 @@ import { EmptyNote, Opp, PageTitle, Section, Stat } from "@/components/bits";
 import { Breakdown } from "@/components/breakdown";
 import { Histogram } from "@/components/charts/histogram";
 import { SeriesChart } from "@/components/charts/series";
-import { PlayerPhoto } from "@/components/player-photo";
+import { CountUp } from "@/components/count-up";
+import { CutOut } from "@/components/cut-out";
 import { Why } from "@/components/why";
-import { kitColor } from "@/lib/color";
+import { litColor } from "@/lib/color";
 import { getCaptain, getMeta, playerMap, teamMap } from "@/lib/data";
 import { num, pct, SEASON_SHORT, signed } from "@/lib/format";
 import type { Candidate } from "@/lib/types";
@@ -38,48 +39,46 @@ export default function CaptainPage() {
           const p = players.get(c.id)!;
           const team = teams.get(p.team);
           return (
-            <li key={c.id} className={cn("relative overflow-hidden rounded-xl bg-stand", i === 0 && "ring-2 ring-armband")}>
-              <div className="flex items-end gap-3 px-4 pt-4" style={{ background: `linear-gradient(180deg, ${kitColor(team)}22, transparent)` }}>
-                <div className="min-w-0 flex-1 pb-3">
-                  <div className="flex items-center gap-2 text-sm text-chalk-2">
-                    <span className={cn("num rounded-sm px-2 py-1 text-lg leading-none", i === 0 ? "bg-chalk text-night" : "bg-stand-2 text-chalk")}>{i + 1}</span>
-                    {KIND[c.kind]}
-                  </div>
-                  <Link href={`/players/${c.id}`} className="heading mt-1 block min-h-11 truncate py-1 text-4xl hover:underline">
+            <li key={c.id} className="overflow-hidden rounded-lg bg-stand">
+              <div className="poster group h-72 rounded-none p-5 lg:h-84" style={{ "--lit": litColor(team) } as React.CSSProperties}>
+                <CutOut
+                  src={p.photo}
+                  priority={i === 0}
+                  sizes="20rem"
+                  className="absolute! -right-8 bottom-0 -z-1 h-64 transition-[scale] duration-400 ease-swift group-hover:scale-104 lg:h-76"
+                />
+                <div className="num text-6xl text-white lg:text-7xl">
+                  <CountUp text={num(c.cap)} />
+                </div>
+                <p className="mt-2 text-sm text-white/85">captain points</p>
+                <div className="absolute inset-x-5 bottom-4 z-1">
+                  <Link href={`/players/${c.id}`} className="heading block min-h-11 truncate py-1 text-4xl text-white hover:underline">
                     {p.name}
                   </Link>
-                  <div className="mt-1 flex flex-wrap items-center gap-x-2 text-sm text-chalk-2">
+                  <div className="flex flex-wrap items-center gap-x-3 text-sm text-white/85">
                     {c.fixtures.map((f, k) => (
                       <Opp key={k} fx={f} team={teams.get(f.opp)} />
                     ))}
                     {!c.fixtures.length && <span>No fixture</span>}
                     <span>{pct(c.own / 100)} owned</span>
+                    <span>{KIND[c.kind]}</span>
                   </div>
                 </div>
-                <PlayerPhoto src={p.photo} name={p.name} glow={team?.colors.glow} size={84} priority={i === 0} />
               </div>
-              <div className="border-t border-line px-4 pt-3 pb-4">
+              <div className="p-5">
                 <div className="grid grid-cols-3 gap-2">
-                  <Stat label="Captain pts" value={<span className={i === 0 ? "text-armband" : undefined}>{num(c.cap)}</span>} />
                   <Stat label="20+ chance" value={pct(c.p10plus)} />
                   <Stat label="Blank risk" value={pct(c.pblank)} sub="2 pts or fewer" />
+                  <Stat label="60+ mins" value={pct(c.p60)} />
                 </div>
                 <div className="mt-4">
                   <Histogram hist={c.hist} threshold={10} multiplier={2} height={72} label={`${p.name} captain points distribution`} />
                 </div>
-                <div className="mt-3 grid grid-cols-2 gap-x-3 gap-y-1 text-sm text-chalk-2">
-                  <span>
-                    Floor <span className="tab text-chalk">{c.p10 * 2}</span>, ceiling <span className="tab text-chalk">{c.p90 * 2}</span>
-                  </span>
-                  <span>
-                    60+ mins <span className="tab text-chalk">{pct(c.p60)}</span>
-                  </span>
-                  <span>
-                    Penalties{" "}
-                    <span className="text-chalk">{c.pen == null ? "not on them" : c.pen === 1 ? `first choice, ${pct(c.pen_share)}` : `order ${c.pen}`}</span>
-                  </span>
-                </div>
-                <div className="mt-2 -ml-2">
+                <p className="mt-4 text-sm text-chalk-2">
+                  Floor <span className="text-chalk">{c.p10 * 2}</span>, ceiling <span className="text-chalk">{c.p90 * 2}</span>. Penalties:{" "}
+                  <span className="text-chalk">{c.pen == null ? "not on them" : c.pen === 1 ? `first choice, ${pct(c.pen_share)}` : `order ${c.pen}`}</span>
+                </p>
+                <div className="mt-4">
                   <Why title={`${p.name}: where the points come from`} summary={`${num(c.xp, 2)} expected points before the armband.`}>
                     <Breakdown comp={c.comp} />
                     <p>Floor and ceiling are the 10th and 90th percentile of simulated captain points.</p>
@@ -142,7 +141,7 @@ export default function CaptainPage() {
           <EmptyNote>The captain backtest runs with the full model backtest.</EmptyNote>
         ) : (
           <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
-            <div className="rounded-lg bg-stand p-4">
+            <div className="rounded-lg bg-stand p-4 lg:p-6">
               <div className="grid grid-cols-2 gap-4">
                 <Stat label="Our captains" value={bt.ours.toLocaleString("en-GB")} sub={`over ${bt.gws} gameweeks`} />
                 <Stat
@@ -184,14 +183,14 @@ export default function CaptainPage() {
                 </tbody>
               </table>
             </div>
-            <div className="rounded-lg bg-stand p-4">
+            <div className="rounded-lg bg-stand p-4 lg:p-6">
               <h3 className="mb-2 text-lg font-semibold text-chalk">Running points gap to the benchmark</h3>
               <SeriesChart
                 data={bt.cumulative.map((r) => ({ k: `${SEASON_SHORT(r.season)} GW${r.gw}`, diff: r.diff }))}
                 x="k"
                 xTick="first-word"
                 ticks={seasonStarts(bt.cumulative)}
-                series={[{ key: "diff", label: "Our captains minus benchmark", color: "#d28e05" }]}
+                series={[{ key: "diff", label: "Our captains minus benchmark", color: "#ffffff" }]}
                 digits={0}
                 zero
                 height={260}

@@ -184,7 +184,7 @@ export function SquadTable({
                       onClick={() => (picking === p.id ? setPicking(null) : openPicker(p.id))}
                       aria-expanded={picking === p.id}
                       aria-controls="swap-picker"
-                      className="min-h-11 rounded-md border border-line px-2 text-xs text-chalk-2 hover:border-chalk-3 hover:text-chalk"
+                      className="btn-2"
                     >
                       Swap
                     </button>
@@ -276,7 +276,7 @@ export function SquadTable({
                 <button
                   type="button"
                   onClick={() => onRemoveSwap(k)}
-                  className="flex min-h-11 items-center gap-2 rounded-md border border-line px-3 text-sm text-chalk-2 hover:text-chalk"
+                  className="btn-2"
                 >
                   <span className="sr-only">Undo: </span>
                   <span className="text-flare">{byId.get(s.out)?.name}</span>

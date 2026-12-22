@@ -4,29 +4,31 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* Floodlit: a night-match broadcast package. Validated in docs/step0-report.md. */
+/* Grand écran (lot 13): a black stage, big cut-outs, and the only colour is the clubs' own light.
+   Rules in docs/step0-report.md, section 3. */
 @theme inline {
-  --color-night: #0b1626;
-  --color-stand: #13233a;
-  --color-stand-2: #1a2f4b;
-  --color-line: rgb(241 243 234 / 0.1);
-  --color-turf: #0e3b2b;
-  --color-turf-stripe: #124633;
-  --color-chalk: #f1f3ea;
-  --color-chalk-2: #b4bfcc;
-  --color-chalk-3: #94a1b3;
-  --color-armband: #ffb81c;
+  --color-night: #000000;
+  --color-stand: #141418;
+  --color-stand-2: #232329;
+  --color-line: rgb(255 255 255 / 0.1);
+  --color-turf: #0c3f29;
+  --color-turf-stripe: #0f4a31;
+  --color-chalk: #ffffff;
+  --color-chalk-2: #cbcbd2;
+  --color-chalk-3: #a3a3ad;
+  --color-dim: #70707c;
+  --color-armband: #ffffff;
   --color-signal: #27e0be;
   --color-flare: #ff4f5e;
-  /* chart series (validated: dark band, CVD and normal-vision separation on #13233a) */
-  --color-s-model: #d28e05;
+  /* chart series: our own model is the white line, the others are told apart by hue */
+  --color-s-model: #ffffff;
   --color-s-fpl: #338ced;
   --color-s-form: #e24d8b;
   --color-s-xg: #9887ef;
 
-  --font-display: var(--font-shoulders);
-  --font-sans: var(--font-archivo);
-  --font-heading: var(--font-shoulders);
+  --font-display: var(--font-mona);
+  --font-sans: var(--font-mona);
+  --font-heading: var(--font-mona);
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -56,53 +58,58 @@
   --default-transition-duration: 150ms;
   --default-transition-timing-function: var(--swift);
 
-  /* Type scale: ten sizes, 12 to 56 px, and nothing smaller. They reuse Tailwind's own names, because `cn` takes any
-     other name for a colour and drops it. Up to 16 px a size brings its leading; from 20 px the element decides
-     (.num and .heading are set tight). */
+  /* Type scale: twelve sizes, 12 to 112 px, and nothing smaller. They reuse Tailwind's own names, because `cn` takes
+     any other name for a colour and drops it. Up to 17 px a size brings its leading; from 20 px the element decides
+     (.num and .heading are set tight). The last two are for a stage only. */
   --text-xs: 0.75rem;
   --text-xs--line-height: 1rem;
-  --text-sm: 0.8125rem;
+  --text-sm: 0.875rem;
   --text-sm--line-height: 1.25rem;
-  --text-base: 0.875rem;
-  --text-base--line-height: 1.25rem;
-  --text-lg: 1rem;
-  --text-lg--line-height: 1.5rem;
+  --text-base: 0.9375rem;
+  --text-base--line-height: 1.375rem;
+  --text-lg: 1.0625rem;
+  --text-lg--line-height: 1.625rem;
   --text-xl: 1.25rem;
   --text-xl--line-height: initial;
   --text-2xl: 1.5rem;
   --text-2xl--line-height: initial;
   --text-3xl: 1.75rem;
   --text-3xl--line-height: initial;
-  --text-4xl: 2rem;
+  --text-4xl: 2.25rem;
   --text-4xl--line-height: initial;
-  --text-5xl: 2.5rem;
+  --text-5xl: 2.75rem;
   --text-5xl--line-height: initial;
   --text-6xl: 3.5rem;
   --text-6xl--line-height: initial;
+  --text-7xl: 5rem;
+  --text-7xl--line-height: initial;
+  --text-8xl: 7rem;
+  --text-8xl--line-height: initial;
 }
 
 :root {
   color-scheme: dark;
-  --background: #0b1626;
-  --foreground: #f1f3ea;
-  --card: #13233a;
-  --card-foreground: #f1f3ea;
-  --popover: #13233a;
-  --popover-foreground: #f1f3ea;
-  --primary: #ffb81c;
-  --primary-foreground: #0b1626;
-  --secondary: #1a2f4b;
-  --secondary-foreground: #f1f3ea;
-  --muted: #1a2f4b;
-  --muted-foreground: #b4bfcc;
-  --accent: #1a2f4b;
-  --accent-foreground: #f1f3ea;
+  --background: #000000;
+  --foreground: #ffffff;
+  --card: #141418;
+  --card-foreground: #ffffff;
+  --popover: #17171c;
+  --popover-foreground: #ffffff;
+  --primary: #ffffff;
+  --primary-foreground: #000000;
+  --secondary: #232329;
+  --secondary-foreground: #ffffff;
+  --muted: #232329;
+  --muted-foreground: #cbcbd2;
+  --accent: #232329;
+  --accent-foreground: #ffffff;
   --destructive: #ff4f5e;
-  --border: rgb(241 243 234 / 0.1);
-  --input: rgb(241 243 234 / 0.16);
-  --ring: #ffb81c;
-  --radius: 0.5rem;
+  --border: rgb(255 255 255 / 0.1);
+  --input: rgb(255 255 255 / 0.18);
+  --ring: #ffffff;
+  --radius: 1rem;
   --tab-h: 4rem;
+  --bar: 4.5rem; /* the header, laid over the top of a stage */
   --swift: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -122,66 +129,203 @@
   body {
     @apply bg-night text-chalk;
     min-height: 100dvh;
-    font-variation-settings: "wdth" 100;
+    overflow-x: clip;
   }
   :focus-visible {
     outline: 2px solid var(--color-armband);
     outline-offset: 2px;
   }
   ::selection {
-    background: rgb(255 184 28 / 0.35);
+    background: rgb(255 255 255 / 0.28);
   }
 }
 
 @layer components {
-  /* display numerals: stadium signage, optical size at display */
+  /* figures and titles: the same family as the text, drawn wide and heavy, like a broadcaster's titles */
   .num {
-    font-family: var(--font-shoulders);
-    font-variation-settings: "opsz" 72;
+    font-stretch: 112%;
     font-weight: 800;
-    line-height: 0.85;
-    letter-spacing: -0.01em;
+    line-height: 0.9;
+    letter-spacing: -0.04em;
   }
   .heading {
-    font-family: var(--font-shoulders);
-    font-variation-settings: "opsz" 40;
+    font-stretch: 112%;
     font-weight: 750;
-    line-height: 0.95;
+    line-height: 1.02;
+    letter-spacing: -0.03em;
   }
   /* cut with an ellipsis, a heading keeps room for its descenders */
   .heading.truncate {
     line-height: 1.2;
   }
+  /* columns of figures. Not `tabular-nums`: in this family it swaps the zero for a slashed one. */
   .tab {
-    font-variant-numeric: tabular-nums;
+    font-variant-numeric: lining-nums;
   }
   .narrow {
-    font-variation-settings: "wdth" 82;
+    font-stretch: 85%;
   }
   /* a player's name on the pitch: five to a line on a phone */
   .slim {
-    font-variation-settings: "wdth" 72;
+    font-stretch: 75%;
   }
-  /* the score-bug: slant-cut broadcast slab (signature element, used sparingly) */
-  .slab {
-    clip-path: polygon(0 0, 100% 0, calc(100% - var(--cut, 18px)) 100%, 0 100%);
+
+  /* A page is one column with a margin either side; a stage takes the whole width and starts under the header.
+     No 100vw: it counts the scrollbar. */
+  .page,
+  .stage {
+    display: grid;
+    grid-template-columns: [full-start] minmax(1.25rem, 1fr) [content-start] minmax(0, 82rem) [content-end] minmax(1.25rem, 1fr) [full-end];
+    align-content: start;
   }
-  .slab-l {
-    clip-path: polygon(var(--cut, 18px) 0, 100% 0, 100% 100%, 0 100%);
+  .page > * {
+    grid-column: content;
+    min-width: 0;
+  }
+  .page {
+    --top: 1.5rem;
+    padding-block: var(--top) 4rem;
+  }
+  .page > .stage {
+    grid-column: full;
+    margin-top: calc(-1 * (var(--bar) + var(--top)));
+    padding-top: var(--bar);
+  }
+  .stage > * {
+    grid-column: content;
+    min-width: 0;
+  }
+  @media (width >= 64rem) {
+    .page,
+    .stage {
+      grid-template-columns: [full-start] minmax(2.5rem, 1fr) [content-start] minmax(0, 82rem) [content-end] minmax(2.5rem, 1fr) [full-end];
+    }
+    .page {
+      --top: 2.5rem;
+      padding-bottom: 5rem;
+    }
+  }
+  /* the club's light, behind the cut-out: --lit is the club colour, darkened until white text stands out on it
+     (lib/color.ts, litColor) */
+  .stage {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    background: radial-gradient(
+      52% 78% at 72% 46%,
+      var(--lit) 0,
+      color-mix(in oklab, var(--lit) 62%, #000) 38%,
+      color-mix(in oklab, var(--lit) 18%, #000) 72%,
+      #000 100%
+    );
+  }
+  .stage::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    z-index: -1;
+    height: 45%;
+    background: linear-gradient(transparent, #000 90%);
+    pointer-events: none;
+  }
+  @media (width < 64rem) {
+    .stage {
+      background: radial-gradient(
+        110% 26rem at 56% 15rem,
+        var(--lit) 0,
+        color-mix(in oklab, var(--lit) 58%, #000) 46%,
+        color-mix(in oklab, var(--lit) 14%, #000) 84%,
+        #000 100%
+      );
+    }
+  }
+  /* a panel lit from one side */
+  .lit {
+    background: linear-gradient(100deg, var(--color-stand) 30%, color-mix(in oklab, var(--lit) 82%, #000));
+  }
+  /* a poster: the club's colour from top to bottom, black at the foot where the name is */
+  .poster {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    border-radius: var(--radius-lg);
+    background: linear-gradient(170deg, var(--lit), color-mix(in oklab, var(--lit) 45%, #000) 78%);
+  }
+  .poster::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    z-index: 0;
+    height: 48%;
+    background: linear-gradient(transparent, rgb(0 0 0 / 0.88) 72%);
+    transition: opacity 200ms var(--swift);
+  }
+  /* the two clubs of a match, each lighting its own side */
+  .versus {
+    background:
+      radial-gradient(75% 105% at 0 30%, color-mix(in oklab, var(--home) 78%, #000), transparent 72%),
+      radial-gradient(75% 105% at 100% 30%, color-mix(in oklab, var(--away) 78%, #000), transparent 72%), var(--color-stand);
+  }
+
+  /* the main action, and the one beside it */
+  .btn,
+  .btn-2 {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    padding-inline: 1.25rem;
+    border-radius: 999px;
+    font-size: var(--text-base);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .btn {
+    background-color: #fff;
+    color: #000;
+  }
+  .btn:hover {
+    background-color: #dcdce1;
+  }
+  .btn-2 {
+    background-color: rgb(255 255 255 / 0.13);
+    color: #fff;
+  }
+  .btn-2:hover {
+    background-color: rgb(255 255 255 / 0.22);
+  }
+
+  /* the header: clear over a stage, black once the page has moved under it */
+  .topbar {
+    background-image: linear-gradient(rgb(0 0 0 / 0.55), transparent);
+  }
+  @media (width >= 64rem) {
+    .topbar {
+      background-color: rgb(0 0 0 / 0.9);
+    }
+    @supports (animation-timeline: scroll()) {
+      .topbar {
+        background-color: transparent;
+        animation: topbar linear both;
+        animation-timeline: scroll(root);
+        animation-range: 0 10rem;
+      }
+    }
   }
   /* one icon set, one line weight; 16 px in the page, 20 px in the phone's bar and for closing a panel */
   .lucide {
     stroke-width: 1.5;
   }
-  /* club kit stripe on list rows */
+  /* a row lit by the club's colour, from the side of the cut-out */
   .kit {
-    box-shadow: inset 4px 0 0 var(--kit, var(--color-chalk-3));
+    background-image: linear-gradient(90deg, color-mix(in oklab, var(--kit, transparent) 52%, transparent), transparent min(16rem, 60%));
   }
   /* one choice among a few: as tall as the fields beside it (44 px). The whole height is the target, the mark is
      drawn 4 px inside it, and the chosen item is read from its ARIA state. */
   .seg {
     display: flex;
-    border-radius: var(--radius-md);
+    border-radius: 1.375rem;
     background-color: var(--color-stand);
   }
   .seg > * {
@@ -200,18 +344,20 @@
     position: absolute;
     inset: 4px;
     z-index: -1;
-    border-radius: calc(var(--radius-md) - 4px);
+    border-radius: 1.125rem;
   }
   .seg > *:hover {
     color: var(--color-chalk);
   }
   .seg > :is([aria-checked="true"], [aria-selected="true"], [aria-pressed="true"], [aria-current="page"]) {
-    color: var(--color-chalk);
+    color: #000;
     font-weight: 600;
   }
+  .seg > :is([aria-checked="true"], [aria-selected="true"], [aria-pressed="true"], [aria-current="page"]) * {
+    color: inherit;
+  }
   .seg > :is([aria-checked="true"], [aria-selected="true"], [aria-pressed="true"], [aria-current="page"])::before {
-    background-color: rgb(241 243 234 / 0.14);
-    box-shadow: inset 0 0 0 1px rgb(241 243 234 / 0.45);
+    background-color: #fff;
   }
   /* data tables: 8 px around every cell, 16 px at both ends (--edge: 0px inside a padded card) */
   .data :is(th, td) {
@@ -223,13 +369,12 @@
   .data :is(th, td):last-child {
     padding-right: var(--edge, 1rem);
   }
+  /* the pitch at night: mown stripes across, a pool of light in the middle, dark towards the foot */
   .turf {
     background-color: var(--color-turf);
-    background-image: repeating-linear-gradient(
-      90deg,
-      var(--color-turf) 0 10%,
-      var(--color-turf-stripe) 10% 20%
-    );
+    background-image:
+      radial-gradient(75% 55% at 50% 38%, rgb(255 255 255 / 0.13), transparent 72%), linear-gradient(transparent 50%, rgb(0 0 0 / 0.5)),
+      repeating-linear-gradient(var(--color-turf-stripe) 0 10%, var(--color-turf) 10% 20%);
   }
   .scroll-x {
     overflow-x: auto;
@@ -265,6 +410,12 @@
   }
   100% {
     --more: 0px;
+  }
+}
+
+@keyframes topbar {
+  to {
+    background-color: rgb(0 0 0 / 0.92);
   }
 }
 

@@ -136,7 +136,7 @@ export function LeagueBoard({ clubs }: { clubs: Record<number, Club> }) {
       <EntryBar onSubmit={follow} busy={busy} label="Show my leagues" onReload={list || !saved ? undefined : () => void fetchList(saved)} />
 
       {error && (
-        <p role="alert" className="mt-4 rounded-md border border-flare/50 bg-flare/10 px-4 py-3 text-base text-chalk">
+        <p role="alert" className="mt-4 rounded-lg bg-flare/16 px-4 py-3 text-base text-chalk">
           {error}
         </p>
       )}

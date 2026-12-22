@@ -130,7 +130,7 @@ export function PlayerTable({ rows, horizon }: { rows: ScoutRow[]; horizon: numb
           Showing {shown.length} of {list.length}
         </span>
         {list.length > limit && (
-          <button onClick={() => setLimit((l) => l + 40)} className="min-h-11 rounded-md border border-line px-4 text-chalk hover:bg-stand-2">
+          <button onClick={() => setLimit((l) => l + 40)} className="btn-2">
             Show more
           </button>
         )}

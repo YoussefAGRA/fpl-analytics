@@ -15,12 +15,12 @@ export const metadata: Metadata = {
 };
 
 const METHOD: Record<string, { label: string; note: string; color: string }> = {
-  model: { label: "FPL Edge", note: "Our projections", color: "#d28e05" },
-  model_matchup: { label: "FPL Edge + matchups", note: "With style-versus-weakness adjustments", color: "#d28e05" },
+  model: { label: "FPL Edge", note: "Our projections", color: "#ffffff" },
+  model_matchup: { label: "FPL Edge + matchups", note: "With style-versus-weakness adjustments", color: "#ffffff" },
   fpl_xp: { label: "FPL expected points", note: "The last figure FPL published before the deadline", color: "#338ced" },
   form: { label: "FPL form", note: "Average points over the last 30 days", color: "#e24d8b" },
   xg_only: { label: "xG and xA only", note: "Attacking numbers, no minutes or defence model", color: "#9887ef" },
-  fpl_xp_post: { label: "FPL xP, archived after the gameweek", note: "Contains the result: shown only to explain the trap", color: "#94a1b3" },
+  fpl_xp_post: { label: "FPL xP, archived after the gameweek", note: "Contains the result: shown only to explain the trap", color: "#a3a3ad" },
 };
 const ORDER = ["model", "model_matchup", "fpl_xp", "xg_only", "form"];
 

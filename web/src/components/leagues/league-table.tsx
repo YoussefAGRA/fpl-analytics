@@ -107,7 +107,7 @@ export function LeagueTable({ view, me, rival, onCompare }: { view: LeagueView; 
           {view.teams.some((t) => !t.read) ? "Some teams could not be read: FPL's own figures are shown for them." : ""}
         </p>
         {view.teams.length > FIRST && (
-          <button type="button" onClick={() => setAll(!all)} aria-expanded={all} className="min-h-11 rounded-md border border-line px-4 text-base text-chalk-2 hover:text-chalk">
+          <button type="button" onClick={() => setAll(!all)} aria-expanded={all} className="btn-2">
             {all ? `Show the first ${FIRST}` : `Show all ${view.teams.length}`}
           </button>
         )}

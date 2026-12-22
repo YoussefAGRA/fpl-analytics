@@ -170,7 +170,7 @@ export function MyTeam({ teams, riskReady, preset }: { teams: TeamLook; riskRead
       {!preset && <EntryBar onSubmit={follow} busy={busy !== null} label="Load my team" onReload={() => saved && void load(saved)} />}
 
       {error && (
-        <p role="alert" className="rounded-md border border-flare/50 bg-flare/10 px-4 py-3 text-base text-chalk">
+        <p role="alert" className="rounded-lg bg-flare/16 px-4 py-3 text-base text-chalk">
           {error}
         </p>
       )}
@@ -285,7 +285,7 @@ export function MyTeam({ teams, riskReady, preset }: { teams: TeamLook; riskRead
                           type="button"
                           onClick={() => setExclude((x) => x.filter((i) => i !== id))}
                           aria-label={`Allow ${named(id)} again`}
-                          className="flex min-h-11 items-center gap-2 rounded-md border border-line px-3 text-sm text-chalk-2 hover:text-chalk"
+                          className="btn-2"
                         >
                           <span className="max-w-[8rem] truncate line-through decoration-flare">{named(id)}</span>
                           <X className="size-4 text-chalk-3" aria-hidden />
@@ -300,7 +300,7 @@ export function MyTeam({ teams, riskReady, preset }: { teams: TeamLook; riskRead
           <button
             onClick={() => runPlan(entry, current)}
             disabled={busy !== null}
-            className="mt-4 min-h-11 w-full rounded-md bg-armband px-5 font-semibold text-night disabled:opacity-60 sm:w-auto"
+            className="btn mt-4 w-full disabled:opacity-60 sm:w-auto"
           >
             {busy === "plan" ? "Planning" : "Plan transfers"}
           </button>
@@ -379,7 +379,7 @@ export function MyTeam({ teams, riskReady, preset }: { teams: TeamLook; riskRead
                   </tbody>
                 </table>
               </div>
-              <p className="mt-2 text-xs text-chalk-3">Amber: the best week for each chip in this window. A chip is often worth saving for a double gameweek later.</p>
+              <p className="mt-2 text-xs text-chalk-3">White: the best week for each chip in this window. A chip is often worth saving for a double gameweek later.</p>
             </div>
           )}
         </div>

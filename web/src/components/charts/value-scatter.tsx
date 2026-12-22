@@ -46,27 +46,27 @@ export function ValueScatter({ points }: { points: ScatterPoint[] }) {
         <svg viewBox={`0 0 ${W} ${H}`} className="block size-full" role="img" aria-label="Expected against actual goal involvements per 90, last 10 matches">
           {ticks.map((t) => (
             <g key={t}>
-              <line x1={M.l} x2={W - M.r} y1={sy(t)} y2={sy(t)} stroke="rgb(241 243 234 / 0.07)" />
-              <text x={M.l - 6} y={sy(t)} textAnchor="end" dominantBaseline="middle" fill="#94a1b3" fontSize={12}>
+              <line x1={M.l} x2={W - M.r} y1={sy(t)} y2={sy(t)} stroke="rgb(255 255 255 / 0.07)" />
+              <text x={M.l - 6} y={sy(t)} textAnchor="end" dominantBaseline="middle" fill="#a3a3ad" fontSize={12}>
                 {t.toFixed(2)}
               </text>
-              <text x={sx(t)} y={H - M.b + 16} textAnchor="middle" fill="#94a1b3" fontSize={12}>
+              <text x={sx(t)} y={H - M.b + 16} textAnchor="middle" fill="#a3a3ad" fontSize={12}>
                 {t.toFixed(2)}
               </text>
             </g>
           ))}
-          <line x1={sx(0)} y1={sy(0)} x2={sx(max)} y2={sy(max)} stroke="rgb(241 243 234 / 0.35)" strokeDasharray="4 4" />
-          <text x={W - M.r} y={sy(under) + 14} textAnchor="end" fill="#b4bfcc" fontSize={12}>
+          <line x1={sx(0)} y1={sy(0)} x2={sx(max)} y2={sy(max)} stroke="rgb(255 255 255 / 0.35)" strokeDasharray="4 4" />
+          <text x={W - M.r} y={sy(under) + 14} textAnchor="end" fill="#cbcbd2" fontSize={12}>
             returns match chances
           </text>
-          <text x={W - M.r} y={H - 4} textAnchor="end" fill="#94a1b3" fontSize={12}>
+          <text x={W - M.r} y={H - 4} textAnchor="end" fill="#a3a3ad" fontSize={12}>
             Expected goals + assists per 90
           </text>
-          <text x={0} y={12} fill="#94a1b3" fontSize={12}>
+          <text x={0} y={12} fill="#a3a3ad" fontSize={12}>
             Actual goals + assists per 90
           </text>
           {order.map((p) => {
-            const c = p.flag ? COLOR[p.flag] : "#94a1b3";
+            const c = p.flag ? COLOR[p.flag] : "#a3a3ad";
             return (
               <circle
                 key={p.id}
@@ -75,7 +75,7 @@ export function ValueScatter({ points }: { points: ScatterPoint[] }) {
                 r={p.flag ? 5 : 3.5}
                 fill={c}
                 fillOpacity={p.flag ? 1 : 0.45}
-                stroke="#13233a"
+                stroke="#141418"
                 strokeWidth={p.flag ? 2 : 1}
                 className="cursor-pointer"
                 onPointerEnter={() => setHover(p)}

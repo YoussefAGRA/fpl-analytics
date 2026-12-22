@@ -56,11 +56,11 @@ export function EntryForm({ onSubmit, busy, label, onCancel }: { onSubmit: Submi
           className="min-h-11 w-full rounded-md border border-line bg-night px-3 text-chalk placeholder:text-chalk-3 focus:border-armband focus:outline-none"
         />
       </label>
-      <button type="submit" disabled={busy} className="min-h-11 rounded-md bg-armband px-5 font-semibold text-night disabled:opacity-60">
+      <button type="submit" disabled={busy} className="btn disabled:opacity-60">
         {busy ? "Loading" : label}
       </button>
       {onCancel && (
-        <button type="button" onClick={onCancel} className="min-h-11 rounded-md border border-line px-4 text-base text-chalk-2 hover:text-chalk">
+        <button type="button" onClick={onCancel} className="btn-2">
           Cancel
         </button>
       )}

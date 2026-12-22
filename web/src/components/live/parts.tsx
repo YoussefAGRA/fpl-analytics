@@ -75,8 +75,8 @@ function Card({ p, club, matches, counting }: { p: LivePlayer; club?: Club; matc
   return (
     <div className="flex max-w-20 min-w-0 flex-1 flex-col items-center @lg:w-24 @lg:max-w-none @lg:flex-none">
       <span className="relative">
-        <PlayerPhoto src={p.photo} name={p.name} glow={club?.colors.glow} size={46} className="@lg:hidden" />
-        <PlayerPhoto src={p.photo} name={p.name} glow={club?.colors.glow} size={58} className="@max-lg:hidden" />
+        <PlayerPhoto src={p.photo} name={p.name} size={46} className="@lg:hidden" />
+        <PlayerPhoto src={p.photo} name={p.name} size={58} className="@max-lg:hidden" />
         {(p.captain || p.vice) && (
           <span
             className={cn(
@@ -175,7 +175,7 @@ export function UpdatedBar({ view, busy, onRefresh }: { view: { anyLive: boolean
         type="button"
         onClick={onRefresh}
         disabled={busy}
-        className="inline-flex min-h-11 items-center gap-2 rounded-md border border-line px-4 text-base text-chalk-2 hover:text-chalk disabled:opacity-60"
+        className="btn-2 disabled:opacity-60"
       >
         <RefreshCw className={cn("size-4", busy && "animate-spin")} aria-hidden />
         {busy ? "Refreshing" : "Refresh"}

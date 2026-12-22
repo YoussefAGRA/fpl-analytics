@@ -144,7 +144,7 @@ export function FixtureWeeks({ weeks, current, over, clubs }: { weeks: Week[]; c
             Gameweek {gw} scores
           </h2>
           {error && (
-            <p role="alert" className="mb-4 rounded-md border border-flare/50 bg-flare/10 px-4 py-3 text-base text-chalk">
+            <p role="alert" className="mb-4 rounded-lg bg-flare/16 px-4 py-3 text-base text-chalk">
               {error}
             </p>
           )}
@@ -161,7 +161,7 @@ export function FixtureWeeks({ weeks, current, over, clubs }: { weeks: Week[]; c
               ))}
             </div>
           ) : (
-            <button type="button" onClick={() => void refresh()} className="min-h-11 rounded-md border border-line px-4 text-base text-chalk hover:bg-stand-2">
+            <button type="button" onClick={() => void refresh()} className="btn-2">
               Try again
             </button>
           )}

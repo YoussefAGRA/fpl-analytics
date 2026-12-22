@@ -7,10 +7,10 @@ import type { Chip, FdrFx, Fx, TeamMeta } from "@/lib/types";
 
 export function PageTitle({ title, sub, children }: { title: string; sub?: string; children?: React.ReactNode }) {
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
-      <div className="max-w-[60ch]">
-        <h1 className="heading text-5xl text-chalk md:text-6xl">{title}</h1>
-        {sub && <p className="mt-2 text-lg text-chalk-2">{sub}</p>}
+    <div className="mb-7 flex flex-wrap items-end justify-between gap-4 lg:mb-10">
+      <div>
+        <h1 className="heading text-5xl text-balance text-chalk lg:text-7xl">{title}</h1>
+        {sub && <p className="mt-3 max-w-[62ch] text-lg text-pretty text-chalk-2">{sub}</p>}
       </div>
       {children}
     </div>
@@ -33,13 +33,13 @@ export function Section({
   id?: string;
 }) {
   return (
-    <section className={cn("mt-10 scroll-mt-6 first:mt-0", className)} id={id} aria-labelledby={id ? `${id}-h` : undefined}>
-      <div className="mb-3 flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
+    <section className={cn("mt-12 scroll-mt-6 first:mt-0 lg:mt-16 lg:scroll-mt-24", className)} id={id} aria-labelledby={id ? `${id}-h` : undefined}>
+      <div className="mb-4 flex flex-wrap items-end justify-between gap-x-6 gap-y-3 lg:mb-5">
         <div>
-          <h2 id={id ? `${id}-h` : undefined} className="heading text-3xl text-chalk">
+          <h2 id={id ? `${id}-h` : undefined} className="heading text-2xl text-chalk lg:text-3xl">
             {title}
           </h2>
-          {sub && <p className="mt-1 max-w-[65ch] text-base text-chalk-3">{sub}</p>}
+          {sub && <p className="mt-2 max-w-[68ch] text-base text-pretty text-chalk-3">{sub}</p>}
         </div>
         {action}
       </div>
@@ -88,7 +88,7 @@ export function Meter({ value, max = 1, tone = "chalk", label }: { value: number
 }
 
 export function KitRow({ color, href, children, className }: { color?: string; href?: string; children: React.ReactNode; className?: string }) {
-  const cls = cn("kit flex min-h-14 items-center gap-3 rounded-md bg-stand pr-3 pl-4", href && "transition-colors hover:bg-stand-2", className);
+  const cls = cn("kit flex min-h-16 items-center gap-3 rounded-md bg-stand pr-4 pl-3", href && "transition-[background-color] hover:bg-stand-2", className);
   const style = { "--kit": color } as React.CSSProperties;
   return href ? (
     <Link href={href} className={cls} style={style}>
@@ -114,8 +114,8 @@ export function Opp({ fx, team, compact = false }: { fx: Fx; team?: TeamMeta; co
 }
 
 // Fixture difficulty: a diverging scale, easy (teal) -> neutral grey -> hard (red).
-export const FDR_BG = ["", "#16735f", "#245b55", "#3a4658", "#7d3442", "#a82f3e"];
-export const FDR_TEXT = ["", "#f1f3ea", "#f1f3ea", "#f1f3ea", "#f1f3ea", "#f1f3ea"];
+export const FDR_BG = ["", "#16735f", "#245b55", "#3a3a42", "#7d3442", "#a82f3e"];
+export const FDR_TEXT = ["", "#ffffff", "#ffffff", "#ffffff", "#ffffff", "#ffffff"];
 
 export function FdrCell({ fx, team, mode, showLabel = true }: { fx: FdrFx; team?: Pick<TeamMeta, "short" | "name">; mode: "att" | "def"; showLabel?: boolean }) {
   const r = mode === "att" ? fx.att : fx.def;
@@ -137,5 +137,5 @@ export function FdrCell({ fx, team, mode, showLabel = true }: { fx: FdrFx; team?
 }
 
 export function EmptyNote({ children }: { children: React.ReactNode }) {
-  return <p className="rounded-md border border-dashed border-line px-4 py-6 text-center text-base text-chalk-3">{children}</p>;
+  return <p className="rounded-lg bg-stand px-4 py-8 text-center text-base text-chalk-3">{children}</p>;
 }

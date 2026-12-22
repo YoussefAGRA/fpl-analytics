@@ -93,7 +93,7 @@ export function ChipPlan({ data, people, teams, gws }: { data: ChipPlanData; peo
         </table>
       </div>
       <p className="mt-2 text-xs text-chalk-3">
-        Each cell: extra expected points of that chip in that week alone, against the plan without chips (a Wildcard: over the whole window). Amber: the
+        Each cell: extra expected points of that chip in that week alone, against the plan without chips (a Wildcard: over the whole window). White: the
         recommended week, chosen by solving the full plan with the chips in place. A dot: outside the chip&apos;s window. A dash: not
         estimated (a Wildcard that can wait).
         {waits.length > 0 && " Chips that can wait are only placed on a double or a blank gameweek: their value later is beyond the six-week projections."}
@@ -119,7 +119,7 @@ export function ChipPlan({ data, people, teams, gws }: { data: ChipPlanData; peo
             type="button"
             onClick={() => setShow((v) => !v)}
             aria-expanded={show}
-            className="min-h-11 rounded-md border border-line px-4 text-base text-chalk hover:bg-stand-2"
+            className="btn-2"
           >
             {show ? "Hide the plan with these chips" : "Show the plan with these chips"}
           </button>

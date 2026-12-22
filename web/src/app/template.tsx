@@ -16,5 +16,9 @@ export default function Template({ children }: { children: React.ReactNode }) {
     void el.offsetWidth; // restart the animation when the page is shown again
     el.classList.add("page-enter");
   });
-  return <div ref={ref}>{children}</div>;
+  return (
+    <div ref={ref} className="page">
+      {children}
+    </div>
+  );
 }

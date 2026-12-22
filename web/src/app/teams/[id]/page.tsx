@@ -3,9 +3,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Chips, EmptyNote, FdrCell, Opp, Section, Stat } from "@/components/bits";
 import { ShotMap } from "@/components/charts/shot-map";
+import { CountUp } from "@/components/count-up";
 import { PlayerLine } from "@/components/player-line";
-import { TeamBadge } from "@/components/team-badge";
-import { kitColor } from "@/lib/color";
+import { Stage, StageName } from "@/components/stage";
+import { litColor } from "@/lib/color";
 import { getMeta, getPlayers, getTeamDetail, getTeams, playerByCode, teamMap } from "@/lib/data";
 import { num, pct, prevSeason, signed } from "@/lib/format";
 import type { Indexed } from "@/lib/types";
@@ -49,42 +50,45 @@ export default async function TeamPage({ params }: PageProps<"/teams/[id]">) {
 
   return (
     <>
-      <header className="relative overflow-hidden rounded-xl bg-stand p-4 md:p-7">
-        <div aria-hidden className="absolute inset-0" style={{ background: `radial-gradient(70% 120% at 100% 0%, ${kitColor(t)}38, transparent 65%)` }} />
-        <div className="relative flex flex-wrap items-center justify-between gap-x-8 gap-y-5">
-          <div className="flex min-w-0 items-center gap-4">
-            <TeamBadge team={t} size={72} />
-            <div className="min-w-0">
-              <h1 className="heading text-5xl md:text-6xl">{t.name}</h1>
-              <ol className="mt-2 flex gap-1" aria-label="Last results, oldest first">
-                {t.form.slice(-6).map((f, i) => (
-                  <li
-                    key={i}
-                    title={`${f.res} ${f.gf}-${f.ga} v ${teams.get(f.opp)?.short ?? "?"}`}
-                    className={cn(
-                      "grid size-7 shrink-0 place-items-center rounded-sm text-xs font-bold",
-                      f.res === "W" ? "bg-signal text-night" : f.res === "L" ? "bg-flare text-night" : "bg-chalk-3 text-night",
-                    )}
-                  >
-                    {f.res}
-                  </li>
-                ))}
-              </ol>
+      <Stage lit={litColor(t)} crest={t} labelledby="club-h">
+        <h1 id="club-h" className="heading text-white">
+          <StageName>{t.name}</StageName>
+        </h1>
+        <ol className="mt-5 flex gap-1.5" aria-label="Last results, oldest first">
+          {t.form.slice(-6).map((f, i) => (
+            <li
+              key={i}
+              title={`${f.res} ${f.gf}-${f.ga} v ${teams.get(f.opp)?.short ?? "?"}`}
+              className={cn(
+                "grid size-8 shrink-0 place-items-center rounded-full text-sm font-bold",
+                f.res === "W" ? "bg-white text-black" : f.res === "L" ? "bg-black/55 text-white" : "bg-[#a3a3ad] text-black",
+              )}
+            >
+              {f.res}
+            </li>
+          ))}
+        </ol>
+        <div className="mt-8 flex gap-10 lg:gap-14">
+          {[
+            ["expected goals for, per match", t.xg_for],
+            ["expected goals against", t.xg_against],
+          ].map(([label, value]) => (
+            <div key={label} className="max-w-36">
+              <div className="num -ml-[0.04em] text-6xl text-white lg:text-7xl">
+                <CountUp text={num(value as number, 2)} />
+              </div>
+              <p className="mt-2 text-sm text-white/85">{label}</p>
             </div>
-          </div>
-          <div className="flex gap-8">
-            <Stat label="xG for per match" value={num(t.xg_for, 2)} />
-            <Stat label="xG against" value={num(t.xg_against, 2)} />
-          </div>
+          ))}
         </div>
-        {t.chips.length > 0 && <Chips chips={t.chips} className="relative mt-4" />}
-      </header>
+        {t.chips.length > 0 && <Chips chips={t.chips} className="mt-6" />}
+      </Stage>
 
       <Section title="Fixtures" id="fixtures">
         <div className="scroll-x" tabIndex={0} role="region" aria-label="Fixtures, scrolls sideways">
           <div className="grid min-w-[40rem] grid-cols-6 gap-2">
             {t.fdr.map((g) => (
-              <div key={g.gw} className="rounded-md bg-stand p-2">
+              <div key={g.gw} className="rounded-md bg-stand p-3">
                 <div className="mb-2 text-xs text-chalk-3">GW{g.gw}</div>
                 {g.fixtures.length ? (
                   g.fixtures.map((f, k) => (
@@ -113,7 +117,7 @@ export default async function TeamPage({ params }: PageProps<"/teams/[id]">) {
           <EmptyNote>Not enough matches yet to profile this defence.</EmptyNote>
         ) : (
           <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-            <div className="rounded-lg bg-stand p-4">
+            <div className="rounded-lg bg-stand p-4 lg:p-6">
               {detail && detail.conceded.length > 0 ? (
                 <ShotMap
                   shots={detail.conceded}
@@ -125,7 +129,7 @@ export default async function TeamPage({ params }: PageProps<"/teams/[id]">) {
                 <EmptyNote>No conceded shots recorded.</EmptyNote>
               )}
             </div>
-            <div className="space-y-4 rounded-lg bg-stand p-4">
+            <div className="space-y-5 rounded-lg bg-stand p-4 lg:p-6">
               <div className="grid grid-cols-3 gap-3">
                 <Stat label="npxG against" value={num(v.npxga_per_match, 2)} sub={`${v.level_index} (100 = average)`} />
                 <Stat label="Home" value={num(v.npxga_home, 2)} />
@@ -135,7 +139,7 @@ export default async function TeamPage({ params }: PageProps<"/teams/[id]">) {
               <IndexBars title="By zone" items={v.zones} labels={meta.zones} />
               <IndexBars title="By situation" items={v.situations} labels={SITUATION} />
               <IndexBars title="By side" items={v.flanks} labels={FLANK} />
-              <p className="text-xs text-chalk-3">Bars compare with the league average; amber marks a weak spot attackers can target.</p>
+              <p className="text-xs text-chalk-3">Bars compare with the league average; white marks a weak spot attackers can target.</p>
               <p className="text-sm text-chalk-2">
                 Headers: {pct(v.headers.share)} of chances conceded, {signed((v.headers.index - 1) * 100, 0)}% against the league average.
               </p>
@@ -207,7 +211,7 @@ function IndexBars({ title, items, labels }: { title: string; items: Record<stri
               <span className="relative h-2 rounded-full bg-stand-2">
                 <span className="absolute inset-y-[-3px] left-1/2 w-px bg-chalk-3" />
                 <span
-                  className={cn("absolute inset-y-0 rounded-full", d > 0.1 ? "bg-armband" : "bg-chalk-3")}
+                  className={cn("absolute inset-y-0 rounded-full", d > 0.1 ? "bg-chalk" : "bg-dim")}
                   style={d >= 0 ? { left: "50%", width: `${d * 50}%` } : { right: "50%", width: `${-d * 50}%` }}
                 />
               </span>

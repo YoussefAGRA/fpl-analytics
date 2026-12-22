@@ -3,18 +3,16 @@
 import Image from "next/image";
 import { useState } from "react";
 
-/** Player cut-out over a glow in the club colour. Falls back to initials when the photo is missing. */
+/** Small player cut-out for rows and the pitch. Falls back to initials when the photo is missing. */
 export function PlayerPhoto({
   src,
   name,
-  glow,
   size = 56,
   priority = false,
   className = "",
 }: {
   src: string | null;
   name: string;
-  glow?: string;
   size?: number;
   priority?: boolean;
   className?: string;
@@ -30,11 +28,7 @@ export function PlayerPhoto({
   return (
     <span
       className={`relative inline-block shrink-0 overflow-hidden ${className}`}
-      style={{
-        width: size,
-        height: h,
-        background: `radial-gradient(70% 60% at 50% 70%, ${glow ?? "#8794a6"}55, transparent 70%)`,
-      }}
+      style={{ width: size, height: h }}
     >
       {src && !failed ? (
         <Image

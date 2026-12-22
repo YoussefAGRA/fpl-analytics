@@ -89,7 +89,7 @@ export function Compare({
                   onToggle(p.id);
                   setQuery("");
                 }}
-                className="flex min-h-11 items-center gap-2 rounded-md border border-line px-3 text-sm text-chalk-2 hover:border-chalk-3 hover:text-chalk"
+                className="btn-2"
               >
                 <span className="text-chalk">{p.name}</span>
                 <span className="text-xs text-chalk-3">

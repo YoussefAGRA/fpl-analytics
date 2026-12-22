@@ -1,0 +1,31 @@
+import Link from "next/link";
+import { Countdown } from "@/components/countdown";
+import { TopNav } from "@/components/shell/nav";
+import { getMeta } from "@/lib/data";
+import { kickoffLabel } from "@/lib/format";
+
+/** On every page: the name of the site, its sections on a wide screen, and the time left before the deadline. */
+export function TopBar() {
+  const meta = getMeta();
+  const gw = meta.state.next;
+  const deadline = meta.deadlines[String(gw)] ?? meta.state.next_deadline;
+  return (
+    <header className="topbar relative z-40 pt-[env(safe-area-inset-top)] lg:sticky lg:top-0">
+      <div className="mx-auto flex h-[var(--bar)] max-w-[87rem] items-center gap-3 px-5 lg:gap-4 lg:px-10 xl:gap-6">
+        <Link href="/" className="-ml-1 flex min-h-11 shrink-0 items-center px-1 text-xl leading-none font-extrabold tracking-tight font-stretch-125% text-white">
+          FPL Edge
+          <span className="sr-only">, home</span>
+        </Link>
+        <TopNav />
+        <p
+          className="ml-auto flex min-h-9 items-center gap-1 rounded-full bg-black/45 px-4 text-sm whitespace-nowrap text-white/85"
+          title={`Gameweek ${gw} deadline: ${kickoffLabel(deadline, { day: "numeric", month: "short" })}`}
+        >
+          <span className="max-xl:hidden">Gameweek {gw} locks in</span>
+          <span className="xl:hidden">GW{gw} in</span>
+          <Countdown to={deadline} className="font-semibold text-white" />
+        </p>
+      </div>
+    </header>
+  );
+}

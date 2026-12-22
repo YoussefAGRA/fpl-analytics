@@ -20,25 +20,25 @@ export function Calibration({ rows, label, max = 0.6 }: { rows: { p: number; hit
       <svg viewBox={`0 0 ${W} ${H}`} className="block size-full" role="img" aria-label={label}>
         {ticks.map((t) => (
           <g key={t}>
-            <line x1={M.l} x2={W - M.r} y1={sy(t)} y2={sy(t)} stroke="rgb(241 243 234 / 0.07)" />
-            <text x={M.l - 6} y={sy(t)} textAnchor="end" dominantBaseline="middle" fill="#94a1b3" fontSize={12}>
+            <line x1={M.l} x2={W - M.r} y1={sy(t)} y2={sy(t)} stroke="rgb(255 255 255 / 0.07)" />
+            <text x={M.l - 6} y={sy(t)} textAnchor="end" dominantBaseline="middle" fill="#a3a3ad" fontSize={12}>
               {Math.round(t * 100)}%
             </text>
-            <text x={sx(t)} y={H - M.b + 15} textAnchor="middle" fill="#94a1b3" fontSize={12}>
+            <text x={sx(t)} y={H - M.b + 15} textAnchor="middle" fill="#a3a3ad" fontSize={12}>
               {Math.round(t * 100)}%
             </text>
           </g>
         ))}
-        <line x1={sx(0)} y1={sy(0)} x2={sx(top)} y2={sy(top)} stroke="rgb(241 243 234 / 0.35)" strokeDasharray="4 4" />
-        <text x={W - M.r} y={H - 3} textAnchor="end" fill="#94a1b3" fontSize={12}>
+        <line x1={sx(0)} y1={sy(0)} x2={sx(top)} y2={sy(top)} stroke="rgb(255 255 255 / 0.35)" strokeDasharray="4 4" />
+        <text x={W - M.r} y={H - 3} textAnchor="end" fill="#a3a3ad" fontSize={12}>
           Predicted
         </text>
-        <text x={M.l + 4} y={M.t} dominantBaseline="hanging" fill="#94a1b3" fontSize={12}>
+        <text x={M.l + 4} y={M.t} dominantBaseline="hanging" fill="#a3a3ad" fontSize={12}>
           Happened
         </text>
-        <polyline points={rows.map((r) => `${sx(r.p)},${sy(r.hit)}`).join(" ")} fill="none" stroke="#d28e05" strokeWidth={2} strokeLinejoin="round" />
+        <polyline points={rows.map((r) => `${sx(r.p)},${sy(r.hit)}`).join(" ")} fill="none" stroke="#ffffff" strokeWidth={2} strokeLinejoin="round" />
         {rows.map((r) => (
-          <circle key={r.p} cx={sx(r.p)} cy={sy(r.hit)} r={4 + 6 * Math.sqrt(r.n / nMax)} fill="#d28e05" stroke="#13233a" strokeWidth={2}>
+          <circle key={r.p} cx={sx(r.p)} cy={sy(r.hit)} r={4 + 6 * Math.sqrt(r.n / nMax)} fill="#ffffff" stroke="#141418" strokeWidth={2}>
             <title>{`Predicted ${pct(r.p, 1)}, happened ${pct(r.hit, 1)} (${r.n.toLocaleString("en-GB")} cases)`}</title>
           </circle>
         ))}

@@ -58,7 +58,7 @@ export function Season({ history, live }: { history: EntryHistoryRow[]; live: nu
               x="gw"
               xLabel="gw"
               xTick="gw"
-              series={[{ key: "rank", label: "Overall rank", color: "#d28e05" }]}
+              series={[{ key: "rank", label: "Overall rank", color: "#ffffff" }]}
               reversed
               log
               format={full}
@@ -79,7 +79,7 @@ export function Season({ history, live }: { history: EntryHistoryRow[]; live: nu
               x="gw"
               xLabel="gw"
               xTick="gw"
-              series={[{ key: "value", label: "Team value", color: "#d28e05" }]}
+              series={[{ key: "value", label: "Team value", color: "#ffffff" }]}
               format={money}
               tickFormat={(v) => `£${v}m`}
               yTicks={valueTicks(history.map((h) => h.value))}

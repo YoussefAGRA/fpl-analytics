@@ -7,7 +7,7 @@ export type SeriesDef = { key: string; label: string; color: string; dashed?: bo
 type Fmt = "raw" | "gw" | "first-word";
 const fmt = (f: Fmt) => (v: string | number) => (f === "gw" ? `GW${v}` : f === "first-word" ? String(v).split(" ")[0] : String(v));
 
-const AXIS = { stroke: "rgb(241 243 234 / 0.15)", tick: { fill: "#94a1b3", fontSize: 12 }, tickLine: false };
+const AXIS = { stroke: "rgb(255 255 255 / 0.15)", tick: { fill: "#a3a3ad", fontSize: 12 }, tickLine: false };
 
 function Tip({
   active,
@@ -107,7 +107,7 @@ export function SeriesChart({
       <div style={{ height }}>
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: -18 + yPad }}>
-            <CartesianGrid vertical={false} stroke="rgb(241 243 234 / 0.07)" />
+            <CartesianGrid vertical={false} stroke="rgb(255 255 255 / 0.07)" />
             <XAxis dataKey={x} {...AXIS} tickFormatter={fmt(xTick)} minTickGap={24} ticks={ticks} interval={ticks ? 0 : "preserveEnd"} />
             <YAxis
               {...AXIS}
@@ -120,9 +120,9 @@ export function SeriesChart({
               interval={yTicks ? 0 : undefined}
               tickFormatter={tickFormat ?? format ?? ((v: number) => v.toFixed(digits > 1 ? 1 : 0))}
             />
-            {zero && <ReferenceLine y={0} stroke="rgb(241 243 234 / 0.35)" />}
+            {zero && <ReferenceLine y={0} stroke="rgb(255 255 255 / 0.35)" />}
             <Tooltip
-              cursor={{ stroke: "rgb(241 243 234 / 0.3)" }}
+              cursor={{ stroke: "rgb(255 255 255 / 0.3)" }}
               content={(p) => <Tip {...(p as object)} series={series} xLabel={fmt(xLabel)} digits={digits} format={format} />}
             />
             {series.map((s) => (
@@ -134,7 +134,7 @@ export function SeriesChart({
                 strokeWidth={2}
                 strokeDasharray={s.dashed ? "5 4" : undefined}
                 dot={false}
-                activeDot={{ r: 4, stroke: "#13233a", strokeWidth: 2 }}
+                activeDot={{ r: 4, stroke: "#141418", strokeWidth: 2 }}
                 isAnimationActive={false}
                 connectNulls
               />

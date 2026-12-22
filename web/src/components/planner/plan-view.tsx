@@ -37,7 +37,7 @@ export function PlanView({
     const p = people[id];
     if (!p) return null;
     const t = teams[p.team];
-    return { id, name: p.name, team: t?.short ?? "", kit: t?.kit ?? "#94a1b3", glow: t?.glow ?? "#8794a6", photo: p.photo, pos: p.pos, price: p.price, xp: p.xp[gi] ?? 0 };
+    return { id, name: p.name, team: t?.short ?? "", kit: t?.kit ?? "#a3a3ad", glow: t?.glow ?? "#8e8e98", photo: p.photo, pos: p.pos, price: p.price, xp: p.xp[gi] ?? 0 };
   };
   const xi = week.xi.map(toPitch).filter(Boolean) as PitchPlayer[];
   const bench = week.bench.map(toPitch).filter(Boolean) as PitchPlayer[];

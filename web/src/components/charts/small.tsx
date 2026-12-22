@@ -5,7 +5,7 @@ export function Sparkline({
   values,
   width = 120,
   height = 32,
-  color = "#b4bfcc",
+  color = "#cbcbd2",
   label,
 }: {
   values: (number | null)[];
@@ -24,12 +24,12 @@ export function Sparkline({
   return (
     <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={label} className="block h-auto w-full overflow-visible">
       <path d={d} fill="none" stroke={color} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
-      <circle cx={x(v.length - 1)} cy={y(v[v.length - 1])} r={4} fill={color} stroke="#13233a" strokeWidth={2} />
+      <circle cx={x(v.length - 1)} cy={y(v[v.length - 1])} r={4} fill={color} stroke="#141418" strokeWidth={2} />
     </svg>
   );
 }
 
-/** Projected points per gameweek of the horizon, as short columns with the value on the cap; the next one is amber. */
+/** Projected points per gameweek of the horizon, as short columns with the value on the cap; the next one is white. */
 export function XpColumns({ items, height = 72 }: { items: { gw: number; xp: number; label: string }[]; height?: number }) {
   const max = Math.max(...items.map((i) => i.xp), 1);
   return (
@@ -38,7 +38,7 @@ export function XpColumns({ items, height = 72 }: { items: { gw: number; xp: num
         <li key={it.gw} className="flex flex-col items-center gap-1" title={`GW${it.gw}: ${it.xp.toFixed(2)} projected points`}>
           <span className="tab text-sm text-chalk">{it.xp.toFixed(1)}</span>
           <span className="flex w-full items-end justify-center" style={{ height }}>
-            <span className={`w-full max-w-6 rounded-t-sm ${i === 0 ? "bg-armband" : "bg-chalk-3"}`} style={{ height: `${(it.xp / max) * 100}%` }} />
+            <span className={`w-full max-w-6 rounded-t-sm ${i === 0 ? "bg-chalk" : "bg-dim"}`} style={{ height: `${(it.xp / max) * 100}%` }} />
           </span>
           <span className="text-xs text-chalk-3">GW{it.gw}</span>
           <span className="max-w-full truncate text-xs text-chalk-2">{it.label}</span>
@@ -70,7 +70,7 @@ function radarLabel(text: string, x: number, y: number, size: number) {
 export function Radar({
   axes,
   size = 300,
-  color = "#ffb81c",
+  color = "#ffffff",
   label,
 }: {
   axes: { axis: string; value: number | null; pct: number | null }[];
@@ -90,11 +90,11 @@ export function Radar({
   return (
     <svg viewBox={`0 0 ${size} ${size}`} className="block w-full max-w-[20rem]" role="img" aria-label={label}>
       {[0.25, 0.5, 0.75, 1].map((f) => (
-        <polygon key={f} points={ring(f)} fill="none" stroke={f === 0.5 ? "rgb(241 243 234 / 0.3)" : "rgb(241 243 234 / 0.1)"} strokeWidth={1} />
+        <polygon key={f} points={ring(f)} fill="none" stroke={f === 0.5 ? "rgb(255 255 255 / 0.3)" : "rgb(255 255 255 / 0.1)"} strokeWidth={1} />
       ))}
       {axes.map((_, i) => {
         const [x, y] = pt(i, R);
-        return <line key={i} x1={c} y1={c} x2={x} y2={y} stroke="rgb(241 243 234 / 0.1)" />;
+        return <line key={i} x1={c} y1={c} x2={x} y2={y} stroke="rgb(255 255 255 / 0.1)" />;
       })}
       <polygon points={shape} fill={color} fillOpacity={0.18} stroke={color} strokeWidth={2} strokeLinejoin="round" />
       {axes.map((a, i) => {
@@ -103,15 +103,15 @@ export function Radar({
         const lab = radarLabel(AXIS_LABEL[a.axis] ?? a.axis, cx + (cx - c) * 0.15, cy, size);
         return (
           <g key={a.axis}>
-            <circle cx={x} cy={y} r={4} fill={color} stroke="#13233a" strokeWidth={2}>
+            <circle cx={x} cy={y} r={4} fill={color} stroke="#141418" strokeWidth={2}>
               <title>{`${AXIS_LABEL[a.axis] ?? a.axis}: ${num(a.value, 2)} per 90, ${pct(a.pct)} percentile`}</title>
             </circle>
             {lab.lines.map((line, k) => (
-              <text key={k} x={lab.x} y={lab.y + k * LINE} textAnchor="middle" dominantBaseline="middle" fill="#b4bfcc" fontSize={12}>
+              <text key={k} x={lab.x} y={lab.y + k * LINE} textAnchor="middle" dominantBaseline="middle" fill="#cbcbd2" fontSize={12}>
                 {line}
               </text>
             ))}
-            <text x={lab.x} y={lab.y + lab.lines.length * LINE} textAnchor="middle" dominantBaseline="middle" fill="#f1f3ea" fontSize={12} className="tab">
+            <text x={lab.x} y={lab.y + lab.lines.length * LINE} textAnchor="middle" dominantBaseline="middle" fill="#ffffff" fontSize={12} className="tab">
               {a.pct == null ? "–" : Math.round(a.pct * 100)}
             </text>
           </g>

@@ -2,9 +2,9 @@ import { KitRow, Opp } from "@/components/bits";
 import { PlayerPhoto } from "@/components/player-photo";
 import type { Fx, PlayerRow, TeamRow } from "@/lib/types";
 import { cn } from "@/lib/utils";
-import { kitColor } from "@/lib/color";
+import { litColor } from "@/lib/color";
 
-/** One player as a list row: kit stripe, cut-out, name, club and fixture, and a right-hand figure. */
+/** One player as a list row lit by the club's colour: cut-out, name, club and fixture, and a right-hand figure. */
 export function PlayerLine({
   p,
   team,
@@ -25,8 +25,8 @@ export function PlayerLine({
   className?: string;
 }) {
   return (
-    <KitRow color={kitColor(team)} href={`/players/${p.id}`} className={cn("overflow-hidden", className)}>
-      <PlayerPhoto src={p.photo} name={p.name} glow={team?.colors.glow} size={40} className="-mb-2 self-end" />
+    <KitRow color={litColor(team)} href={`/players/${p.id}`} className={cn("overflow-hidden", className)}>
+      <PlayerPhoto src={p.photo} name={p.name} size={46} className="-mb-2 self-end" />
       <div className="min-w-0 flex-1 py-2">
         <div className="truncate text-lg font-semibold text-chalk">{p.name}</div>
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-chalk-3">

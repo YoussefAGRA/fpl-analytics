@@ -11,31 +11,31 @@ const sx = (y: number) => (1 - y) * W;
 const sy = (x: number) => (1 - x) * 105;
 
 const OUTCOMES = [
-  { key: 0, label: "Goal", fill: "#ffb81c", hollow: false },
+  { key: 0, label: "Goal", fill: "#ffffff", hollow: false },
   { key: 1, label: "Saved", fill: "#338ced", hollow: false },
   { key: 3, label: "Woodwork", fill: "#9887ef", hollow: false },
-  { key: 2, label: "Blocked", fill: "#b4bfcc", hollow: true },
-  { key: 4, label: "Missed", fill: "#94a1b3", hollow: true },
+  { key: 2, label: "Blocked", fill: "#cbcbd2", hollow: true },
+  { key: 4, label: "Missed", fill: "#a3a3ad", hollow: true },
 ];
 const STYLE = Object.fromEntries(OUTCOMES.map((o) => [o.key, o]));
 const BODY = ["Right foot", "Left foot", "Header", "Other"];
 const SIT = ["Open play", "Fast break", "Corner", "Set piece", "Direct free kick", "Penalty"];
 
 function Pitch() {
-  const line = { stroke: "rgb(241 243 234 / 0.35)", strokeWidth: 0.3, fill: "none" };
+  const line = { stroke: "rgb(255 255 255 / 0.35)", strokeWidth: 0.3, fill: "none" };
   const boxW = 40.32;
   const sixW = 18.32;
   return (
     <g>
-      <rect x={0} y={0} width={W} height={HALF} fill="#0e3b2b" />
+      <rect x={0} y={0} width={W} height={HALF} fill="#0c3f29" />
       {Array.from({ length: 5 }, (_, i) => (
-        <rect key={i} x={0} y={i * 10.5 * 2} width={W} height={10.5} fill="#124633" />
+        <rect key={i} x={0} y={i * 10.5 * 2} width={W} height={10.5} fill="#0f4a31" />
       ))}
       <rect x={0} y={0} width={W} height={HALF} {...line} />
       <rect x={(W - boxW) / 2} y={0} width={boxW} height={16.5} {...line} />
       <rect x={(W - sixW) / 2} y={0} width={sixW} height={5.5} {...line} />
       <rect x={(W - 7.32) / 2} y={-1.6} width={7.32} height={1.6} {...line} />
-      <circle cx={W / 2} cy={11} r={0.35} fill="rgb(241 243 234 / 0.5)" />
+      <circle cx={W / 2} cy={11} r={0.35} fill="rgb(255 255 255 / 0.5)" />
       {/* the D: arc of radius 9.15 around the spot, outside the box */}
       <path d={`M ${W / 2 - 7.31} 16.5 A 9.15 9.15 0 0 0 ${W / 2 + 7.31} 16.5`} {...line} />
       <path d={`M ${W / 2 - 9.15} ${HALF} A 9.15 9.15 0 0 1 ${W / 2 + 9.15} ${HALF}`} {...line} />
@@ -118,7 +118,7 @@ export function ShotMap({
                 animate={{ opacity: 1, cy: sy(s[0]) }}
                 transition={{ delay: Math.min(0.4, k * 0.004), duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
                 fill={st.hollow ? "transparent" : st.fill}
-                stroke={st.hollow ? st.fill : "#0e3b2b"}
+                stroke={st.hollow ? st.fill : "#0c3f29"}
                 strokeWidth={st.hollow ? 0.45 : 0.35}
                 fillOpacity={st.hollow ? 0 : 0.92}
                 onPointerEnter={() => setHover(i)}

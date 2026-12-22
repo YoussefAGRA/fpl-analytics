@@ -4,7 +4,7 @@ import { useState } from "react";
 
 /**
  * Simulated points distribution for one gameweek. Columns 0..20 (20 = 20 or more).
- * Hauls (>= threshold) are filled amber, the rest chalk; hover or tap a column for its share.
+ * Hauls (>= threshold) are white, the rest dim; hover or tap a column for its share.
  */
 export function Histogram({
   hist,
@@ -30,7 +30,7 @@ export function Histogram({
     <figure className="min-w-0">
       <div className="relative" style={{ height }}>
         <svg viewBox={`0 0 100 ${height}`} preserveAspectRatio="none" className="absolute inset-0 h-full w-full" role="img" aria-label={`${label}: ${Math.round(pHaul * 100)}% chance of ${threshold * multiplier}+ points`}>
-          <line x1={0} x2={100} y1={height - 0.5} y2={height - 0.5} stroke="rgb(241 243 234 / 0.15)" strokeWidth={1} vectorEffect="non-scaling-stroke" />
+          <line x1={0} x2={100} y1={height - 0.5} y2={height - 0.5} stroke="rgb(255 255 255 / 0.15)" strokeWidth={1} vectorEffect="non-scaling-stroke" />
           {hist.map((v, i) => {
             const h = (v / max) * (height - 4);
             const x = i * colW + (colW - barW) / 2;
@@ -43,7 +43,7 @@ export function Histogram({
                   width={barW}
                   height={Math.max(h, v > 0 ? 1 : 0)}
                   rx={0.6}
-                  fill={i >= threshold ? "#ffb81c" : "#b4bfcc"}
+                  fill={i >= threshold ? "#ffffff" : "#70707c"}
                   opacity={hover === null || hover === i ? 1 : 0.45}
                 />
               </g>

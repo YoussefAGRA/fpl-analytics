@@ -6,10 +6,10 @@ import { Breakdown } from "@/components/breakdown";
 import { Histogram } from "@/components/charts/histogram";
 import { ShotMap } from "@/components/charts/shot-map";
 import { MinutesStrip, Radar, Sparkline, XpColumns } from "@/components/charts/small";
-import { PlayerPhoto } from "@/components/player-photo";
+import { Stage, StageName } from "@/components/stage";
 import { TeamBadge } from "@/components/team-badge";
 import { Why } from "@/components/why";
-import { kitColor } from "@/lib/color";
+import { litColor } from "@/lib/color";
 import { getMeta, getPlayers, getProfile, playerMap, teamMap } from "@/lib/data";
 import { AXIS_LABEL, num, pct, POS_LABEL, prevSeason, price, SEASON_SHORT, signed } from "@/lib/format";
 import type { Profile, WindowStats } from "@/lib/types";
@@ -47,51 +47,71 @@ export default async function PlayerPage({ params }: PageProps<"/players/[id]">)
 
   return (
     <>
-      {/* Header: the player under the floodlights */}
-      <header className="relative overflow-hidden rounded-xl bg-stand">
-        <div
-          aria-hidden
-          className="absolute inset-0"
-          style={{ background: `radial-gradient(60% 90% at 85% 100%, ${kitColor(team)}40, transparent 70%), linear-gradient(180deg, #1a2f4b, #13233a)` }}
-        />
-        <div className="relative flex items-end gap-4 px-4 pt-5 md:px-7 md:pt-7">
-          <div className="min-w-0 flex-1 pb-5 md:pb-7">
-            <div className="flex items-center gap-2 text-base text-chalk-2">
-              <TeamBadge team={team} size={20} />
-              <Link href={`/teams/${p.team}`} className="inline-flex min-h-11 items-center hover:text-chalk hover:underline">
-                {team?.name}
-              </Link>
-              <span>{POS_LABEL[p.pos]}</span>
-            </div>
-            <h1 className="heading mt-2 text-5xl text-chalk md:text-6xl">
-              <span className="block text-[0.5em] text-chalk-2">{p.first}</span>
-              {p.last}
-            </h1>
-            <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-base text-chalk-2">
-              <span>
-                <span className="num text-2xl text-chalk">{price(p.price)}</span>
-                {row && row.dprice !== 0 && <span className="ml-1 tab">({signed(row.dprice)} this season)</span>}
-              </span>
-              <span>
-                <span className="num text-2xl text-chalk">{pct(p.own / 100, 1)}</span> owned
-              </span>
-              {row && (
-                <span>
-                  <span className="num text-2xl text-chalk">{row.pts}</span> points
-                </span>
-              )}
-            </div>
-            {doubt && (
-              <p className="mt-3 inline-block rounded-md border border-flare/50 bg-flare/10 px-3 py-2 text-base text-chalk">
-                {p.chance != null ? `${p.chance}% chance of playing` : "Unavailable"}
-                {p.news && `: ${p.news}`}
-              </p>
-            )}
-            {p.value?.chips.length ? <Chips chips={p.value.chips} className="mt-3" /> : null}
-          </div>
-          <PlayerPhoto src={p.photo} name={p.name} glow={team?.colors.glow} size={150} priority className="shrink-0 max-sm:w-[104px]! max-sm:h-[132px]!" />
+      <Stage lit={litColor(team)} photo={p.photo} labelledby="player-h">
+        <div className="flex flex-wrap items-center gap-x-3 text-base text-white/85 lg:text-lg">
+          <Link href={`/teams/${p.team}`} className="inline-flex min-h-11 items-center gap-2 font-semibold text-white hover:underline">
+            <TeamBadge team={team} size={24} />
+            {team?.name}
+          </Link>
+          <span>{POS_LABEL[p.pos]}</span>
         </div>
-      </header>
+        <h1 id="player-h" className="heading text-white">
+          <span className="block text-2xl font-semibold tracking-tight text-white/85 lg:text-4xl">{p.first}</span>
+          <StageName>{p.last}</StageName>
+        </h1>
+        <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-base text-white/85">
+          <span>
+            <span className="num text-2xl text-white">{price(p.price)}</span>
+            {row && row.dprice !== 0 && <span className="ml-2">({signed(row.dprice)} this season)</span>}
+          </span>
+          <span>
+            <span className="num text-2xl text-white">{pct(p.own / 100, 1)}</span> owned
+          </span>
+          {row && (
+            <span>
+              <span className="num text-2xl text-white">{row.pts}</span> points
+            </span>
+          )}
+        </div>
+        {doubt && (
+          <p className="mt-4 inline-block rounded-md bg-flare px-3 py-2 text-base font-semibold text-black">
+            {p.chance != null ? `${p.chance}% chance of playing` : "Unavailable"}
+            {p.news && `: ${p.news}`}
+          </p>
+        )}
+        {p.value?.chips.length ? <Chips chips={p.value.chips} className="mt-4" /> : null}
+        {next && (
+          <>
+            <div className="mt-7 flex flex-wrap items-end gap-x-9 gap-y-6">
+              <div className="shrink-0">
+                <div className="num -ml-[0.04em] text-7xl text-white lg:text-8xl">
+                  <CountUp text={num(next.xp)} />
+                </div>
+                <p className="mt-3 text-sm text-white/85">projected points in gameweek {next.gw}</p>
+                <div className="mt-1 flex flex-wrap gap-3">
+                  {next.fixtures.map((f, i) => (
+                    <Opp key={i} fx={f} team={teams.get(f.opp)} />
+                  ))}
+                </div>
+              </div>
+              <div className="grid grid-cols-3 gap-5">
+                <Stat label="Plays 60 mins" value={pct(next.p60)} />
+                <Stat label="Haul (8+)" value={pct(next.p8)} />
+                <Stat label="Blank (0–2)" value={pct(next.pblank)} />
+              </div>
+            </div>
+            <div className="mt-7">
+              <Why title={`Gameweek ${next.gw}: where the points come from`} summary={`${num(next.xp, 2)} expected points, ${num(next.mins, 0)} expected minutes.`}>
+                <Breakdown comp={next.comp} />
+                <p>
+                  Middle 80% of outcomes: {next.p10} to {next.p90} points. Chance of featuring at all: {pct(next.p_play)}.
+                </p>
+                {p.ep_fpl > 0 && <p>FPL&apos;s own expected points for the same gameweek: {num(p.ep_fpl)}.</p>}
+              </Why>
+            </div>
+          </>
+        )}
+      </Stage>
 
       {/* Projection */}
       <Section title="Projection" sub={`Expected points per gameweek, from ${meta.model.n_sims.toLocaleString("en-GB")} simulated matches each`} id="projection">
@@ -99,42 +119,14 @@ export default async function PlayerPage({ params }: PageProps<"/players/[id]">)
           <EmptyNote>No upcoming fixture in the projection window.</EmptyNote>
         ) : (
           <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-            <div className="rounded-lg bg-stand p-4">
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <div className="text-sm text-chalk-2">Gameweek {next.gw}</div>
-                  <div className="mt-1 flex flex-wrap gap-2">
-                    {next.fixtures.map((f, i) => (
-                      <Opp key={i} fx={f} team={teams.get(f.opp)} />
-                    ))}
-                  </div>
-                </div>
-                <div className="slab bg-armband py-2 pr-6 pl-3 text-night" style={{ "--cut": "12px" } as React.CSSProperties}>
-                  <div className="num text-4xl"><CountUp text={num(next.xp)} /></div>
-                  <div className="text-xs font-semibold">projected</div>
-                </div>
+            {p.hist && (
+              <div className="flex flex-col rounded-lg bg-stand p-4 lg:p-6">
+                <h3 className="text-lg font-semibold text-chalk">Gameweek {next.gw}, every outcome</h3>
+                <p className="mb-4 text-sm text-chalk-3">How often each points total comes up in the simulations. White: 8 points or more.</p>
+                <Histogram hist={p.hist} threshold={8} height={150} label={`${p.name} gameweek ${next.gw} points distribution`} />
               </div>
-              <div className="mt-4 grid grid-cols-3 gap-3">
-                <Stat label="Plays 60 mins" value={pct(next.p60)} />
-                <Stat label="Haul (8+)" value={pct(next.p8)} />
-                <Stat label="Blank (2 or less)" value={pct(next.pblank)} />
-              </div>
-              {p.hist && (
-                <div className="mt-4">
-                  <Histogram hist={p.hist} threshold={8} label={`${p.name} gameweek ${next.gw} points distribution`} />
-                </div>
-              )}
-              <div className="mt-1 -ml-2">
-                <Why title={`Gameweek ${next.gw}: where the points come from`} summary={`${num(next.xp, 2)} expected points, ${num(next.mins, 0)} expected minutes.`}>
-                  <Breakdown comp={next.comp} />
-                  <p>
-                    Middle 80% of outcomes: {next.p10} to {next.p90} points. Chance of featuring at all: {pct(next.p_play)}.
-                  </p>
-                  {p.ep_fpl > 0 && <p>FPL&apos;s own expected points for the same gameweek: {num(p.ep_fpl)}.</p>}
-                </Why>
-              </div>
-            </div>
-            <div className="rounded-lg bg-stand p-4">
+            )}
+            <div className="rounded-lg bg-stand p-4 lg:p-6">
               <h3 className="mb-3 text-lg font-semibold text-chalk">Next {p.projection.length} gameweeks</h3>
               <XpColumns
                 items={p.projection.map((g) => ({
@@ -172,7 +164,7 @@ export default async function PlayerPage({ params }: PageProps<"/players/[id]">)
           <div className="scroll-x rounded-lg bg-stand" tabIndex={0} role="region" aria-label="Recent form">
             <WindowsTable w={p.windows} gk={gk} />
           </div>
-          <div className="space-y-4 rounded-lg bg-stand p-4">
+          <div className="space-y-5 rounded-lg bg-stand p-4 lg:p-6">
             <div>
               <div className="mb-2 text-sm text-chalk-2">Points, last {recentPts.length} matches</div>
               <ol className="flex gap-1 text-center text-sm text-chalk tab">
@@ -201,7 +193,7 @@ export default async function PlayerPage({ params }: PageProps<"/players/[id]">)
       {!gk && (
         <Section title="Shots" sub="Every shot, sized by its chance quality (xG). Penalties hidden by default." id="shots">
           <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-            <div className="rounded-lg bg-stand p-4">
+            <div className="rounded-lg bg-stand p-4 lg:p-6">
               <ShotMap
                 shots={p.shots}
                 seasons={{ current: meta.season, previous: hasPrev ? prevSeason(meta.season) : null }}
@@ -220,7 +212,7 @@ export default async function PlayerPage({ params }: PageProps<"/players/[id]">)
           sub={`Percentile among ${p.radar.peers} ${POS_LABEL[p.pos].toLowerCase()}s with ${p.radar.min_minutes}+ minutes this season, per 90. 50 is the median.`}
           id="radar"
         >
-          <div className="grid items-center gap-4 rounded-lg bg-stand p-4 lg:grid-cols-[minmax(0,20rem)_1fr]">
+          <div className="grid items-center gap-4 rounded-lg bg-stand p-4 lg:grid-cols-[minmax(0,24rem)_1fr] lg:gap-10 lg:p-6">
             <Radar axes={p.radar.axes} label={`${p.name} percentiles`} />
             <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
               {p.radar.axes.map((a) => (
@@ -389,7 +381,7 @@ function ShootingPanel({ p, zones }: { p: Profile; zones: Record<string, string>
   const s = p.shooting.season;
   const maxXg = Math.max(...s.zones.map((z) => z.xg), 0.1);
   return (
-    <div className="rounded-lg bg-stand p-4">
+    <div className="rounded-lg bg-stand p-4 lg:p-6">
       <div className="grid grid-cols-3 gap-3">
         <Stat label="Shots" value={s.shots} sub={`${s.goals} goals`} />
         <Stat label="npxG" value={num(s.npxg)} sub={`${num(s.xg_per_shot, 2)} per shot`} />

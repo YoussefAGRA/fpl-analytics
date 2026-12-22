@@ -90,7 +90,7 @@ export default function ScoutPage() {
           { href: "#matchups", label: "Matchup edges" },
           { href: "#value", label: "Hidden value" },
         ].map((l) => (
-          <a key={l.href} href={l.href} className="inline-flex min-h-11 items-center rounded-md border border-line px-3 text-base text-chalk hover:bg-stand-2">
+          <a key={l.href} href={l.href} className="btn-2">
             {l.label}
           </a>
         ))}

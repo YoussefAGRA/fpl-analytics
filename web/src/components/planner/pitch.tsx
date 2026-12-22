@@ -20,8 +20,8 @@ function Card({ p, captain, vice, isNew }: { p: PitchPlayer; captain?: boolean; 
   return (
     <Link href={`/players/${p.id}`} className="group flex max-w-20 min-w-0 flex-1 flex-col items-center @lg:w-24 @lg:max-w-none @lg:flex-none" title={`${p.name}, ${p.team}, £${p.price.toFixed(1)}m`}>
       <span className="relative">
-        <PlayerPhoto src={p.photo} name={p.name} glow={p.glow} size={46} className="@lg:hidden" />
-        <PlayerPhoto src={p.photo} name={p.name} glow={p.glow} size={58} className="@max-lg:hidden" />
+        <PlayerPhoto src={p.photo} name={p.name} size={46} className="@lg:hidden" />
+        <PlayerPhoto src={p.photo} name={p.name} size={58} className="@max-lg:hidden" />
         {(captain || vice) && (
           <span
             className={cn(

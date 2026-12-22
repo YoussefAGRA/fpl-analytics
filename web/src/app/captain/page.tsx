@@ -7,6 +7,7 @@ import { SeriesChart } from "@/components/charts/series";
 import { CountUp } from "@/components/count-up";
 import { CutOut } from "@/components/cut-out";
 import { Why } from "@/components/why";
+import { ProjectionsDate } from "@/components/projections-date";
 import { litColor } from "@/lib/color";
 import { getCaptain, getMeta, playerMap, teamMap } from "@/lib/data";
 import { num, pct, SEASON_SHORT, signed } from "@/lib/format";
@@ -32,7 +33,9 @@ export default function CaptainPage() {
       <PageTitle
         title={`Captain, gameweek ${cap.gw}`}
         sub={`Each option is played out ${meta.model.n_sims.toLocaleString("en-GB")} times: minutes, goals, assists, clean sheets and bonus. Points shown are doubled for the armband.`}
-      />
+      >
+        <ProjectionsDate />
+      </PageTitle>
 
       <ol className="grid gap-3 lg:grid-cols-3">
         {podium.map((c, i) => {

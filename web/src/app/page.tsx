@@ -7,6 +7,7 @@ import { FixtureBoard } from "@/components/fixture-board";
 import { LineUpNames, Opening } from "@/components/home/opening";
 import { MatchdayScene, ProofScene, RunsScene, Scene, SceneHead, SquadScene } from "@/components/home/scenes";
 import { PlayerLine } from "@/components/player-line";
+import { ProjectionsDate } from "@/components/projections-date";
 import { CutOut } from "@/components/cut-out";
 import { Stage, StageName } from "@/components/stage";
 import { Why } from "@/components/why";
@@ -59,6 +60,7 @@ export default function Home() {
           </Link>
         </div>
         <LineUpNames players={lineUp} label={`Projected points, gameweek ${gw}`} className="mt-2 lg:mt-3" />
+        <ProjectionsDate className="text-white/85" />
       </Opening>
 
       {/* Captain call: the one decision every manager makes each week */}

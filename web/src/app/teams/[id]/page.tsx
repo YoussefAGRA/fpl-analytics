@@ -6,6 +6,7 @@ import { ShotMap } from "@/components/charts/shot-map";
 import { CountUp } from "@/components/count-up";
 import { PlayerLine } from "@/components/player-line";
 import { Stage, StageName } from "@/components/stage";
+import { ProjectionsDate } from "@/components/projections-date";
 import { litColor } from "@/lib/color";
 import { getMeta, getPlayers, getTeamDetail, getTeams, playerByCode, teamMap } from "@/lib/data";
 import { num, pct, prevSeason, signed } from "@/lib/format";
@@ -84,7 +85,7 @@ export default async function TeamPage({ params }: PageProps<"/teams/[id]">) {
         {t.chips.length > 0 && <Chips chips={t.chips} className="mt-6" />}
       </Stage>
 
-      <Section title="Fixtures" id="fixtures">
+      <Section title="Fixtures" id="fixtures" action={<ProjectionsDate />}>
         <div className="scroll-x" tabIndex={0} role="region" aria-label="Fixtures, scrolls sideways">
           <div className="grid min-w-[40rem] grid-cols-6 gap-2">
             {t.fdr.map((g) => (

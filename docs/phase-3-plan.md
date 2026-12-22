@@ -200,6 +200,17 @@ Choisi par l'utilisateur parmi cinq suggestions (« La carte de partage ») : qu
 - Vérifié sur huit cas : noms les plus longs, accents, clubs clairs, sombres et sans couleur, gardien, joueur sans photo. Tous les noms de la saison tiennent sur une ligne. Tests ajoutés : `web/tests/share.spec.ts`. Tests de l'interface : 115 passés, 33 sautés (réservés à l'autre taille d'écran), 0 échec.
 - Limite : une application peut garder un ancien aperçu d'un lien déjà envoyé ; les nouveaux messages prennent l'image du moment.
 
+### Lot 16 : date des prévisions
+
+Choisi par l'utilisateur (« La date des prévisions ») : le site ne disait nulle part de quand dataient ses projections. Le robot part avec des heures de retard, et le jour d'une deadline à 11:00 UTC le lecteur ne pouvait pas savoir s'il lisait celles du matin ou de la veille.
+
+**État (2026-12-22) : fait sur la branche `lot-16-date-previsions`, pas encore fusionné : attendre l'accord de l'utilisateur.**
+- Une ligne « Projections updated 3 hours ago » sur l'accueil, Captain, Planner, Scout, Teams, My team, Fixtures (« Predictions »), les fiches joueur et club. Pas sur Live, Leagues ni Backtest, qui montrent autre chose.
+- Avertissement « Later team news is not included. » si les projections ont plus de 24 h, ou plus de 6 h quand la deadline est dans moins de 6 h. Règle : `web/src/lib/freshness.ts`.
+- L'âge se calcule dans le navigateur, à partir de `generated_at` (`meta.json`) ; sans JavaScript, la page donne la date (heure de Londres, comme les deadlines).
+- Limite : quand un passage du robot ne trouve rien de nouveau, il ne publie rien et `generated_at` ne bouge pas. L'âge affiché est donc celui du dernier changement, et peut dépasser celui de la dernière vérification.
+- Moteur, données, API et workflow non modifiés ; aucune dépendance ajoutée. Tests ajoutés : `web/tests/freshness.spec.ts` (règle, puis neuf pages avec des projections fraîches et vieilles). Tests de l'interface : 137 passés, 33 sautés (réservés à l'autre taille d'écran), 0 échec. Captures relues de 320 à 1440 px, sans débordement.
+
 ## Hors du plan
 
 - Estimation du rang en direct : écartée par l'utilisateur le 2026-12-21.

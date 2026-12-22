@@ -4,6 +4,7 @@ import { PageTitle, Section } from "@/components/bits";
 import { SectionTabs } from "@/components/shell/section-tabs";
 import { TeamBadge } from "@/components/team-badge";
 import { FdrGrid, type FdrTeam } from "@/components/teams/fdr-grid";
+import { ProjectionsDate } from "@/components/projections-date";
 import { litColor } from "@/lib/color";
 import { getMeta, getTeams } from "@/lib/data";
 import { num } from "@/lib/format";
@@ -21,7 +22,9 @@ export default function TeamsPage() {
 
   return (
     <>
-      <PageTitle title="Teams" sub="Fixture difficulty comes from our own goal model, not a fixed 1-to-5 table: it moves with form, venue and opponent" />
+      <PageTitle title="Teams" sub="Fixture difficulty comes from our own goal model, not a fixed 1-to-5 table: it moves with form, venue and opponent">
+        <ProjectionsDate />
+      </PageTitle>
       <SectionTabs group="fixtures" />
       <FdrGrid teams={slim} gws={meta.horizon} all={all} />
 

@@ -145,7 +145,7 @@ Pour travailler sans toucher aux vraies données, pointez `FPL_EDGE_DATA`, `FPL_
 
 ## Données et mise à jour
 
-Le workflow [`refresh.yml`](.github/workflows/refresh.yml) tourne trois fois par jour sur GitHub Actions, à 01:17, 06:17 et 17:17 UTC. GitHub démarre ces passages plusieurs heures plus tard (entre 5 h 45 et 9 h en décembre 2026), et les horaires en tiennent compte : celui de la nuit vise les deadlines de 11:00 UTC, celui du soir reprend les cotes de l'après-midi. Le backtest n'est relancé qu'au passage du matin. Il enchaîne : tests → `fetch` → `backtest` (s'il est dû) → `build` → `reference` → `export` → `check` → `publish` → garde-fou. Le site se redéploie automatiquement sur Vercel à chaque publication.
+Le workflow [`refresh.yml`](.github/workflows/refresh.yml) tourne trois fois par jour sur GitHub Actions, à 01:17, 06:17 et 17:17 UTC. GitHub démarre ces passages plusieurs heures plus tard (entre 4 h 40 et 9 h en décembre 2026), et les horaires en tiennent compte : celui de la nuit vise les deadlines de 11:00 UTC, celui du soir reprend les cotes de l'après-midi. Le backtest n'est relancé qu'au passage du matin. Il enchaîne : tests → `fetch` → `backtest` (s'il est dû) → `build` → `reference` → `export` → `check` → `publish` → garde-fou. Le site se redéploie automatiquement sur Vercel à chaque publication.
 
 Garde-fous :
 - une étape en échec arrête tout, et rien n'est publié ;

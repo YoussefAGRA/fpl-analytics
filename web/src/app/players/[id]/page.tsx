@@ -15,6 +15,7 @@ import { AXIS_LABEL, num, pct, POS_LABEL, prevSeason, price, SEASON_SHORT, signe
 import type { Profile, WindowStats } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { CountUp } from "@/components/count-up";
+import { ProjectionsDate } from "@/components/projections-date";
 
 export function generateStaticParams() {
   return getPlayers().map((p) => ({ id: String(p.id) }));
@@ -109,6 +110,7 @@ export default async function PlayerPage({ params }: PageProps<"/players/[id]">)
                 {p.ep_fpl > 0 && <p>FPL&apos;s own expected points for the same gameweek: {num(p.ep_fpl)}.</p>}
               </Why>
             </div>
+            <ProjectionsDate className="mt-5 text-white/85" />
           </>
         )}
       </Stage>

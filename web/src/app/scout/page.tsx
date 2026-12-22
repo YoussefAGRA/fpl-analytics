@@ -4,6 +4,7 @@ import { ValueScatter } from "@/components/charts/value-scatter";
 import { PlayerLine } from "@/components/player-line";
 import { PlayerTable, type ScoutRow } from "@/components/scout/player-table";
 import { VulnerabilityChart } from "@/components/scout/vulnerability-chart";
+import { ProjectionsDate } from "@/components/projections-date";
 import { litColor } from "@/lib/color";
 import { getMatchups, getMeta, getPlayers, getValue, playerMap, teamMap } from "@/lib/data";
 import { num, pct, signed } from "@/lib/format";
@@ -82,7 +83,9 @@ export default function ScoutPage() {
       <PageTitle
         title="Scout"
         sub={`Projected points for gameweeks ${meta.horizon[0]} to ${meta.horizon.at(-1)}, built from shot-level data, minutes and our fixture model`}
-      />
+      >
+        <ProjectionsDate />
+      </PageTitle>
 
       <nav aria-label="On this page" className="mb-5 flex flex-wrap gap-2">
         {[

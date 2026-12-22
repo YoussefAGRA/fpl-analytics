@@ -5,6 +5,7 @@ import { MyTeam } from "@/components/planner/my-team";
 import { PlanView, type Person, type TeamLook } from "@/components/planner/plan-view";
 import { SectionTabs } from "@/components/shell/section-tabs";
 import { TeamBadge } from "@/components/team-badge";
+import { ProjectionsDate } from "@/components/projections-date";
 import { litColor } from "@/lib/color";
 import { getMeta, getPlanner, playerMap, teamMap } from "@/lib/data";
 import { num } from "@/lib/format";
@@ -57,7 +58,9 @@ export default function PlannerPage() {
       <PageTitle
         title="Planner"
         sub={`Transfers solved exactly over gameweeks ${meta.horizon[0]} to ${meta.horizon.at(-1)}: budget, three per club, formations, free transfers, hits and selling prices all respected`}
-      />
+      >
+        <ProjectionsDate />
+      </PageTitle>
       <SectionTabs group="team" />
 
       <Section title="My team" sub="Load your squad and get the transfer plan that maximises projected points, hits included" id="my-team" className="mt-0 lg:mt-0">

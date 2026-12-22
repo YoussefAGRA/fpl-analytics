@@ -165,9 +165,9 @@ Demandé par l'utilisateur, qui trouvait le lot 12 trop discret : changer totale
 
 **État (2026-12-22) : fait sur la branche `lot-13-grand-ecran`, pas encore fusionné.**
 - Toutes les pages refaites : fond noir, éclairage à la couleur du club, grandes photos détourées, chiffres jusqu'à 112 px, une seule police (Mona Sans), barre de navigation en haut sur ordinateur. Règles : `docs/step0-report.md`, section 3.
-- Aucune fonction, donnée ni phrase de fond retirée. Moteur, données, API, workflows et tests non modifiés ; aucune dépendance ajoutée. La police vient de `next/font`, comme avant.
+- Retiré : le bandeau des matchs de la journée (écussons) en haut de chaque page sur ordinateur ; les mêmes matchs restent sur l'accueil et sur Fixtures. Toutes les autres fonctions et données sont là. Moteur, données, API, workflows et tests non modifiés ; aucune dépendance ajoutée. La police vient de `next/font`, comme avant.
 - Vérifié sur captures à 390 et 1440 px (toutes les pages), à 1024 et 1920 px (accueil, joueur, club), et sans débordement de 320 à 1280 px sur quatorze pages ; joueurs sans photo, noms longs et clubs noirs ou blancs compris. Tests de l'interface : 103 passés, 33 sautés (réservés à l'autre taille d'écran), 0 échec.
-- Corrigé au passage : débordement de 10 px à 320 px sur les pages qui demandent l'ID FPL.
+- Vu et corrigé pendant le lot : débordement de 10 px à 320 px sur les pages qui demandent l'ID FPL ; nom posé sur le visage à 1024 px.
 - Limites : les grandes photos viennent du site de la Premier League et passent par l'optimiseur d'images de Vercel ; sur le terrain à 375 px, « Thomas-Asante » reste coupé.
 
 ## Hors du plan

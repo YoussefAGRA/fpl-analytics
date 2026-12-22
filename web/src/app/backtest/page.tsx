@@ -53,7 +53,7 @@ export default function BacktestPage() {
     <>
       <PageTitle
         title="Does it work?"
-        sub={`Every gameweek of ${seasons.map(SEASON_SHORT).join(", ")} replayed: the model only sees what was known before that deadline, then we score its forecast against what happened.`}
+        sub={`Every gameweek of ${seasons.map(SEASON_SHORT).join(", ")} replayed: the model only sees what was known before that deadline, then we score its forecast against what happened`}
       />
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -144,7 +144,7 @@ export default function BacktestPage() {
         <p className="mt-2 text-micro text-chalk-3">Average miss in points per player. FPL&apos;s figure is missing where its archive has no pre-deadline value.</p>
       </Section>
 
-      <Section title="Are the haul odds honest?" sub="Every forecast of an 8+ point haul, grouped by its predicted chance." id="calibration">
+      <Section title="Are the haul odds honest?" sub="Every forecast of an 8+ point haul, grouped by its predicted chance" id="calibration">
         <div className="grid items-center gap-4 rounded-lg bg-stand p-4 lg:grid-cols-[minmax(0,26rem)_1fr]">
           <Calibration rows={b.calibration} label="Predicted against observed chance of 8 or more points" />
           <div className="space-y-2 text-[0.88rem] text-chalk-2">
@@ -347,7 +347,7 @@ function Flags({ stats }: { stats: NonNullable<BacktestData["flags"]> }) {
   return (
     <Section
       title="Hidden-value flags"
-      sub={`Points per match in the ${stats.horizon_gws} gameweeks before and after each flag, with the same rules applied in the past.`}
+      sub={`Points per match in the ${stats.horizon_gws} gameweeks before and after each flag, with the same rules applied in the past`}
       id="flags"
     >
       <div className="scroll-x rounded-lg bg-stand" tabIndex={0} role="region" aria-label="Hidden-value flags">
@@ -425,7 +425,7 @@ function Leak({ rows, post, fair }: { rows: BacktestData["fpl_xp_leak"]; post?: 
               ))}
             </tbody>
           </table>
-          <p className="px-4 pb-3 text-micro text-chalk-3">Correlation between the archived figure and points per match over each window.</p>
+          <p className="px-4 pb-3 text-micro text-chalk-3">Correlation between the archived figure and points per match over each window</p>
         </div>
       </div>
     </Section>

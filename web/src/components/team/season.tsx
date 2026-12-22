@@ -41,7 +41,7 @@ export function Season({ history, live }: { history: EntryHistoryRow[]; live: nu
   const hits = history.reduce((s, h) => s + h.cost, 0);
 
   return (
-    <Section title="Your season" sub="From the FPL website, after each gameweek." className="mt-10" id="season">
+    <Section title="Your season" sub="From the FPL website, after each gameweek" className="mt-10" id="season">
       <div className="grid grid-cols-2 gap-4 rounded-lg bg-stand p-4 sm:grid-cols-4">
         <Stat label="Best gameweek" value={best?.points ?? "–"} sub={best ? `GW${best.gw}` : undefined} />
         <Stat label="Average gameweek" value={avg == null ? "–" : avg.toFixed(1)} sub={live != null && done.length < history.length ? `GW${live} not counted yet` : undefined} />
@@ -73,7 +73,7 @@ export function Season({ history, live }: { history: EntryHistoryRow[]; live: nu
         {history.length > 1 && (
           <div className="min-w-0 rounded-lg bg-stand p-4">
             <h3 className="text-[0.95rem] text-chalk">Team value</h3>
-            <p className="mb-2 text-micro text-chalk-3">Players at their market price plus the bank.</p>
+            <p className="mb-2 text-micro text-chalk-3">Players at their market price plus the bank</p>
             <SeriesChart
               data={history.map((h) => ({ gw: h.gw, value: h.value }))}
               x="gw"

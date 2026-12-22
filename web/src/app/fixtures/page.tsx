@@ -25,7 +25,7 @@ export default function FixturesPage() {
   });
   return (
     <>
-      <PageTitle title="Fixtures" sub="Scores as they happen, with scorers, assists and bonus, then our predictions for the next gameweeks." />
+      <PageTitle title="Fixtures" sub="Scores as they happen, with scorers, assists and bonus, then our predictions for the next gameweeks" />
       <SectionTabs group="fixtures" />
       <FixtureWeeks weeks={weeks} current={meta.state.current} over={meta.state.current_finished} clubs={liveClubs()} />
     </>

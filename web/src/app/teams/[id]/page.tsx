@@ -178,7 +178,7 @@ export default async function TeamPage({ params }: PageProps<"/teams/[id]">) {
         </ul>
       </Section>
 
-      <Section title="Best options" sub="Projected points over the next six gameweeks." id="squad">
+      <Section title="Best options" sub="Projected points over the next six gameweeks" id="squad">
         <ul className="grid gap-2 md:grid-cols-2">
           {squad.map((p) => (
             <li key={p.id}>

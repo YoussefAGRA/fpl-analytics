@@ -33,7 +33,7 @@ function Card({ p, captain, vice, isNew }: { p: PitchPlayer; captain?: boolean; 
             {captain ? "C" : "V"}
           </span>
         )}
-        {isNew && <span className="absolute -top-1 -left-1 rounded-sm bg-signal px-1 text-[0.6rem] font-bold text-night">IN</span>}
+        {isNew && <span className="absolute -top-1 -left-1 rounded-sm bg-signal px-1 text-[0.6rem] font-bold text-night">In</span>}
       </span>
       <span className="kit w-full truncate rounded-t-[3px] bg-night/90 px-1 pl-2 text-center text-[0.7rem] font-semibold text-chalk group-hover:bg-night" style={{ "--kit": p.kit } as React.CSSProperties}>
         {p.name}

@@ -56,11 +56,11 @@ export default function PlannerPage() {
     <>
       <PageTitle
         title="Planner"
-        sub={`Transfers solved exactly over gameweeks ${meta.horizon[0]} to ${meta.horizon.at(-1)}: budget, three per club, formations, free transfers, hits and selling prices all respected.`}
+        sub={`Transfers solved exactly over gameweeks ${meta.horizon[0]} to ${meta.horizon.at(-1)}: budget, three per club, formations, free transfers, hits and selling prices all respected`}
       />
       <SectionTabs group="team" />
 
-      <Section title="My team" sub="Load your squad and get the transfer plan that maximises projected points, hits included." id="my-team">
+      <Section title="My team" sub="Load your squad and get the transfer plan that maximises projected points, hits included" id="my-team">
         <MyTeam teams={look} riskReady={riskReady} />
       </Section>
 
@@ -72,7 +72,7 @@ export default function PlannerPage() {
         <>
           <Section
             title="Chip calendar"
-            sub="Double and blank gameweeks in the window, and how much a Free Hit team could score in each."
+            sub="Double and blank gameweeks in the window, and how much a Free Hit team could score in each"
             id="chips"
           >
             <div className="scroll-x">
@@ -165,7 +165,7 @@ export default function PlannerPage() {
 
           <Section
             title="Wildcard draft"
-            sub={`The best £${planner.budget.toFixed(1)}m squad from scratch, with its own transfer plan for the following weeks.`}
+            sub={`The best £${planner.budget.toFixed(1)}m squad from scratch, with its own transfer plan for the following weeks`}
             id="wildcard"
           >
             {planner.wildcard.plan?.length ? (
@@ -175,7 +175,7 @@ export default function PlannerPage() {
             )}
           </Section>
 
-          <Section title="Free Hit, week by week" sub="The best one-week team for each gameweek, on the full budget." id="free-hit">
+          <Section title="Free Hit, week by week" sub="The best one-week team for each gameweek, on the full budget" id="free-hit">
             {fhPlans.length ? <PlanView plan={freeHit} people={people} teams={look} gws={planner.gws} showTransfers={false} /> : <EmptyNote>No Free Hit drafts in this snapshot.</EmptyNote>}
           </Section>
         </>

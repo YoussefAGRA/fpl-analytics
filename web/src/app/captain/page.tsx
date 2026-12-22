@@ -91,7 +91,7 @@ export default function CaptainPage() {
         })}
       </ol>
 
-      <Section title="Every option" sub={`Template picks are owned by ${cap.template_own}%+ of managers; differentials by under ${cap.differential_own}%.`} id="all">
+      <Section title="Every option" sub={`Template picks are owned by ${cap.template_own}%+ of managers; differentials by under ${cap.differential_own}%`} id="all">
         <div className="scroll-x rounded-lg bg-stand">
           <table className="data w-full min-w-[40rem] text-[0.85rem]">
             <thead className="text-left text-micro text-chalk-3">
@@ -197,7 +197,7 @@ export default function CaptainPage() {
                 height={260}
                 label="Cumulative captain points gap against the benchmark"
               />
-              <p className="mt-2 text-micro text-chalk-3">Above zero: our captains had scored more in total by that point.</p>
+              <p className="mt-2 text-micro text-chalk-3">Above zero: our captains had scored more in total by that point</p>
             </div>
           </div>
         )}

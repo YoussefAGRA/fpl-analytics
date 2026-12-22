@@ -81,7 +81,7 @@ export default function ScoutPage() {
     <>
       <PageTitle
         title="Scout"
-        sub={`Projected points for gameweeks ${meta.horizon[0]} to ${meta.horizon.at(-1)}, built from shot-level data, minutes and our fixture model.`}
+        sub={`Projected points for gameweeks ${meta.horizon[0]} to ${meta.horizon.at(-1)}, built from shot-level data, minutes and our fixture model`}
       />
 
       <nav aria-label="On this page" className="mb-5 flex flex-wrap gap-2">
@@ -163,7 +163,7 @@ export default function ScoutPage() {
 
       <Section
         title="Hidden value"
-        sub={`Regulars (${value.rules.min_minutes_last10}+ minutes in their last 10 matches) whose returns are out of line with their chances.`}
+        sub={`Regulars (${value.rules.min_minutes_last10}+ minutes in their last 10 matches) whose returns are out of line with their chances`}
         id="value"
       >
         <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">

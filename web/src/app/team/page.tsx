@@ -52,7 +52,7 @@ export default function TeamPage() {
     <>
       <PageTitle
         title="My team"
-        sub={`Your FPL squad against our projections for gameweeks ${meta.horizon[0]} to ${meta.horizon.at(-1)}: the best lineup and captain, what to watch, what-if swaps, transfers and chips, and your season so far.`}
+        sub={`Your FPL squad against our projections for gameweeks ${meta.horizon[0]} to ${meta.horizon.at(-1)}: the best lineup and captain, what to watch, what-if swaps, transfers and chips, and your season so far`}
       />
       <SectionTabs group="team" />
       <TeamDashboard

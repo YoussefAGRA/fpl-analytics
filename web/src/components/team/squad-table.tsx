@@ -144,7 +144,7 @@ export function SquadTable({
                     <span className="block truncate text-[0.9rem] text-chalk group-hover:underline">{p.name}</span>
                     <span className="block text-micro text-chalk-3">
                       {clubs[p.team]?.short} · {POS_SHORT[p.pos]} · £{p.price.toFixed(1)}m
-                      {fresh.has(p.id) && <span className="ml-2 rounded-sm bg-signal px-1 text-[0.6rem] font-bold text-night">IN</span>}
+                      {fresh.has(p.id) && <span className="ml-2 rounded-sm bg-signal px-1 text-[0.6rem] font-bold text-night">In</span>}
                     </span>
                   </Link>
                   {fl.length > 0 && (

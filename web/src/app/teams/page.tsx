@@ -20,11 +20,11 @@ export default function TeamsPage() {
 
   return (
     <>
-      <PageTitle title="Teams" sub="Fixture difficulty comes from our own goal model, not a fixed 1-to-5 table: it moves with form, venue and opponent." />
+      <PageTitle title="Teams" sub="Fixture difficulty comes from our own goal model, not a fixed 1-to-5 table: it moves with form, venue and opponent" />
       <SectionTabs group="fixtures" />
       <FdrGrid teams={slim} gws={meta.horizon} all={all} />
 
-      <Section title="Strength" sub="Expected goals for and against per match, from our model, adjusted for opponents and venue." id="strength">
+      <Section title="Strength" sub="Expected goals for and against per match, from our model, adjusted for opponents and venue" id="strength">
         <ul className="grid gap-2 md:grid-cols-2">
           {byAttack.map((t) => (
             <li key={t.code}>

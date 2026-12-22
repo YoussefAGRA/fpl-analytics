@@ -89,7 +89,7 @@ function Card({ p, club, matches, counting }: { p: LivePlayer; club?: Club; matc
         )}
         {p.sub && (
           <span className={cn("absolute -top-1 -left-1 rounded-sm px-1 text-[0.6rem] font-bold text-night", p.sub === "in" ? "bg-signal" : "bg-flare")}>
-            {p.sub === "in" ? "ON" : "OFF"}
+            {p.sub === "in" ? "On" : "Off"}
           </span>
         )}
       </span>

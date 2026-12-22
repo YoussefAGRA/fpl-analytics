@@ -164,7 +164,7 @@ export function NextGameweek({
 
           <div className="rounded-lg bg-stand p-4">
             <h3 className="text-[0.95rem] text-chalk">Bench order</h3>
-            <p className="mt-1 text-[0.8rem] text-chalk-2">If a starter does not play, FPL brings on the first substitute who keeps a legal formation.</p>
+            <p className="mt-1 text-[0.8rem] text-chalk-2">If a starter does not play, FPL brings on the first substitute who keeps a legal formation</p>
             <ol className="mt-3 space-y-2 text-[0.85rem]">
               {lineup.bench.map((p, i) => {
                 const w = week(p);

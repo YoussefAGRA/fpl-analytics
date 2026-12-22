@@ -227,7 +227,7 @@ export function MyTeam({ teams, riskReady, preset }: { teams: TeamLook; riskRead
                 className="min-h-11 w-full rounded-md bg-stand-2 px-3 tab text-chalk focus:outline-none focus:ring-2 focus:ring-armband"
               />
               <p id="min-bank-note" className="mt-1 text-micro text-chalk-3">
-                Money saved for a move after GW{entry.gw + horizon - 1}.
+                Money saved for a move after GW{entry.gw + horizon - 1}
               </p>
             </div>
             {riskReady && (
@@ -269,7 +269,7 @@ export function MyTeam({ teams, riskReady, preset }: { teams: TeamLook; riskRead
                       >
                         <span className="text-micro text-chalk-3">{people[id]?.pos ?? ""}</span>
                         <span className="max-w-[8rem] truncate">{named(id)}</span>
-                        {s && <span className={cn("rounded-sm px-1 text-[0.65rem] font-bold text-night", s === "keep" ? "bg-chalk" : "bg-flare")}>{s === "keep" ? "KEEP" : "SELL"}</span>}
+                        {s && <span className={cn("rounded-sm px-1 text-[0.65rem] font-bold text-night", s === "keep" ? "bg-chalk" : "bg-flare")}>{s === "keep" ? "Keep" : "Sell"}</span>}
                       </button>
                     </li>
                   );
@@ -348,7 +348,7 @@ export function MyTeam({ teams, riskReady, preset }: { teams: TeamLook; riskRead
           {!plan.chip_plan && plan.chips && Object.keys(plan.chips).length > 0 && (
             <div className="rounded-lg bg-stand p-4">
               <h3 className="text-[0.95rem] text-chalk">When to play your chips</h3>
-              <p className="mt-1 text-[0.82rem] text-chalk-2">Extra projected points over the plan above, if played in each gameweek.</p>
+              <p className="mt-1 text-[0.82rem] text-chalk-2">Extra projected points over the plan above, if played in each gameweek</p>
               <div className="scroll-x mt-3">
                 <table className="data [--edge:0px] w-full min-w-[28rem] text-[0.84rem] tab">
                   <thead className="text-micro text-chalk-3">

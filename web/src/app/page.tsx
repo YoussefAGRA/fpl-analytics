@@ -121,7 +121,7 @@ export default function Home() {
         </Section>
 
         <div className="max-lg:mt-10 lg:col-start-2 lg:row-span-2 lg:row-start-1">
-          <Section title="Best picks this week" sub="Highest projected points by position, players likely to play." id="best" className="lg:mt-0">
+          <Section title="Best picks this week" sub="Highest projected points by position, players likely to play" id="best" className="lg:mt-0">
             <div className="space-y-5">
               {(["FWD", "MID", "DEF", "GKP"] as Pos[]).map((pos) => (
                 <div key={pos}>
@@ -142,7 +142,7 @@ export default function Home() {
           </Section>
 
           {value.length > 0 && (
-            <Section title="Due a turn" sub="Getting into good positions, not yet rewarded in points." id="value">
+            <Section title="Due a turn" sub="Getting into good positions, not yet rewarded in points" id="value">
               <ul className="space-y-2">
                 {value.map((r) => {
                   const p = players.get(r.id)!;

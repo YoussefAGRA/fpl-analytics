@@ -94,7 +94,7 @@ export default async function PlayerPage({ params }: PageProps<"/players/[id]">)
       </header>
 
       {/* Projection */}
-      <Section title="Projection" sub={`Expected points per gameweek, from ${meta.model.n_sims.toLocaleString("en-GB")} simulated matches each.`} id="projection">
+      <Section title="Projection" sub={`Expected points per gameweek, from ${meta.model.n_sims.toLocaleString("en-GB")} simulated matches each`} id="projection">
         {!next ? (
           <EmptyNote>No upcoming fixture in the projection window.</EmptyNote>
         ) : (

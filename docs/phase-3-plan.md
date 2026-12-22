@@ -152,7 +152,7 @@ Les captures servent d'exemple de fonctions, pas de modèle graphique : le site 
 
 Demandé par l'utilisateur après la fin du plan : passer le site au skill « unslop » en gardant l'identité « Floodlit ».
 
-**État (2026-12-22) : fait sur la branche `lot-12-unslop`, attend l'accord de l'utilisateur pour la fusion.**
+**État (2026-12-22) : fait sur la branche `lot-12-unslop`, fusionné dans main le même jour avec l'accord de l'utilisateur (`d7c70f0`), production vérifiée.**
 - Mesuré sur les mêmes 33 captures (1440 et 390 px), avant et après : textes sous 12 px, graphiques compris, 3 265 sur 15 546 → 0 (le plus petit faisait 6,4 px, dans le nuage de points de Scout sur téléphone) ; tailles de texte à l'écran 38 → 11 (les dix de l'échelle, et le radar, agrandi avec son dessin).
 - Corrigé au passage : champ de recherche de Scout écrasé sur téléphone, chiffres du club posés sur son nom, repère « 8 » des histogrammes placé sous la colonne 10, écusson de Tottenham invisible sur le fond, bouton d'exclusion du planner à 32 px au lieu de 44.
 - Règles du skill écartées parce que « Floodlit » l'emporte : graisses 700 à 900 des titres, surfaces bleu nuit, bandeau biseauté, chiffres légèrement resserrés.

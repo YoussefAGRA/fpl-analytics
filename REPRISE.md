@@ -87,7 +87,7 @@ Historique du lot 1.1 : fait le 2026-12-18 sur la branche `lot-1-calibration` (c
 - Le robot publiera `calendar` dans `meta.json` au premier passage après la fusion ; avant, la frise est masquée et le plan des chips voit des semaines sans double ni blank.
 - Détails et mesures : `docs/phase-2-plan.md`, lot 3.
 
-**Lot 12 (refonte visuelle avec le skill « unslop ») : fait le 2026-12-22 sur la branche `lot-12-unslop`, à la demande de l'utilisateur ; audit et plan par page approuvés (« Oui, lance le plan »). PAS ENCORE FUSIONNÉ : attendre son accord explicite.** Interface seulement (`web/src`), identité « Floodlit » gardée ; moteur, données, API, workflows et calculs de `web/src/lib/` non touchés, aucune dépendance ajoutée.
+**Lot 12 (refonte visuelle avec le skill « unslop ») : fait le 2026-12-22 sur la branche `lot-12-unslop`, à la demande de l'utilisateur ; audit et plan par page approuvés (« Oui, lance le plan »). FUSIONNÉ dans main le 2026-12-22 avec son accord (« Fusionne-le ») : avance rapide `f73469c..d7c70f0`, production vérifiée. Branche distante conservée.** Interface seulement (`web/src`), identité « Floodlit » gardée ; moteur, données, API, workflows et calculs de `web/src/lib/` non touchés, aucune dépendance ajoutée.
 - Neuf passes, un commit chacune : espacement (grille de 4 px, filtres à 44 px, classes `.seg` et `.data`), couleur (jaune réservé au chiffre clé, à l'action principale, à la page active et au capitaine ; choix sélectionnés en neutre), icônes (lucide, 16 px, trait 1,5), textes, typographie (dix tailles dans `globals.css`, 12 px minimum, SVG compris), mise en page, détails, graphiques dessinés à leur taille réelle (`charts/use-size.ts`), animations (une seule courbe, `--swift`). Un dernier commit corrige ce que la comparaison avant/après a montré.
 - Règles pour la suite : `docs/step0-report.md`, section 3. Mesures et limites : `docs/phase-3-plan.md`, lot 12.
 - Piège : `cn()` vient du paquet npm `cn`, qui prend une taille au nom inconnu (`text-micro`) pour une couleur et la supprime. Garder les noms de Tailwind (`text-xs` à `text-6xl`).
@@ -141,7 +141,7 @@ Historique du lot 1.1 : fait le 2026-12-18 sur la branche `lot-1-calibration` (c
    Vérifié au passage du robot du 2026-12-20 (run `50623513566`, parti à 12:12 UTC au lieu de 06:17, réussi, publication `be3b152`) : `calendar` publié et la frise « Rest of the season » s'affiche (lot 3) ; `sd` publié et l'option « Prefer steady scorers » s'affiche (lot 2.2) ; ligne « 36 players back from an absence » dans le journal (lot 1.3) ; « backtest due: no (published backtest 1.5 days old) » (lot 1.5).
 9. ~~Lot 6 (documentation)~~ : fusionné le 2026-12-20. Avec lui, le plan de la phase 2 est terminé, hors lot 1.4 (matchups, facultatif) et les décisions qui attendent l'utilisateur.
 10. ~~Second passage quotidien (17:17 UTC)~~ : fusionné le 2026-12-21. Premier passage du soir vérifié (run `50926400446`, déclenché par `schedule`, parti à 23:34 UTC, réussi, publication `f73469c`) : étapes « Is a backtest due », « Backtest » et « Backtest guard » sautées, GW17 publiée, graphe de vulnérabilité en ligne sur `/scout` (lot 10). Reste à vérifier : que le passage du matin garde « Is a backtest due ».
-11. Lot 12 (refonte visuelle) : sur `lot-12-unslop`, attend l'accord de l'utilisateur pour la fusion.
+11. ~~Lot 12 (refonte visuelle)~~ : fusionné le 2026-12-22 (`d7c70f0`).
 
 ## 00. Lot 1.6 (builds reproductibles), du 2026-12-09 au 2026-12-17 — lire cette section en premier, puis la section 0
 

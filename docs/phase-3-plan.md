@@ -204,7 +204,7 @@ Choisi par l'utilisateur parmi cinq suggestions (« La carte de partage ») : qu
 
 Choisi par l'utilisateur (« La date des prévisions ») : le site ne disait nulle part de quand dataient ses projections. Le robot part avec des heures de retard, et le jour d'une deadline à 11:00 UTC le lecteur ne pouvait pas savoir s'il lisait celles du matin ou de la veille.
 
-**État (2026-12-22) : fait sur la branche `lot-16-date-previsions`, pas encore fusionné : attendre l'accord de l'utilisateur.**
+**État (2026-12-22) : fait sur la branche `lot-16-date-previsions`, fusionné dans main le même jour avec l'accord de l'utilisateur (`55cc03c`), production vérifiée.**
 - Une ligne « Projections updated 3 hours ago » sur l'accueil, Captain, Planner, Scout, Teams, My team, Fixtures (« Predictions »), les fiches joueur et club. Pas sur Live, Leagues ni Backtest, qui montrent autre chose.
 - Avertissement « Later team news is not included. » si les projections ont plus de 24 h, ou plus de 6 h quand la deadline est dans moins de 6 h. Règle : `web/src/lib/freshness.ts`.
 - L'âge se calcule dans le navigateur, à partir de `generated_at` (`meta.json`) ; sans JavaScript, la page donne la date (heure de Londres, comme les deadlines).

@@ -1,6 +1,9 @@
 import Image from "next/image";
 import type { TeamMeta } from "@/lib/types";
 
+/** Crests drawn in navy alone, lost on our night blue without a thin light edge. */
+const NAVY = new Set(["TOT"]);
+
 /** Club crest (SVG from the Premier League CDN); a kit-coloured disc if the crest is missing. */
 export function TeamBadge({ team, size = 24, className }: { team?: Pick<TeamMeta, "badge" | "short" | "colors" | "name">; size?: number; className?: string }) {
   if (!team) return <span style={{ width: size, height: size }} className="inline-block shrink-0" />;
@@ -22,7 +25,7 @@ export function TeamBadge({ team, size = 24, className }: { team?: Pick<TeamMeta
       height={size}
       unoptimized
       className={`shrink-0 object-contain ${className ?? ""}`}
-      style={{ width: size, height: size }}
+      style={{ width: size, height: size, filter: NAVY.has(team.short) ? "drop-shadow(0 0 0.5px #f1f3ea) drop-shadow(0 0 0.5px #f1f3ea)" : undefined }}
     />
   );
 }

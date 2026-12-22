@@ -220,7 +220,7 @@ function ValueList({
                           g.fixtures.length ? (
                             <FdrCell key={g.gw} fx={g.fixtures[0]} team={teams.get(g.fixtures[0].opp)} mode="att" />
                           ) : (
-                            <span key={g.gw} className="flex min-h-9 items-center justify-center rounded-[3px] bg-stand-2 text-xs text-chalk-3">
+                            <span key={g.gw} className="flex min-h-9 items-center justify-center rounded-sm bg-stand-2 text-xs text-chalk-3">
                               Blank
                             </span>
                           ),

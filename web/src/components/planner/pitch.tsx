@@ -35,10 +35,10 @@ function Card({ p, captain, vice, isNew }: { p: PitchPlayer; captain?: boolean; 
         )}
         {isNew && <span className="absolute -top-1 -left-1 rounded-sm bg-signal px-1 text-xs font-bold text-night">In</span>}
       </span>
-      <span className="kit narrow w-full truncate rounded-t-[3px] bg-night/90 px-1 pl-2 text-center text-xs font-semibold text-chalk group-hover:bg-night" style={{ "--kit": p.kit } as React.CSSProperties}>
+      <span className="kit narrow w-full truncate rounded-t-sm bg-night/90 px-1 pl-2 text-center text-xs font-semibold text-chalk group-hover:bg-night" style={{ "--kit": p.kit } as React.CSSProperties}>
         {p.name}
       </span>
-      <span className="w-full rounded-b-[3px] bg-stand-2/90 text-center text-xs text-chalk-2 tab">{(p.xp * (captain ? 2 : 1)).toFixed(1)}</span>
+      <span className="w-full rounded-b-sm bg-stand-2/90 text-center text-xs text-chalk-2 tab">{(p.xp * (captain ? 2 : 1)).toFixed(1)}</span>
     </Link>
   );
 }

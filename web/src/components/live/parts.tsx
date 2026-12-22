@@ -93,11 +93,11 @@ function Card({ p, club, matches, counting }: { p: LivePlayer; club?: Club; matc
           </span>
         )}
       </span>
-      <span className="kit narrow w-full truncate rounded-t-[3px] bg-night/90 px-1 pl-2 text-center text-xs font-semibold text-chalk" style={{ "--kit": club?.kit } as React.CSSProperties}>
+      <span className="kit narrow w-full truncate rounded-t-sm bg-night/90 px-1 pl-2 text-center text-xs font-semibold text-chalk" style={{ "--kit": club?.kit } as React.CSSProperties}>
         {p.name}
       </span>
       <span className={cn("num w-full py-0.5 text-center text-lg !leading-[1.2] tab", counting ? "bg-chalk text-night" : "bg-stand-2/90 text-chalk-2")}>{shown}</span>
-      <span className={cn("narrow w-full truncate rounded-b-[3px] bg-night/80 px-1 text-center text-xs tab", s.live ? "text-signal" : "text-chalk-2")}>
+      <span className={cn("narrow w-full truncate rounded-b-sm bg-night/80 px-1 text-center text-xs tab", s.live ? "text-signal" : "text-chalk-2")}>
         {s.live && <span aria-hidden className="mr-0.5 inline-block size-1.5 animate-pulse rounded-full bg-signal align-middle" />}
         {s.text}
       </span>

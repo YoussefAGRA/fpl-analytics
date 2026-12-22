@@ -62,7 +62,7 @@ export default async function TeamPage({ params }: PageProps<"/teams/[id]">) {
                     key={i}
                     title={`${f.res} ${f.gf}-${f.ga} v ${teams.get(f.opp)?.short ?? "?"}`}
                     className={cn(
-                      "grid size-7 shrink-0 place-items-center rounded-[3px] text-xs font-bold",
+                      "grid size-7 shrink-0 place-items-center rounded-sm text-xs font-bold",
                       f.res === "W" ? "bg-signal text-night" : f.res === "L" ? "bg-flare text-night" : "bg-chalk-3 text-night",
                     )}
                   >

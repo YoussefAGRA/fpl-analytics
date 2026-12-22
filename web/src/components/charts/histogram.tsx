@@ -59,10 +59,13 @@ export function Histogram({
           </div>
         )}
       </div>
-      <div className="mt-1 flex justify-between text-xs text-chalk-3 tab">
-        <span>0</span>
-        <span>{threshold * multiplier}</span>
-        <span>{(n - 1) * multiplier}+</span>
+      <div className="relative mt-1 h-4 text-xs text-chalk-3 tab">
+        {[0, threshold].map((i) => (
+          <span key={i} className="absolute -translate-x-1/2" style={{ left: `${(i + 0.5) * colW}%` }}>
+            {i * multiplier}
+          </span>
+        ))}
+        <span className="absolute right-0">{(n - 1) * multiplier}+</span>
       </div>
     </figure>
   );

@@ -190,7 +190,7 @@
     position: absolute;
     inset: 4px;
     z-index: -1;
-    border-radius: var(--radius-sm);
+    border-radius: calc(var(--radius-md) - 4px);
   }
   .seg > *:hover {
     color: var(--color-chalk);
@@ -228,6 +228,33 @@
   }
   .scroll-x::-webkit-scrollbar {
     display: none;
+  }
+  /* what scrolls sideways fades out on the right while there is more to see: the scroll position itself drives the
+     fade, so a box that fits, or one scrolled to its end, has none. No mask while focused: it would hide the ring. */
+  @supports (animation-timeline: scroll()) {
+    .scroll-x {
+      mask-image: linear-gradient(to right, #000 calc(100% - var(--more)), transparent);
+      animation: more linear both;
+      animation-timeline: scroll(self inline);
+    }
+    .scroll-x:focus-visible {
+      mask-image: none;
+    }
+  }
+}
+
+@property --more {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@keyframes more {
+  0%,
+  85% {
+    --more: 32px;
+  }
+  100% {
+    --more: 0px;
   }
 }
 

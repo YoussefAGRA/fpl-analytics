@@ -122,7 +122,7 @@ export function FdrCell({ fx, team, mode, showLabel = true }: { fx: FdrFx; team?
   const title = `${team?.name ?? ""} ${fx.home ? "home" : "away"}: ${fx.xg_for.toFixed(2)} xG for, ${fx.xg_against.toFixed(2)} xG against, ${Math.round(fx.cs * 100)}% clean sheet`;
   return (
     <span
-      className="flex min-h-9 items-center justify-center gap-1 rounded-[3px] px-1 text-xs font-medium"
+      className="flex min-h-9 items-center justify-center gap-1 rounded-sm px-1 text-xs font-medium"
       style={{ background: FDR_BG[r], color: FDR_TEXT[r] }}
       title={title}
     >

@@ -61,7 +61,7 @@ export function FdrGrid({ teams, gws, all }: { teams: FdrTeam[]; gws: number[]; 
         <div className="ml-auto flex items-center gap-2 text-xs text-chalk-3" aria-hidden>
           Easy
           {FDR_BG.slice(1).map((c) => (
-            <span key={c} className="h-3 w-5 rounded-[2px]" style={{ background: c }} />
+            <span key={c} className="h-3 w-5 rounded-sm" style={{ background: c }} />
           ))}
           Hard
         </div>
@@ -99,7 +99,7 @@ export function FdrGrid({ teams, gws, all }: { teams: FdrTeam[]; gws: number[]; 
                           ))}
                         </div>
                       ) : (
-                        <span className="flex min-h-9 items-center justify-center rounded-[3px] border border-dashed border-line text-xs text-chalk-3">Blank</span>
+                        <span className="flex min-h-9 items-center justify-center rounded-sm border border-dashed border-line text-xs text-chalk-3">Blank</span>
                       )}
                     </td>
                   );

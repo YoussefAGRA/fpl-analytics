@@ -38,7 +38,7 @@ export function XpColumns({ items, height = 72 }: { items: { gw: number; xp: num
         <li key={it.gw} className="flex flex-col items-center gap-1" title={`GW${it.gw}: ${it.xp.toFixed(2)} projected points`}>
           <span className="tab text-sm text-chalk">{it.xp.toFixed(1)}</span>
           <span className="flex w-full items-end justify-center" style={{ height }}>
-            <span className={`w-full max-w-6 rounded-t-[4px] ${i === 0 ? "bg-armband" : "bg-chalk-3"}`} style={{ height: `${(it.xp / max) * 100}%` }} />
+            <span className={`w-full max-w-6 rounded-t-sm ${i === 0 ? "bg-armband" : "bg-chalk-3"}`} style={{ height: `${(it.xp / max) * 100}%` }} />
           </span>
           <span className="text-xs text-chalk-3">GW{it.gw}</span>
           <span className="max-w-full truncate text-xs text-chalk-2">{it.label}</span>
@@ -123,9 +123,9 @@ export function MinutesStrip({ minutes }: { minutes: number[] }) {
   return (
     <ol className="flex h-12 items-end gap-1" aria-label={`Minutes in the last ${minutes.length} matches: ${minutes.join(", ")}`}>
       {minutes.map((m, i) => (
-        <li key={i} className="flex h-full flex-1 items-end rounded-[3px] bg-stand-2" title={`${m} minutes`}>
+        <li key={i} className="flex h-full flex-1 items-end rounded-sm bg-stand-2" title={`${m} minutes`}>
           <span
-            className={m >= 60 ? "w-full rounded-[3px] bg-signal" : m > 0 ? "w-full rounded-[3px] bg-chalk-2" : "w-full"}
+            className={m >= 60 ? "w-full rounded-sm bg-signal" : m > 0 ? "w-full rounded-sm bg-chalk-2" : "w-full"}
             style={{ height: `${Math.min(1, m / 90) * 100}%` }}
           />
         </li>

@@ -158,6 +158,10 @@
   .narrow {
     font-variation-settings: "wdth" 82;
   }
+  /* a player's name on the pitch: five to a line on a phone */
+  .slim {
+    font-variation-settings: "wdth" 72;
+  }
   /* the score-bug: slant-cut broadcast slab (signature element, used sparingly) */
   .slab {
     clip-path: polygon(0 0, 100% 0, calc(100% - var(--cut, 18px)) 100%, 0 100%);
@@ -257,7 +261,7 @@
 @keyframes more {
   0%,
   85% {
-    --more: 32px;
+    --more: 16px;
   }
   100% {
     --more: 0px;

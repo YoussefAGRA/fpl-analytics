@@ -5,7 +5,7 @@ import type { TeamMeta } from "@/lib/types";
 const NAVY = new Set(["TOT"]);
 
 /** Club crest (SVG from the Premier League CDN); a kit-coloured disc if the crest is missing. */
-export function TeamBadge({ team, size = 24, className }: { team?: Pick<TeamMeta, "badge" | "short" | "colors" | "name">; size?: number; className?: string }) {
+export function TeamBadge({ team, size = 24, eager = false, className }: { team?: Pick<TeamMeta, "badge" | "short" | "colors" | "name">; size?: number; eager?: boolean; className?: string }) {
   if (!team) return <span style={{ width: size, height: size }} className="inline-block shrink-0" />;
   if (!team.badge)
     return (
@@ -24,6 +24,7 @@ export function TeamBadge({ team, size = 24, className }: { team?: Pick<TeamMeta
       width={size}
       height={size}
       unoptimized
+      loading={eager ? "eager" : "lazy"}
       className={`shrink-0 object-contain ${className ?? ""}`}
       style={{ width: size, height: size, filter: NAVY.has(team.short) ? "drop-shadow(0 0 0.5px #f1f3ea) drop-shadow(0 0 0.5px #f1f3ea)" : undefined }}
     />

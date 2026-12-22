@@ -35,7 +35,7 @@ function Card({ p, captain, vice, isNew }: { p: PitchPlayer; captain?: boolean; 
         )}
         {isNew && <span className="absolute -top-1 -left-1 rounded-sm bg-signal px-1 text-xs font-bold text-night">In</span>}
       </span>
-      <span className="kit narrow w-full truncate rounded-t-sm bg-night/90 px-1 pl-2 text-center text-xs font-semibold text-chalk group-hover:bg-night" style={{ "--kit": p.kit } as React.CSSProperties}>
+      <span className="kit slim w-full truncate rounded-t-sm bg-night/90 px-1 pl-2 text-center text-xs font-semibold text-chalk group-hover:bg-night" style={{ "--kit": p.kit } as React.CSSProperties}>
         {p.name}
       </span>
       <span className="w-full rounded-b-sm bg-stand-2/90 text-center text-xs text-chalk-2 tab">{(p.xp * (captain ? 2 : 1)).toFixed(1)}</span>
@@ -63,7 +63,7 @@ export function Pitch({
         <div aria-hidden className="absolute inset-x-[12%] top-0 h-[16%] border-x-2 border-b-2 border-white/15" />
         <div aria-hidden className="absolute inset-x-0 bottom-0 h-px bg-white/15" />
         {ORDER.map((pos) => (
-          <div key={pos} className="relative flex justify-center gap-1 @lg:gap-4 @3xl:justify-evenly @3xl:px-8">
+          <div key={pos} className="relative flex justify-center gap-0.5 @sm:gap-1 @lg:gap-4 @3xl:justify-evenly @3xl:px-8">
             {xi
               .filter((p) => p.pos === pos)
               .map((p) => (

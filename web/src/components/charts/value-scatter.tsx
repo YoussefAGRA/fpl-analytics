@@ -7,7 +7,7 @@ import { useSize } from "@/components/charts/use-size";
 
 export type ScatterPoint = { id: number; name: string; team: string; x: number; y: number; flag: string | null };
 
-const M = { l: 40, r: 12, t: 12, b: 34 };
+const M = { l: 40, r: 12, t: 28, b: 40 };
 const COLOR: Record<string, string> = { undervalued: "#27e0be", overvalued: "#ff4f5e" };
 
 /**
@@ -22,6 +22,8 @@ export function ValueScatter({ points }: { points: ScatterPoint[] }) {
   const sx = (v: number) => M.l + (Math.min(v, max) / max) * (W - M.l - M.r);
   const sy = (v: number) => H - M.b - (Math.min(v, max) / max) * (H - M.t - M.b);
   const ticks = [0, 0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2].filter((t) => t <= max);
+  // the diagonal's label sits below the line all along its 128 px
+  const under = max * (1 - 128 / (W - M.l - M.r));
   // flagged players drawn last so they sit on top
   const order = points.toSorted((a, b) => Number(!!a.flag) - Number(!!b.flag));
   return (
@@ -54,13 +56,13 @@ export function ValueScatter({ points }: { points: ScatterPoint[] }) {
             </g>
           ))}
           <line x1={sx(0)} y1={sy(0)} x2={sx(max)} y2={sy(max)} stroke="rgb(241 243 234 / 0.35)" strokeDasharray="4 4" />
-          <text x={sx(max * 0.97)} y={sy(max * 0.97) + 14} textAnchor="end" fill="#b4bfcc" fontSize={12}>
+          <text x={W - M.r} y={sy(under) + 14} textAnchor="end" fill="#b4bfcc" fontSize={12}>
             returns match chances
           </text>
           <text x={W - M.r} y={H - 4} textAnchor="end" fill="#94a1b3" fontSize={12}>
             Expected goals + assists per 90
           </text>
-          <text x={M.l} y={M.t - 2} fill="#94a1b3" fontSize={12} dominantBaseline="hanging" dx={6}>
+          <text x={0} y={12} fill="#94a1b3" fontSize={12}>
             Actual goals + assists per 90
           </text>
           {order.map((p) => {

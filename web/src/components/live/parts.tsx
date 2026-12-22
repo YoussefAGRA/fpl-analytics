@@ -93,7 +93,7 @@ function Card({ p, club, matches, counting }: { p: LivePlayer; club?: Club; matc
           </span>
         )}
       </span>
-      <span className="kit narrow w-full truncate rounded-t-sm bg-night/90 px-1 pl-2 text-center text-xs font-semibold text-chalk" style={{ "--kit": club?.kit } as React.CSSProperties}>
+      <span className="kit slim w-full truncate rounded-t-sm bg-night/90 px-1 pl-2 text-center text-xs font-semibold text-chalk" style={{ "--kit": club?.kit } as React.CSSProperties}>
         {p.name}
       </span>
       <span className={cn("num w-full py-0.5 text-center text-lg !leading-[1.2] tab", counting ? "bg-chalk text-night" : "bg-stand-2/90 text-chalk-2")}>{shown}</span>
@@ -115,7 +115,7 @@ export function LivePitch({ view, clubs, matches }: { view: LiveView; clubs: Rec
       <div className="turf relative space-y-3 px-1 py-4 @lg:space-y-5 @lg:py-6">
         <div className="absolute inset-x-[12%] top-0 h-[16%] border-x-2 border-b-2 border-white/15" />
         {ORDER.map((pos) => (
-          <div key={pos} className="relative flex justify-center gap-1 @lg:gap-4 @3xl:justify-evenly @3xl:px-8">
+          <div key={pos} className="relative flex justify-center gap-0.5 @sm:gap-1 @lg:gap-4 @3xl:justify-evenly @3xl:px-8">
             {onPitch
               .filter((p) => p.pos === pos)
               .map((p) => (

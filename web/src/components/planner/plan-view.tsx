@@ -79,7 +79,7 @@ export function PlanView({
           {week.chip && <p className="rounded bg-stand-2 px-2 py-1 text-chalk">{CHIP[week.chip] ?? week.chip} played</p>}
           {rebuilt && <p className="text-chalk-2">New squad built from scratch.</p>}
           {moves && (week.out.length > 0 || week.in.length > 0) && (
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-3">
               <div>
                 <div className="mb-1 text-xs text-chalk-3">Sell</div>
                 <ul className="space-y-1">

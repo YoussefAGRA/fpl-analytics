@@ -51,26 +51,28 @@ export default async function TeamPage({ params }: PageProps<"/teams/[id]">) {
     <>
       <header className="relative overflow-hidden rounded-xl bg-stand p-4 md:p-7">
         <div aria-hidden className="absolute inset-0" style={{ background: `radial-gradient(70% 120% at 100% 0%, ${kitColor(t)}38, transparent 65%)` }} />
-        <div className="relative flex flex-wrap items-center gap-4">
-          <TeamBadge team={t} size={72} />
-          <div className="min-w-0 flex-1">
-            <h1 className="heading text-5xl md:text-6xl">{t.name}</h1>
-            <ol className="mt-2 flex gap-1" aria-label="Last results, oldest first">
-              {t.form.slice(-6).map((f, i) => (
-                <li
-                  key={i}
-                  title={`${f.res} ${f.gf}-${f.ga} v ${teams.get(f.opp)?.short ?? "?"}`}
-                  className={cn(
-                    "grid size-7 place-items-center rounded-[3px] text-xs font-bold",
-                    f.res === "W" ? "bg-signal text-night" : f.res === "L" ? "bg-flare text-night" : "bg-chalk-3 text-night",
-                  )}
-                >
-                  {f.res}
-                </li>
-              ))}
-            </ol>
+        <div className="relative flex flex-wrap items-center justify-between gap-x-8 gap-y-5">
+          <div className="flex min-w-0 items-center gap-4">
+            <TeamBadge team={t} size={72} />
+            <div className="min-w-0">
+              <h1 className="heading text-5xl md:text-6xl">{t.name}</h1>
+              <ol className="mt-2 flex gap-1" aria-label="Last results, oldest first">
+                {t.form.slice(-6).map((f, i) => (
+                  <li
+                    key={i}
+                    title={`${f.res} ${f.gf}-${f.ga} v ${teams.get(f.opp)?.short ?? "?"}`}
+                    className={cn(
+                      "grid size-7 shrink-0 place-items-center rounded-[3px] text-xs font-bold",
+                      f.res === "W" ? "bg-signal text-night" : f.res === "L" ? "bg-flare text-night" : "bg-chalk-3 text-night",
+                    )}
+                  >
+                    {f.res}
+                  </li>
+                ))}
+              </ol>
+            </div>
           </div>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="flex gap-8">
             <Stat label="xG for per match" value={num(t.xg_for, 2)} />
             <Stat label="xG against" value={num(t.xg_against, 2)} />
           </div>
@@ -80,7 +82,7 @@ export default async function TeamPage({ params }: PageProps<"/teams/[id]">) {
 
       <Section title="Fixtures" id="fixtures">
         <div className="scroll-x" tabIndex={0} role="region" aria-label="Fixtures, scrolls sideways">
-          <div className="grid min-w-[36rem] grid-cols-6 gap-2">
+          <div className="grid min-w-[40rem] grid-cols-6 gap-2">
             {t.fdr.map((g) => (
               <div key={g.gw} className="rounded-md bg-stand p-2">
                 <div className="mb-2 text-xs text-chalk-3">GW{g.gw}</div>
@@ -88,7 +90,7 @@ export default async function TeamPage({ params }: PageProps<"/teams/[id]">) {
                   g.fixtures.map((f, k) => (
                     <div key={k} className="space-y-1">
                       <FdrCell fx={f} team={teams.get(f.opp)} mode="att" />
-                      <div className="tab text-xs text-chalk-2">
+                      <div className="narrow text-xs whitespace-nowrap text-chalk-2 tab">
                         {num(f.xg_for, 1)} xG, {pct(f.cs)} CS
                       </div>
                     </div>

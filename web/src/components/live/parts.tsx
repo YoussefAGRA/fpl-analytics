@@ -73,7 +73,7 @@ function Card({ p, club, matches, counting }: { p: LivePlayer; club?: Club; matc
   const s = status(p, matches);
   const shown = counting ? p.points * Math.max(1, p.mult) : p.points;
   return (
-    <div className="flex w-[4.4rem] flex-col items-center @lg:w-[5.6rem]">
+    <div className="flex max-w-20 min-w-0 flex-1 flex-col items-center @lg:w-24 @lg:max-w-none @lg:flex-none">
       <span className="relative">
         <PlayerPhoto src={p.photo} name={p.name} glow={club?.colors.glow} size={46} className="@lg:hidden" />
         <PlayerPhoto src={p.photo} name={p.name} glow={club?.colors.glow} size={58} className="@max-lg:hidden" />
@@ -115,7 +115,7 @@ export function LivePitch({ view, clubs, matches }: { view: LiveView; clubs: Rec
       <div className="turf relative space-y-3 px-1 py-4 @lg:space-y-5 @lg:py-6">
         <div className="absolute inset-x-[12%] top-0 h-[16%] border-x-2 border-b-2 border-white/15" />
         {ORDER.map((pos) => (
-          <div key={pos} className="relative flex justify-center gap-1 @lg:gap-3">
+          <div key={pos} className="relative flex justify-center gap-1 @lg:gap-4 @3xl:justify-evenly @3xl:px-8">
             {onPitch
               .filter((p) => p.pos === pos)
               .map((p) => (
@@ -124,7 +124,7 @@ export function LivePitch({ view, clubs, matches }: { view: LiveView; clubs: Rec
           </div>
         ))}
       </div>
-      <div className="flex items-start justify-center gap-1 bg-stand-2 px-1 py-3 @lg:gap-3">
+      <div className="flex items-start justify-center gap-1 bg-stand-2 px-1 py-3 @lg:gap-4">
         <span className="self-center pr-1 text-xs text-chalk-3">{bb ? "Bench (boosted)" : "Bench"}</span>
         {strip.map((p) => (
           <Card key={p.id} p={p} club={clubs[p.team]} matches={matches} counting={bb} />

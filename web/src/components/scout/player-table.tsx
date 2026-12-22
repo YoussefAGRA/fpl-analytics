@@ -59,8 +59,7 @@ export function PlayerTable({ rows, horizon }: { rows: ScoutRow[]; horizon: numb
     <div>
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <Choice label="Position" options={POS} value={pos} onChange={setPos} />
-        <PriceSelect value={max} onChange={setMax} />
-        <label className="flex min-h-11 flex-1 items-center gap-2 rounded-md bg-stand px-3 text-base focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-armband sm:max-w-64">
+        <label className="flex min-h-11 w-full items-center gap-2 rounded-md bg-stand px-3 text-base focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-armband sm:w-64">
           <Search className="size-4 shrink-0 text-chalk-3" aria-hidden />
           <span className="sr-only">Search players</span>
           <input
@@ -73,6 +72,7 @@ export function PlayerTable({ rows, horizon }: { rows: ScoutRow[]; horizon: numb
             className="min-h-11 w-full bg-transparent text-lg text-chalk md:text-base placeholder:text-chalk-3 focus:outline-none"
           />
         </label>
+        <PriceSelect value={max} onChange={setMax} />
         <FitToggle checked={onlyFit} onChange={setOnlyFit} />
       </div>
 

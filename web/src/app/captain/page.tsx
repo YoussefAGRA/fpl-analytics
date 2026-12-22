@@ -45,7 +45,7 @@ export default function CaptainPage() {
                     <span className={cn("num rounded-sm px-2 py-1 text-lg leading-none", i === 0 ? "bg-chalk text-night" : "bg-stand-2 text-chalk")}>{i + 1}</span>
                     {KIND[c.kind]}
                   </div>
-                  <Link href={`/players/${c.id}`} className="heading mt-1 block min-h-11 truncate py-2 text-4xl hover:underline">
+                  <Link href={`/players/${c.id}`} className="heading mt-1 block min-h-11 truncate py-1 text-4xl hover:underline">
                     {p.name}
                   </Link>
                   <div className="mt-1 flex flex-wrap items-center gap-x-2 text-sm text-chalk-2">

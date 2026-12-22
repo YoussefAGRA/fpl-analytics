@@ -1,6 +1,6 @@
 import { AXIS_LABEL, num, pct } from "@/lib/format";
 
-/** Trend line for a short series (no axes): the last value gets an end dot. */
+/** Trend line for a short series (no axes): each value in the middle of its own column, an end dot on the last. */
 export function Sparkline({
   values,
   width = 120,
@@ -18,11 +18,11 @@ export function Sparkline({
   if (v.length < 2) return null;
   const max = Math.max(...v, 1);
   const min = Math.min(...v, 0);
-  const x = (i: number) => 3 + (i / (v.length - 1)) * (width - 6);
+  const x = (i: number) => ((i + 0.5) / v.length) * width;
   const y = (val: number) => height - 3 - ((val - min) / (max - min || 1)) * (height - 6);
   const d = v.map((val, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(val).toFixed(1)}`).join(" ");
   return (
-    <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} role="img" aria-label={label} className="block h-auto max-w-full overflow-visible">
+    <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={label} className="block h-auto w-full overflow-visible">
       <path d={d} fill="none" stroke={color} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
       <circle cx={x(v.length - 1)} cy={y(v[v.length - 1])} r={4} fill={color} stroke="#13233a" strokeWidth={2} />
     </svg>

@@ -104,7 +104,7 @@ export function KitRow({ color, href, children, className }: { color?: string; h
 /** Opponent label: "ARS (H)" with crest. */
 export function Opp({ fx, team, compact = false }: { fx: Fx; team?: TeamMeta; compact?: boolean }) {
   return (
-    <span className="inline-flex items-center gap-2 whitespace-nowrap">
+    <span className="inline-flex items-center gap-2 align-middle whitespace-nowrap">
       <TeamBadge team={team} size={16} />
       <span className={cn(compact ? "text-xs" : "text-sm", fx.home ? "text-chalk" : "text-chalk-2")}>
         {team?.short ?? "?"} {fx.home ? "(H)" : "(A)"}

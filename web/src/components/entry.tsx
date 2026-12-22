@@ -45,7 +45,7 @@ export function EntryForm({ onSubmit, busy, label, onCancel }: { onSubmit: Submi
   }
   return (
     <form onSubmit={submit} className="flex flex-wrap items-end gap-2 rounded-lg bg-stand p-4">
-      <label className="min-w-[9rem] flex-1">
+      <label className="min-w-[9rem] flex-1 sm:max-w-80">
         <span className="mb-1 block text-base text-chalk-2">Your FPL ID</span>
         <input
           value={typed}

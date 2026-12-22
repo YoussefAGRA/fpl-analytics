@@ -18,10 +18,10 @@ const ORDER = ["GKP", "DEF", "MID", "FWD"] as const;
 
 function Card({ p, captain, vice, isNew }: { p: PitchPlayer; captain?: boolean; vice?: boolean; isNew?: boolean }) {
   return (
-    <Link href={`/players/${p.id}`} className="group flex w-[4.4rem] flex-col items-center sm:w-[5.6rem]" title={`${p.name}, ${p.team}, £${p.price.toFixed(1)}m`}>
+    <Link href={`/players/${p.id}`} className="group flex max-w-20 min-w-0 flex-1 flex-col items-center @lg:w-24 @lg:max-w-none @lg:flex-none" title={`${p.name}, ${p.team}, £${p.price.toFixed(1)}m`}>
       <span className="relative">
-        <PlayerPhoto src={p.photo} name={p.name} glow={p.glow} size={46} className="sm:hidden" />
-        <PlayerPhoto src={p.photo} name={p.name} glow={p.glow} size={58} className="max-sm:hidden" />
+        <PlayerPhoto src={p.photo} name={p.name} glow={p.glow} size={46} className="@lg:hidden" />
+        <PlayerPhoto src={p.photo} name={p.name} glow={p.glow} size={58} className="@max-lg:hidden" />
         {(captain || vice) && (
           <span
             className={cn(
@@ -58,12 +58,12 @@ export function Pitch({
   fresh?: number[];
 }) {
   return (
-    <div className="overflow-hidden rounded-lg">
-      <div className="turf relative space-y-3 px-1 py-4 sm:space-y-5 sm:py-6">
+    <div className="@container overflow-hidden rounded-lg">
+      <div className="turf relative space-y-3 px-1 py-4 @lg:space-y-5 @lg:py-6">
         <div aria-hidden className="absolute inset-x-[12%] top-0 h-[16%] border-x-2 border-b-2 border-white/15" />
         <div aria-hidden className="absolute inset-x-0 bottom-0 h-px bg-white/15" />
         {ORDER.map((pos) => (
-          <div key={pos} className="relative flex justify-center gap-1 sm:gap-3">
+          <div key={pos} className="relative flex justify-center gap-1 @lg:gap-4 @3xl:justify-evenly @3xl:px-8">
             {xi
               .filter((p) => p.pos === pos)
               .map((p) => (
@@ -73,7 +73,7 @@ export function Pitch({
         ))}
       </div>
       {bench.length > 0 && (
-        <div className="flex items-start justify-center gap-1 bg-stand-2 px-1 py-3 sm:gap-3">
+        <div className="flex items-start justify-center gap-1 bg-stand-2 px-1 py-3 @lg:gap-4">
           <span className="self-center pr-1 text-xs text-chalk-3">Bench</span>
           {bench.map((p) => (
             <Card key={p.id} p={p} isNew={fresh.includes(p.id)} />

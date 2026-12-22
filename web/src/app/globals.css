@@ -142,6 +142,10 @@
     font-weight: 750;
     line-height: 0.95;
   }
+  /* cut with an ellipsis, a heading keeps room for its descenders */
+  .heading.truncate {
+    line-height: 1.2;
+  }
   .tab {
     font-variant-numeric: tabular-nums;
   }

@@ -45,7 +45,7 @@ export default function Home() {
                   <p id="cap-h" className="text-base text-chalk-2">
                     Captain call, gameweek {gw}
                   </p>
-                  <Link href={`/players/${topP.id}`} className="heading mt-1 block truncate py-1 text-5xl text-chalk hover:underline md:text-6xl">
+                  <Link href={`/players/${topP.id}`} className="heading mt-1 block truncate text-5xl text-chalk hover:underline md:text-6xl">
                     {topP.name}
                   </Link>
                   <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-base text-chalk-2">
@@ -58,18 +58,18 @@ export default function Home() {
                 </div>
                 <PlayerPhoto src={topP.photo} name={topP.name} glow={topTeam?.colors.glow} size={84} className="-mb-1 md:hidden" />
               </div>
-              <div className="mt-4 grid grid-cols-3 gap-2 md:flex md:flex-wrap">
+              <div className="mt-4 flex gap-2 max-md:*:grow md:flex-wrap">
                 <div className="slab bg-armband py-2 pr-6 pl-3 text-night" style={{ "--cut": "12px" } as React.CSSProperties}>
                   <div className="num text-4xl md:text-5xl"><CountUp text={num(top.cap)} /></div>
-                  <div className="text-xs font-semibold">captain points</div>
+                  <div className="narrow mt-1 text-xs font-semibold whitespace-nowrap">captain points</div>
                 </div>
                 <div className="rounded-md bg-night/55 px-3 py-2">
                   <div className="num text-4xl text-chalk md:text-5xl"><CountUp text={pct(top.p10plus)} /></div>
-                  <div className="text-xs text-chalk-2">chance of 20+</div>
+                  <div className="narrow mt-1 text-xs whitespace-nowrap text-chalk-2">chance of 20+</div>
                 </div>
                 <div className="rounded-md bg-night/55 px-3 py-2">
                   <div className="num text-4xl text-chalk md:text-5xl"><CountUp text={pct(top.p60)} /></div>
-                  <div className="text-xs text-chalk-2">plays 60 mins</div>
+                  <div className="narrow mt-1 text-xs whitespace-nowrap text-chalk-2">plays 60 mins</div>
                 </div>
               </div>
             </div>

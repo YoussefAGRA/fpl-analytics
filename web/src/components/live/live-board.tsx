@@ -17,15 +17,15 @@ function PointsTable({ view, clubs, matches }: { view: LiveView; clubs: Record<n
   ].filter((g) => g.rows.length > 0);
   return (
     <div className="scroll-x rounded-lg bg-stand" tabIndex={0} role="region" aria-label="Points table">
-      <table className="w-full min-w-[34rem] text-base">
+      <table className="w-full text-base sm:min-w-[34rem]">
         <caption className="sr-only">Points player by player, with how they were scored</caption>
         <thead className="text-left text-xs text-chalk-3">
           <tr>
             <th scope="col" className="px-3 py-2 font-normal">Player</th>
             <th scope="col" className="px-2 py-2 font-normal">Match</th>
-            <th scope="col" className="px-2 py-2 text-right font-normal">Mins</th>
-            <th scope="col" className="px-2 py-2 text-right font-normal">Points</th>
-            <th scope="col" className="px-3 py-2 font-normal">How</th>
+            <th scope="col" className="hidden px-2 py-2 text-right font-normal sm:table-cell">Mins</th>
+            <th scope="col" className="py-2 pr-3 pl-2 text-right font-normal sm:pr-2">Points</th>
+            <th scope="col" className="hidden px-3 py-2 font-normal sm:table-cell">How</th>
           </tr>
         </thead>
         {groups.map((g) => (
@@ -47,16 +47,17 @@ function PointsTable({ view, clubs, matches }: { view: LiveView; clubs: Record<n
                       {p.captain ? (p.mult === 3 ? ", triple captain" : ", captain") : p.vice ? ", vice-captain" : ""}
                       {p.sub === "in" ? ", came on" : p.sub === "out" ? ", went off" : ""}
                     </span>
+                    <span className="block text-xs font-normal text-chalk-2 sm:hidden">{how.length ? how.join(" · ") : null}</span>
                   </th>
-                  <td className="px-2 py-2 text-chalk-2">
+                  <td className="px-2 py-2 whitespace-nowrap text-chalk-2">
                     {opponents(p, matches, clubs) || "No match"}
                     <span className={cn("block text-xs", s.live ? "text-signal" : "text-chalk-3")}>{s.text}</span>
                   </td>
-                  <td className="px-2 py-2 text-right tab text-chalk-2">{p.minutes}</td>
-                  <td className="px-2 py-2 text-right tab font-semibold text-chalk">
+                  <td className="hidden px-2 py-2 text-right tab text-chalk-2 sm:table-cell">{p.minutes}</td>
+                  <td className="py-2 pr-3 pl-2 text-right font-semibold whitespace-nowrap tab text-chalk sm:pr-2">
                     {p.counting && p.mult > 1 ? `${p.points} ×${p.mult} = ${p.points * p.mult}` : p.points}
                   </td>
-                  <td className="px-3 py-2 text-xs text-chalk-2">{how.length ? how.join(" · ") : "–"}</td>
+                  <td className="hidden px-3 py-2 text-xs text-chalk-2 sm:table-cell">{how.length ? how.join(" · ") : "–"}</td>
                 </tr>
               );
             })}

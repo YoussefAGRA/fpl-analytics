@@ -28,24 +28,22 @@ export default function TeamsPage() {
         <ul className="grid gap-2 md:grid-cols-2">
           {byAttack.map((t) => (
             <li key={t.code}>
-              <Link href={`/teams/${t.code}`} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-md bg-stand p-3 hover:bg-stand-2">
+              <Link href={`/teams/${t.code}`} className="flex items-center gap-4 rounded-md bg-stand p-3 hover:bg-stand-2">
                 <TeamBadge team={t} size={28} />
-                <div className="min-w-0">
+                <div className="min-w-0 flex-1">
                   <div className="truncate text-base font-semibold">{t.name}</div>
-                  <div className="mt-1 grid grid-cols-[3.5rem_1fr] items-center gap-x-2 gap-y-1 text-xs text-chalk-3">
+                  <div className="mt-1 grid grid-cols-[3rem_1fr_2rem] items-center gap-x-2 text-xs text-chalk-3">
                     <span>For</span>
                     <span className="h-1.5 rounded-full bg-stand-2">
                       <span className="block h-full rounded-full bg-chalk-2" style={{ width: `${(t.xg_for / maxXg) * 100}%` }} />
                     </span>
+                    <span className="tab text-right text-sm text-chalk">{num(t.xg_for, 2)}</span>
                     <span>Against</span>
                     <span className="h-1.5 rounded-full bg-stand-2">
                       <span className="block h-full rounded-full bg-flare/80" style={{ width: `${(t.xg_against / maxXg) * 100}%` }} />
                     </span>
+                    <span className="tab text-right text-sm text-chalk-2">{num(t.xg_against, 2)}</span>
                   </div>
-                </div>
-                <div className="text-right tab text-sm">
-                  <div className="text-chalk">{num(t.xg_for, 2)}</div>
-                  <div className="text-chalk-3">{num(t.xg_against, 2)}</div>
                 </div>
               </Link>
             </li>

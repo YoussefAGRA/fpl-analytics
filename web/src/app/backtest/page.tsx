@@ -166,7 +166,7 @@ export default function BacktestPage() {
           <div className="grid gap-3 rounded-lg bg-stand p-4 sm:grid-cols-4">
             <Stat label="Our captains" value={b.captains.ours.toLocaleString("en-GB")} sub={`${b.captains.gws} gameweeks, doubled`} />
             <Stat label="Most owned or captained" value={b.captains.bench.toLocaleString("en-GB")} sub={b.captains.ours >= b.captains.bench ? `we are ${b.captains.ours - b.captains.bench} ahead` : `we are ${b.captains.bench - b.captains.ours} behind`} />
-            <Stat label="Top FPL xP pick" value={b.captains.fplxp?.toLocaleString("en-GB") ?? "–"} sub={`ours ${b.captains.ours_on_fplxp_gws ?? "–"} over the same ${b.captains.fplxp_gws} weeks`} />
+            <Stat label="Top FPL xP pick" value={b.captains.fplxp?.toLocaleString("en-GB") ?? "–"} sub={`ours ${b.captains.ours_on_fplxp_gws?.toLocaleString("en-GB") ?? "–"} over the same ${b.captains.fplxp_gws} weeks`} />
             <Stat label="Beat or tied the crowd" value={pct(b.captains.beat_bench + b.captains.tie_bench)} sub={`won outright ${pct(b.captains.beat_bench)}`} />
           </div>
           <p className="mt-2 text-sm text-chalk-2">

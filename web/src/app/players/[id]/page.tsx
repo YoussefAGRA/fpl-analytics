@@ -174,10 +174,14 @@ export default async function PlayerPage({ params }: PageProps<"/players/[id]">)
           </div>
           <div className="space-y-4 rounded-lg bg-stand p-4">
             <div>
-              <div className="mb-2 flex flex-wrap items-center justify-between gap-x-2 text-sm text-chalk-2">
-                <span>Points, last {recentPts.length} matches</span>
-                <span className="tab text-chalk">{recentPts.join(" ")}</span>
-              </div>
+              <div className="mb-2 text-sm text-chalk-2">Points, last {recentPts.length} matches</div>
+              <ol className="flex gap-1 text-center text-sm text-chalk tab">
+                {recentPts.map((v, i) => (
+                  <li key={i} className="min-w-0 flex-1">
+                    {v}
+                  </li>
+                ))}
+              </ol>
               <Sparkline values={recentPts} width={320} height={56} label={`Points in the last ${recentPts.length} matches`} />
             </div>
             <div>

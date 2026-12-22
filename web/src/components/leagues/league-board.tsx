@@ -144,7 +144,7 @@ export function LeagueBoard({ clubs }: { clubs: Record<number, Club> }) {
       {list && groups.length > 0 && (
         <label className="mt-4 block rounded-lg bg-stand p-4">
           <span className="mb-1 block text-base text-chalk-2">League</span>
-          <select value={league ?? ""} onChange={(e) => choose(Number(e.target.value))} className="min-h-11 w-full rounded-md border border-line bg-night px-3 text-chalk">
+          <select value={league ?? ""} onChange={(e) => choose(Number(e.target.value))} className="min-h-11 w-full rounded-md border border-line bg-night px-3 text-chalk sm:max-w-96">
             {groups.map((g) => (
               <optgroup key={g.label} label={g.label}>
                 {g.rows.map((l) => (

@@ -48,24 +48,28 @@ export function XpColumns({ items, height = 72 }: { items: { gw: number; xp: num
   );
 }
 
+/** Leading of the radar's 12 px text, and the space kept between a corner and its label. */
+const LINE = 14;
+const CLEAR = 10;
+
 /**
- * A radar label that would spill past the drawing's edge (e.g. "Goals prevented" on the right-hand axis)
- * goes on two lines, moved in just enough to fit. Width is estimated at 5.4 units a character (11px text).
+ * Where a corner's label goes: above the corner in the upper half, below it in the lower half, never on the shape.
+ * A name too wide for the side of the drawing (e.g. "Goals prevented") goes on two lines, moved in just enough to fit.
+ * Width is estimated at 6 units a character (12 px text).
  */
-function radarLabel(text: string, x: number, size: number) {
-  const width = (s: string) => s.length * 5.4;
-  const room = 2 * Math.min(x, size - x) + 16;
+function radarLabel(text: string, x: number, y: number, size: number) {
+  const width = (s: string) => s.length * 6;
   const cut = text.lastIndexOf(" ");
-  if (width(text) <= room || cut < 0) return { lines: [text], x };
-  const lines = [text.slice(0, cut), text.slice(cut + 1)];
+  const lines = width(text) > 2 * Math.min(x, size - x) + 32 && cut > 0 ? [text.slice(0, cut), text.slice(cut + 1)] : [text];
   const half = Math.max(...lines.map(width)) / 2;
-  return { lines, x: Math.min(Math.max(x, half + 1), size - half - 1) };
+  const above = y <= size / 2 + 1;
+  return { lines, x: Math.min(Math.max(x, half), size - half), y: (above ? y - CLEAR - (lines.length + 1) * LINE : y + CLEAR) + LINE / 2 };
 }
 
 /** Percentile radar against same-position players; the dashed ring is not used, the median sits at 50%. */
 export function Radar({
   axes,
-  size = 240,
+  size = 300,
   color = "#ffb81c",
   label,
 }: {
@@ -76,7 +80,7 @@ export function Radar({
 }) {
   const n = axes.length;
   const c = size / 2;
-  const R = size / 2 - 34;
+  const R = size / 2 - 42;
   const pt = (i: number, r: number) => {
     const a = -Math.PI / 2 + (i * 2 * Math.PI) / n;
     return [c + Math.cos(a) * r, c + Math.sin(a) * r];
@@ -95,20 +99,19 @@ export function Radar({
       <polygon points={shape} fill={color} fillOpacity={0.18} stroke={color} strokeWidth={2} strokeLinejoin="round" />
       {axes.map((a, i) => {
         const [x, y] = pt(i, R * Math.max(0.03, a.pct ?? 0));
-        const [lx, ly] = pt(i, R + 18);
-        const lab = radarLabel(AXIS_LABEL[a.axis] ?? a.axis, lx, size);
-        const dy = (lab.lines.length - 1) * 6;
+        const [cx, cy] = pt(i, R);
+        const lab = radarLabel(AXIS_LABEL[a.axis] ?? a.axis, cx + (cx - c) * 0.15, cy, size);
         return (
           <g key={a.axis}>
             <circle cx={x} cy={y} r={4} fill={color} stroke="#13233a" strokeWidth={2}>
               <title>{`${AXIS_LABEL[a.axis] ?? a.axis}: ${num(a.value, 2)} per 90, ${pct(a.pct)} percentile`}</title>
             </circle>
             {lab.lines.map((line, k) => (
-              <text key={k} x={lab.x} y={ly - dy + k * 12} textAnchor="middle" dominantBaseline="middle" fill="#b4bfcc" fontSize={11}>
+              <text key={k} x={lab.x} y={lab.y + k * LINE} textAnchor="middle" dominantBaseline="middle" fill="#b4bfcc" fontSize={12}>
                 {line}
               </text>
             ))}
-            <text x={lab.x} y={ly + dy + 12} textAnchor="middle" dominantBaseline="middle" fill="#f1f3ea" fontSize={10.5} className="tab">
+            <text x={lab.x} y={lab.y + lab.lines.length * LINE} textAnchor="middle" dominantBaseline="middle" fill="#f1f3ea" fontSize={12} className="tab">
               {a.pct == null ? "–" : Math.round(a.pct * 100)}
             </text>
           </g>

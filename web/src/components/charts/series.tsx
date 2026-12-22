@@ -7,7 +7,7 @@ export type SeriesDef = { key: string; label: string; color: string; dashed?: bo
 type Fmt = "raw" | "gw" | "first-word";
 const fmt = (f: Fmt) => (v: string | number) => (f === "gw" ? `GW${v}` : f === "first-word" ? String(v).split(" ")[0] : String(v));
 
-const AXIS = { stroke: "rgb(241 243 234 / 0.15)", tick: { fill: "#94a1b3", fontSize: 11 }, tickLine: false };
+const AXIS = { stroke: "rgb(241 243 234 / 0.15)", tick: { fill: "#94a1b3", fontSize: 12 }, tickLine: false };
 
 function Tip({
   active,

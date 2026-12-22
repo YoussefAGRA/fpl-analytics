@@ -3,11 +3,10 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { TrendingDown, TrendingUp } from "lucide-react";
+import { useSize } from "@/components/charts/use-size";
 
 export type ScatterPoint = { id: number; name: string; team: string; x: number; y: number; flag: string | null };
 
-const W = 560;
-const H = 360;
 const M = { l: 40, r: 12, t: 12, b: 34 };
 const COLOR: Record<string, string> = { undervalued: "#27e0be", overvalued: "#ff4f5e" };
 
@@ -17,6 +16,7 @@ const COLOR: Record<string, string> = { undervalued: "#27e0be", overvalued: "#ff
  */
 export function ValueScatter({ points }: { points: ScatterPoint[] }) {
   const router = useRouter();
+  const [box, { w: W, h: H }] = useSize({ w: 560, h: 360 });
   const [hover, setHover] = useState<ScatterPoint | null>(null);
   const max = Math.min(2, Math.max(0.6, ...points.map((p) => Math.max(p.x, p.y))) * 1.05);
   const sx = (v: number) => M.l + (Math.min(v, max) / max) * (W - M.l - M.r);
@@ -40,27 +40,27 @@ export function ValueScatter({ points }: { points: ScatterPoint[] }) {
           Other regulars
         </li>
       </ul>
-      <div className="relative">
-        <svg viewBox={`0 0 ${W} ${H}`} className="block w-full" role="img" aria-label="Expected against actual goal involvements per 90, last 10 matches">
+      <div ref={box} className="relative h-[300px] sm:h-[360px]">
+        <svg viewBox={`0 0 ${W} ${H}`} className="block size-full" role="img" aria-label="Expected against actual goal involvements per 90, last 10 matches">
           {ticks.map((t) => (
             <g key={t}>
               <line x1={M.l} x2={W - M.r} y1={sy(t)} y2={sy(t)} stroke="rgb(241 243 234 / 0.07)" />
-              <text x={M.l - 6} y={sy(t)} textAnchor="end" dominantBaseline="middle" fill="#94a1b3" fontSize={11}>
+              <text x={M.l - 6} y={sy(t)} textAnchor="end" dominantBaseline="middle" fill="#94a1b3" fontSize={12}>
                 {t.toFixed(2)}
               </text>
-              <text x={sx(t)} y={H - M.b + 16} textAnchor="middle" fill="#94a1b3" fontSize={11}>
+              <text x={sx(t)} y={H - M.b + 16} textAnchor="middle" fill="#94a1b3" fontSize={12}>
                 {t.toFixed(2)}
               </text>
             </g>
           ))}
           <line x1={sx(0)} y1={sy(0)} x2={sx(max)} y2={sy(max)} stroke="rgb(241 243 234 / 0.35)" strokeDasharray="4 4" />
-          <text x={sx(max * 0.97)} y={sy(max * 0.97) + 14} textAnchor="end" fill="#b4bfcc" fontSize={11}>
+          <text x={sx(max * 0.97)} y={sy(max * 0.97) + 14} textAnchor="end" fill="#b4bfcc" fontSize={12}>
             returns match chances
           </text>
-          <text x={W - M.r} y={H - 4} textAnchor="end" fill="#94a1b3" fontSize={11}>
+          <text x={W - M.r} y={H - 4} textAnchor="end" fill="#94a1b3" fontSize={12}>
             Expected goals + assists per 90
           </text>
-          <text x={M.l} y={M.t - 2} fill="#94a1b3" fontSize={11} dominantBaseline="hanging" dx={6}>
+          <text x={M.l} y={M.t - 2} fill="#94a1b3" fontSize={12} dominantBaseline="hanging" dx={6}>
             Actual goals + assists per 90
           </text>
           {order.map((p) => {
@@ -88,7 +88,7 @@ export function ValueScatter({ points }: { points: ScatterPoint[] }) {
         {hover && (
           <div
             className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-[calc(100%+10px)] rounded-md border border-line bg-night px-3 py-2 text-xs whitespace-nowrap text-chalk shadow-lg"
-            style={{ left: `${(sx(hover.x) / W) * 100}%`, top: `${(sy(hover.y) / H) * 100}%` }}
+            style={{ left: `clamp(5.5rem, ${sx(hover.x)}px, calc(100% - 5.5rem))`, top: sy(hover.y) }}
           >
             <div className="font-semibold">
               {hover.name} <span className="font-normal text-chalk-3">{hover.team}</span>

@@ -138,6 +138,51 @@
   .kit {
     box-shadow: inset 4px 0 0 var(--kit, var(--color-chalk-3));
   }
+  /* one choice among a few: as tall as the fields beside it (44 px). The whole height is the target, the mark is
+     drawn 4 px inside it, and the chosen item is read from its ARIA state. */
+  .seg {
+    display: flex;
+    border-radius: var(--radius-md);
+    background-color: var(--color-stand);
+  }
+  .seg > * {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    align-content: center;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    padding-inline: 0.75rem;
+    text-align: center;
+    color: var(--color-chalk-2);
+  }
+  .seg > *::before {
+    content: "";
+    position: absolute;
+    inset: 4px;
+    z-index: -1;
+    border-radius: var(--radius-sm);
+  }
+  .seg > *:hover {
+    color: var(--color-chalk);
+  }
+  .seg > :is([aria-checked="true"], [aria-selected="true"], [aria-pressed="true"], [aria-current="page"]) {
+    color: var(--color-night);
+    font-weight: 600;
+  }
+  .seg > :is([aria-checked="true"], [aria-selected="true"], [aria-pressed="true"], [aria-current="page"])::before {
+    background-color: var(--color-armband);
+  }
+  /* data tables: 8 px around every cell, 16 px at both ends (--edge: 0px inside a padded card) */
+  .data :is(th, td) {
+    padding: 0.5rem;
+  }
+  .data :is(th, td):first-child {
+    padding-left: var(--edge, 1rem);
+  }
+  .data :is(th, td):last-child {
+    padding-right: var(--edge, 1rem);
+  }
   .turf {
     background-color: var(--color-turf);
     background-image: repeating-linear-gradient(

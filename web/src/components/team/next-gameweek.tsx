@@ -108,8 +108,8 @@ export function NextGameweek({
 
           <div className="rounded-lg bg-stand p-4">
             <h3 className="text-[0.95rem] text-chalk">Captain</h3>
-            <p className="mt-0.5 text-[0.8rem] text-chalk-2">Your four best-projected starters. Pick one to see his range of outcomes.</p>
-            <div role="radiogroup" aria-label="Captain" className="mt-3 space-y-1.5">
+            <p className="mt-1 text-[0.8rem] text-chalk-2">Your four best-projected starters. Pick one to see his range of outcomes.</p>
+            <div role="radiogroup" aria-label="Captain" className="mt-3 space-y-2">
               {options.map((p, i) => {
                 const w = week(p);
                 const on = p.id === chosen?.id;
@@ -121,7 +121,7 @@ export function NextGameweek({
                     aria-checked={on}
                     onClick={() => onCaptain(p.id)}
                     className={cn(
-                      "grid min-h-11 w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 rounded-md border px-3 py-1.5 text-left",
+                      "grid min-h-11 w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 rounded-md border px-3 py-2 text-left",
                       on ? "border-armband bg-armband/10" : "border-line hover:border-chalk-3",
                     )}
                   >
@@ -164,8 +164,8 @@ export function NextGameweek({
 
           <div className="rounded-lg bg-stand p-4">
             <h3 className="text-[0.95rem] text-chalk">Bench order</h3>
-            <p className="mt-0.5 text-[0.8rem] text-chalk-2">If a starter does not play, FPL brings on the first substitute who keeps a legal formation.</p>
-            <ol className="mt-3 space-y-1.5 text-[0.85rem]">
+            <p className="mt-1 text-[0.8rem] text-chalk-2">If a starter does not play, FPL brings on the first substitute who keeps a legal formation.</p>
+            <ol className="mt-3 space-y-2 text-[0.85rem]">
               {lineup.bench.map((p, i) => {
                 const w = week(p);
                 return (

@@ -42,10 +42,10 @@ export default function CaptainPage() {
               <div className="flex items-end gap-3 px-4 pt-4" style={{ background: `linear-gradient(180deg, ${kitColor(team)}22, transparent)` }}>
                 <div className="min-w-0 flex-1 pb-3">
                   <div className="flex items-center gap-2 text-[0.8rem] text-chalk-2">
-                    <span className={cn("num rounded-sm px-1.5 py-0.5 text-[1rem]", i === 0 ? "bg-armband text-night" : "bg-stand-2 text-chalk")}>{i + 1}</span>
+                    <span className={cn("num rounded-sm px-2 py-1 text-[1rem]", i === 0 ? "bg-armband text-night" : "bg-stand-2 text-chalk")}>{i + 1}</span>
                     {KIND[c.kind]}
                   </div>
-                  <Link href={`/players/${c.id}`} className="heading mt-1 block min-h-11 truncate py-1.5 text-[2rem] hover:underline">
+                  <Link href={`/players/${c.id}`} className="heading mt-1 block min-h-11 truncate py-2 text-[2rem] hover:underline">
                     {p.name}
                   </Link>
                   <div className="mt-1 flex flex-wrap items-center gap-x-2 text-[0.8rem] text-chalk-2">
@@ -93,16 +93,16 @@ export default function CaptainPage() {
 
       <Section title="Every option" sub={`Template picks are owned by ${cap.template_own}%+ of managers; differentials by under ${cap.differential_own}%.`} id="all">
         <div className="scroll-x rounded-lg bg-stand">
-          <table className="w-full min-w-[40rem] text-[0.85rem]">
+          <table className="data w-full min-w-[40rem] text-[0.85rem]">
             <thead className="text-left text-micro text-chalk-3">
               <tr className="border-b border-line">
-                <th className="py-2 pl-4 font-normal">Player</th>
+                <th className="font-normal">Player</th>
                 <th className="font-normal">Fixture</th>
                 <th className="text-right font-normal">Captain pts</th>
                 <th className="text-right font-normal">20+</th>
                 <th className="text-right font-normal">Blank</th>
                 <th className="text-right font-normal">Owned</th>
-                <th className="pr-4 text-right font-normal">Type</th>
+                <th className="text-right font-normal">Type</th>
               </tr>
             </thead>
             <tbody className="tab">
@@ -110,7 +110,7 @@ export default function CaptainPage() {
                 const p = players.get(c.id)!;
                 return (
                   <tr key={c.id} className="border-b border-line last:border-0 hover:bg-stand-2">
-                    <td className="py-0 pl-4">
+                    <td className="py-0">
                       <Link href={`/players/${c.id}`} className="flex min-h-11 items-center font-medium text-chalk hover:underline">
                         {p.name}
                       </Link>
@@ -124,7 +124,7 @@ export default function CaptainPage() {
                     <td className="text-right">{pct(c.p10plus)}</td>
                     <td className="text-right">{pct(c.pblank)}</td>
                     <td className="text-right">{pct(c.own / 100)}</td>
-                    <td className="pr-4 text-right text-chalk-2">{KIND[c.kind]}</td>
+                    <td className="text-right text-chalk-2">{KIND[c.kind]}</td>
                   </tr>
                 );
               })}
@@ -158,10 +158,10 @@ export default function CaptainPage() {
                   Against the top FPL expected-points pick ({bt.fplxp_gws} gameweeks with a fair figure): ours {bt.ours_on_fplxp_gws}, theirs {bt.fplxp}.
                 </p>
               )}
-              <table className="mt-4 w-full text-[0.82rem] tab">
+              <table className="data [--edge:0px] mt-4 w-full text-[0.82rem] tab">
                 <thead className="text-micro text-chalk-3">
                   <tr className="border-b border-line text-left">
-                    <th className="py-1.5 font-normal">Season</th>
+                    <th className="font-normal">Season</th>
                     <th className="text-right font-normal">GWs</th>
                     <th className="text-right font-normal">Ours</th>
                     <th className="text-right font-normal">Benchmark</th>
@@ -171,7 +171,7 @@ export default function CaptainPage() {
                 <tbody>
                   {bt.by_season.map((s) => (
                     <tr key={s.season} className="border-b border-line last:border-0">
-                      <td className="py-1.5">
+                      <td>
                         {SEASON_SHORT(s.season)}
                         {s.bench_kind && <span className="ml-1 text-micro text-chalk-3">({s.bench_kind === "most_captained" ? "most captained" : "most owned"})</span>}
                       </td>

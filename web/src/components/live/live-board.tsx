@@ -69,7 +69,7 @@ function PointsTable({ view, clubs, matches }: { view: LiveView; clubs: Record<n
 
 function Matches({ view, clubs }: { view: LiveView; clubs: Record<number, Club> }) {
   return (
-    <ul className="grid gap-1.5 sm:grid-cols-2">
+    <ul className="grid gap-2 sm:grid-cols-2">
       {view.matches.map((m) => {
         const h = clubs[m.home];
         const a = clubs[m.away];

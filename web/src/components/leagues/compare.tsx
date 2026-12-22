@@ -97,7 +97,7 @@ export function Compare({ me, rival, updated, clubs, onClose }: { me: number; ri
             {gap === 0 ? "Level this gameweek" : `${fmt(Math.abs(gap))} point${Math.abs(gap) === 1 ? "" : "s"} ${gap > 0 ? "ahead" : "behind"} this gameweek, hits deducted`}.
           </p>
 
-          <div role="radiogroup" aria-label="Team on the pitch" className="mt-4 flex rounded-md bg-stand-2 p-1 xl:hidden">
+          <div role="radiogroup" aria-label="Team on the pitch" className="seg mt-4 bg-stand-2 xl:hidden">
             {views.map((v, i) => (
               <button
                 key={v.id}
@@ -105,9 +105,9 @@ export function Compare({ me, rival, updated, clubs, onClose }: { me: number; ri
                 role="radio"
                 aria-checked={side === i}
                 onClick={() => setSide(i as 0 | 1)}
-                className={cn("min-h-11 min-w-0 flex-1 truncate rounded px-2.5 text-[0.85rem]", side === i ? "bg-armband font-semibold text-night" : "text-chalk-2 hover:text-chalk")}
+                className="min-w-0 flex-1 text-[0.85rem]"
               >
-                {v.team}
+                <span className="block truncate">{v.team}</span>
               </button>
             ))}
           </div>

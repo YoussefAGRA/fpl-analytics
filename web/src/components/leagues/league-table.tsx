@@ -14,7 +14,7 @@ function Move({ team }: { team: LeagueTeam }) {
   const up = team.lastRank - team.liveRank;
   const Icon = up > 0 ? ArrowUp : ArrowDown;
   return (
-    <span className={cn("mt-0.5 flex items-center justify-center text-micro tab", up > 0 ? "text-signal" : "text-flare")}>
+    <span className={cn("mt-1 flex items-center justify-center text-micro tab", up > 0 ? "text-signal" : "text-flare")}>
       <Icon className="size-3" aria-hidden />
       <span className="sr-only">{up > 0 ? "up" : "down"} </span>
       {fmt(Math.abs(up))}
@@ -59,18 +59,18 @@ export function LeagueTable({ view, me, rival, onCompare }: { view: LeagueView; 
               <>
                 <span className="block truncate font-semibold text-chalk">
                   {t.team}
-                  {mine && <span className="ml-1.5 font-normal text-armband">you</span>}
+                  {mine && <span className="ml-2 font-normal text-armband">you</span>}
                 </span>
                 <span className="block truncate text-micro font-normal text-chalk-3">{t.manager}</span>
               </>
             );
             return (
               <tr key={t.id} data-team={t.id} className={cn("border-t border-line align-middle", mine && "bg-armband/10", rival === t.id && "bg-stand-2")}>
-                <td className="px-1 py-1.5 text-center tab">
+                <td className="px-1 py-2 text-center tab">
                   <span className="block text-chalk">{fmt(t.liveRank ?? t.rank)}</span>
                   <Move team={t} />
                 </td>
-                <th scope="row" className="max-w-0 px-2 py-1.5 text-left md:w-[34%]">
+                <th scope="row" className="max-w-0 px-2 py-2 text-left md:w-[34%]">
                   {onCompare && !mine && t.read ? (
                     <button type="button" onClick={() => onCompare(t.id)} aria-pressed={rival === t.id} className="block min-h-11 w-full min-w-0 text-left hover:[&>span:first-child]:text-armband">
                       {name}
@@ -84,18 +84,18 @@ export function LeagueTable({ view, me, rival, onCompare }: { view: LeagueView; 
                     {t.read ? `C ${captain(t)} · ${left(t)}` : "FPL's own figures"}
                   </span>
                 </th>
-                <td className="hidden px-2 py-1.5 text-chalk-2 md:table-cell">
+                <td className="hidden px-2 py-2 text-chalk-2 md:table-cell">
                   {t.read ? captain(t) : "–"}
                   {t.captain?.moved && <span className="block text-micro text-chalk-3">vice-captain, armband passed</span>}
                 </td>
-                <td className="hidden px-2 py-1.5 text-chalk-2 md:table-cell">{chip ?? "–"}</td>
-                <td className={cn("hidden px-2 py-1.5 text-right tab md:table-cell", t.counts.live ? "text-signal" : "text-chalk-3")}>{t.read ? t.counts.live : "–"}</td>
-                <td className="hidden px-2 py-1.5 text-right tab text-chalk-2 md:table-cell">{t.read ? t.counts.upcoming : "–"}</td>
-                <td className="px-1 py-1.5 text-right tab text-chalk md:px-2">
+                <td className="hidden px-2 py-2 text-chalk-2 md:table-cell">{chip ?? "–"}</td>
+                <td className={cn("hidden px-2 py-2 text-right tab md:table-cell", t.counts.live ? "text-signal" : "text-chalk-3")}>{t.read ? t.counts.live : "–"}</td>
+                <td className="hidden px-2 py-2 text-right tab text-chalk-2 md:table-cell">{t.read ? t.counts.upcoming : "–"}</td>
+                <td className="px-1 py-2 text-right tab text-chalk md:px-2">
                   {t.net}
                   {t.hits > 0 && <span className="block text-micro text-chalk-3">−{t.hits} hit</span>}
                 </td>
-                <td className="py-1.5 pr-3 pl-1 text-right font-semibold tab text-chalk">{fmt(t.total)}</td>
+                <td className="py-2 pr-3 pl-1 text-right font-semibold tab text-chalk">{fmt(t.total)}</td>
               </tr>
             );
           })}

@@ -12,7 +12,7 @@ export function FixtureRow({ f, teams }: { f: Fixture; teams: Map<number, TeamRo
   // the picked result reads brighter; older snapshots have no pick, and nothing is emphasised
   const picked = (side: "home" | "draw" | "away") => (f.pick === side ? "font-semibold text-chalk" : undefined);
   return (
-    <li data-pick={f.pick} className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-x-3 gap-y-1.5 rounded-md bg-stand px-3 py-2.5">
+    <li data-pick={f.pick} className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 rounded-md bg-stand px-3 py-3">
       <div className="flex min-w-0 items-center gap-2">
         <TeamBadge team={h} size={28} />
         <div className="min-w-0">
@@ -68,7 +68,7 @@ export function FixtureRow({ f, teams }: { f: Fixture; teams: Map<number, TeamRo
           </div>
         )}
         {f.market && (
-          <div className="mt-0.5 text-[0.68rem] text-chalk-3 tab">
+          <div className="mt-1 text-[0.68rem] text-chalk-3 tab">
             Bookmakers: {pct(f.market.p_home)} / {pct(f.market.p_draw)} / {pct(f.market.p_away)}
           </div>
         )}
@@ -87,8 +87,8 @@ export function FixtureBoard({ fixtures, teams }: { fixtures: Fixture[]; teams: 
     <div className="space-y-4">
       {[...byDay.entries()].map(([day, list]) => (
         <div key={day}>
-          <h3 className="mb-1.5 text-[0.8rem] text-chalk-3">{day}</h3>
-          <ul className="grid gap-1.5">
+          <h3 className="mb-2 text-[0.8rem] text-chalk-3">{day}</h3>
+          <ul className="grid gap-2">
             {list.map((f) => (
               <FixtureRow key={f.id} f={f} teams={teams} />
             ))}

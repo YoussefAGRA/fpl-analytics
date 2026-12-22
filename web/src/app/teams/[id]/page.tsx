@@ -80,10 +80,10 @@ export default async function TeamPage({ params }: PageProps<"/teams/[id]">) {
 
       <Section title="Fixtures" id="fixtures">
         <div className="scroll-x" tabIndex={0} role="region" aria-label="Fixtures, scrolls sideways">
-          <div className="grid min-w-[36rem] grid-cols-6 gap-1.5">
+          <div className="grid min-w-[36rem] grid-cols-6 gap-2">
             {t.fdr.map((g) => (
               <div key={g.gw} className="rounded-md bg-stand p-2">
-                <div className="mb-1.5 text-micro text-chalk-3">GW{g.gw}</div>
+                <div className="mb-2 text-micro text-chalk-3">GW{g.gw}</div>
                 {g.fixtures.length ? (
                   g.fixtures.map((f, k) => (
                     <div key={k} className="space-y-1">
@@ -156,7 +156,7 @@ export default async function TeamPage({ params }: PageProps<"/teams/[id]">) {
       </Section>
 
       <Section title="Results" id="results">
-        <ul className="grid gap-1.5 md:grid-cols-2">
+        <ul className="grid gap-2 md:grid-cols-2">
           {results.map((m, i) => (
             <li key={i} className="flex min-h-12 items-center justify-between gap-3 rounded-md bg-stand px-3 text-[0.85rem]">
               <span className="flex items-center gap-2">
@@ -179,7 +179,7 @@ export default async function TeamPage({ params }: PageProps<"/teams/[id]">) {
       </Section>
 
       <Section title="Best options" sub="Projected points over the next six gameweeks." id="squad">
-        <ul className="grid gap-1.5 md:grid-cols-2">
+        <ul className="grid gap-2 md:grid-cols-2">
           {squad.map((p) => (
             <li key={p.id}>
               <PlayerLine p={p} team={t} value={num(p.xp6)} valueLabel="next 6" />
@@ -195,7 +195,7 @@ function IndexBars({ title, items, labels }: { title: string; items: Record<stri
   const rows = Object.entries(items).filter(([, x]) => x.share > 0.01);
   return (
     <div>
-      <h3 className="mb-1.5 text-[0.8rem] text-chalk-2">{title}</h3>
+      <h3 className="mb-2 text-[0.8rem] text-chalk-2">{title}</h3>
       <ul className="space-y-1">
         {rows.map(([k, x]) => {
           const d = Math.max(-1, Math.min(1, x.index - 1));

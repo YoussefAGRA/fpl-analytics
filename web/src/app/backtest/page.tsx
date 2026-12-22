@@ -108,30 +108,30 @@ export default function BacktestPage() {
           />
         </div>
         <div className="scroll-x mt-3 rounded-lg bg-stand" tabIndex={0} role="region" aria-label="Error by season">
-          <table className="w-full min-w-[34rem] text-[0.84rem] tab">
+          <table className="data w-full min-w-[34rem] text-[0.84rem] tab">
             <thead className="text-micro text-chalk-3">
               <tr className="border-b border-line text-right">
-                <th className="py-2 pl-4 text-left font-normal">Season</th>
+                <th className="text-left font-normal">Season</th>
                 <th className="font-normal">GWs</th>
                 {["model", "fpl_xp", "xg_only", "form"].map((k) => (
                   <th key={k} className="font-normal">
                     {METHOD[k].label}
                   </th>
                 ))}
-                <th className="pr-4 font-normal">Our ranking</th>
+                <th className="font-normal">Our ranking</th>
               </tr>
             </thead>
             <tbody>
               {Object.entries(b.by_season).map(([s, d]) => (
                 <tr key={s} className="border-b border-line text-right last:border-0">
-                  <td className="py-2 pl-4 text-left">{SEASON_SHORT(s)}</td>
+                  <td className="text-left">{SEASON_SHORT(s)}</td>
                   <td>{d.model?.gws}</td>
                   {["model", "fpl_xp", "xg_only", "form"].map((k) => (
                     <td key={k} className={k === "model" ? "font-semibold text-chalk" : "text-chalk-2"}>
                       {d[k] ? num(d[k].mae, 2) : "–"}
                     </td>
                   ))}
-                  <td className="pr-4">{num(d.model?.spearman, 2)}</td>
+                  <td>{num(d.model?.spearman, 2)}</td>
                 </tr>
               ))}
             </tbody>
@@ -225,15 +225,15 @@ function Leaderboard({ aggs }: { aggs: Record<string, Agg> }) {
   const best = Math.min(...ORDER.filter((k) => aggs[k]).map((k) => aggs[k].mae));
   return (
     <div className="scroll-x rounded-lg bg-stand" tabIndex={0} role="region" aria-label="Leaderboard">
-      <table className="w-full min-w-[40rem] text-[0.85rem] tab">
+      <table className="data w-full min-w-[40rem] text-[0.85rem] tab">
         <thead className="text-micro text-chalk-3">
           <tr className="border-b border-line text-right">
-            <th className="py-2 pl-4 text-left font-normal">Method</th>
+            <th className="text-left font-normal">Method</th>
             <th className="font-normal">Average miss</th>
             <th className="font-normal">Big-miss score</th>
             <th className="font-normal">Ranking</th>
             <th className="font-normal">Top-10 picks scored</th>
-            <th className="pr-4 font-normal">GWs</th>
+            <th className="font-normal">GWs</th>
           </tr>
         </thead>
         <tbody>
@@ -241,7 +241,7 @@ function Leaderboard({ aggs }: { aggs: Record<string, Agg> }) {
             const a = aggs[k];
             return (
               <tr key={k} className="border-b border-line text-right last:border-0">
-                <td className="py-2 pl-4 text-left">
+                <td className="text-left">
                   <span className="flex items-center gap-2">
                     <span className="inline-block h-0.5 w-3 shrink-0" style={{ background: METHOD[k].color }} aria-hidden />
                     <span>
@@ -254,7 +254,7 @@ function Leaderboard({ aggs }: { aggs: Record<string, Agg> }) {
                 <td className="text-chalk-2">{num(a.rmse, 2)}</td>
                 <td className="text-chalk-2">{num(a.spearman, 3)}</td>
                 <td className="text-chalk-2">{num(a.top10_actual, 2)}</td>
-                <td className="pr-4 text-chalk-3">{a.gws}</td>
+                <td className="text-chalk-3">{a.gws}</td>
               </tr>
             );
           })}
@@ -285,10 +285,10 @@ function TeamModel({ t, weights }: { t: NonNullable<BacktestData["team_model"]>;
     >
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <div className="rounded-lg bg-stand p-4">
-          <table className="w-full text-[0.85rem] tab">
+          <table className="data [--edge:0px] w-full text-[0.85rem] tab">
             <thead className="text-micro text-chalk-3">
               <tr className="border-b border-line text-right">
-                <th className="py-1.5 text-left font-normal">Forecast</th>
+                <th className="text-left font-normal">Forecast</th>
                 <th className="font-normal">Log loss</th>
                 <th className="font-normal">Brier</th>
               </tr>
@@ -296,7 +296,7 @@ function TeamModel({ t, weights }: { t: NonNullable<BacktestData["team_model"]>;
             <tbody>
               {rows.map(([k, l]) => (
                 <tr key={k} className="border-b border-line text-right last:border-0">
-                  <td className={cn("py-2 text-left", k === "model" ? "font-semibold text-chalk" : "text-chalk-2")}>{l}</td>
+                  <td className={cn("text-left", k === "model" ? "font-semibold text-chalk" : "text-chalk-2")}>{l}</td>
                   <td>{num(t.logloss[k], 3)}</td>
                   <td>{num(t.brier[k], 3)}</td>
                 </tr>
@@ -332,12 +332,12 @@ function Flags({ stats }: { stats: NonNullable<BacktestData["flags"]> }) {
   const conf = (f: string) => stats.by_confidence.filter((s) => s.flag === f).toSorted((a, b) => ["high", "medium", "low"].indexOf(a.confidence ?? "") - ["high", "medium", "low"].indexOf(b.confidence ?? ""));
   const Row = ({ s, sub }: { s: FlagStat; sub?: boolean }) => (
     <tr className="border-b border-line text-right last:border-0">
-      <td className={cn("py-2 text-left", sub ? "pl-8 text-chalk-3" : "pl-4 text-chalk")}>{sub ? `${s.confidence} confidence` : label[s.flag] ?? s.flag}</td>
+      <td className={cn("text-left", sub ? "pl-8 text-chalk-3" : "text-chalk")}>{sub ? `${s.confidence} confidence` : label[s.flag] ?? s.flag}</td>
       <td>{s.n.toLocaleString("en-GB")}</td>
       <td>{num(s.trailing_ppa, 2)}</td>
       <td>{num(s.future_ppa, 2)}</td>
       <td className={s.change > 0 ? "text-signal" : "text-flare"}>{signed(s.change, 2)}</td>
-      <td className="pr-4">{pct(s.improved)}</td>
+      <td>{pct(s.improved)}</td>
     </tr>
   );
   return (
@@ -347,15 +347,15 @@ function Flags({ stats }: { stats: NonNullable<BacktestData["flags"]> }) {
       id="flags"
     >
       <div className="scroll-x rounded-lg bg-stand" tabIndex={0} role="region" aria-label="Hidden-value flags">
-        <table className="w-full min-w-[34rem] text-[0.84rem] tab">
+        <table className="data w-full min-w-[34rem] text-[0.84rem] tab">
           <thead className="text-micro text-chalk-3">
             <tr className="border-b border-line text-right">
-              <th className="py-2 pl-4 text-left font-normal">Group</th>
+              <th className="text-left font-normal">Group</th>
               <th className="font-normal">Cases</th>
               <th className="font-normal">Before</th>
               <th className="font-normal">After</th>
               <th className="font-normal">Change</th>
-              <th className="pr-4 font-normal">Improved</th>
+              <th className="font-normal">Improved</th>
             </tr>
           </thead>
           <tbody>
@@ -401,22 +401,22 @@ function Leak({ rows, post, fair }: { rows: BacktestData["fpl_xp_leak"]; post?: 
           )}
         </div>
         <div className="scroll-x rounded-lg bg-stand" tabIndex={0} role="region" aria-label="FPL's forecast, fair and live">
-          <table className="w-full min-w-[26rem] text-[0.84rem] tab">
+          <table className="data w-full min-w-[26rem] text-[0.84rem] tab">
             <thead className="text-micro text-chalk-3">
               <tr className="border-b border-line text-right">
-                <th className="py-2 pl-4 text-left font-normal">Season</th>
+                <th className="text-left font-normal">Season</th>
                 <th className="font-normal">Window ending n−1</th>
                 <th className="font-normal">Ending n</th>
-                <th className="pr-4 font-normal">Ending n+1</th>
+                <th className="font-normal">Ending n+1</th>
               </tr>
             </thead>
             <tbody>
               {rows.map((r) => (
                 <tr key={r.season} className="border-b border-line text-right last:border-0">
-                  <td className="py-2 pl-4 text-left">{SEASON_SHORT(r.season)}</td>
+                  <td className="text-left">{SEASON_SHORT(r.season)}</td>
                   <td>{num(r.ending_n_minus_1, 2)}</td>
                   <td className="font-semibold text-armband">{num(r.ending_n, 2)}</td>
-                  <td className="pr-4">{num(r.ending_n_plus_1, 2)}</td>
+                  <td>{num(r.ending_n_plus_1, 2)}</td>
                 </tr>
               ))}
             </tbody>

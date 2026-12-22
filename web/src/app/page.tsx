@@ -125,8 +125,8 @@ export default function Home() {
             <div className="space-y-5">
               {(["FWD", "MID", "DEF", "GKP"] as Pos[]).map((pos) => (
                 <div key={pos}>
-                  <h3 className="mb-1.5 text-[0.8rem] text-chalk-3">{POS_LABEL[pos]}s</h3>
-                  <ul className="space-y-1.5">
+                  <h3 className="mb-2 text-[0.8rem] text-chalk-3">{POS_LABEL[pos]}s</h3>
+                  <ul className="space-y-2">
                     {best[pos].map((p) => (
                       <li key={p.id}>
                         <PlayerLine p={p} team={teams.get(p.team)} fixtures={teamFixtures(p.team, gw)} teams={teams} value={num(p.xp[0])} valueLabel="projected" />
@@ -143,7 +143,7 @@ export default function Home() {
 
           {value.length > 0 && (
             <Section title="Due a turn" sub="Getting into good positions, not yet rewarded in points." id="value">
-              <ul className="space-y-1.5">
+              <ul className="space-y-2">
                 {value.map((r) => {
                   const p = players.get(r.id)!;
                   return (
@@ -153,7 +153,7 @@ export default function Home() {
                         team={teams.get(p.team)}
                         value={num(r.xp3)}
                         valueLabel="next 3 GWs"
-                        sub={<Chips chips={r.chips.slice(0, 2)} className="mt-1.5" />}
+                        sub={<Chips chips={r.chips.slice(0, 2)} className="mt-2" />}
                       />
                     </li>
                   );

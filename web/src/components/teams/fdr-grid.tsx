@@ -31,7 +31,7 @@ export function FdrGrid({ teams, gws, all }: { teams: FdrTeam[]; gws: number[]; 
   return (
     <div>
       <div className="mb-3 flex flex-wrap items-center gap-2">
-        <div role="radiogroup" aria-label="Difficulty for" className="flex rounded-md bg-stand p-1">
+        <div role="radiogroup" aria-label="Difficulty for" className="seg">
           {MODES.map((m) => (
             <button
               key={m.key}
@@ -39,26 +39,26 @@ export function FdrGrid({ teams, gws, all }: { teams: FdrTeam[]; gws: number[]; 
               aria-checked={mode === m.key}
               onClick={() => setMode(m.key)}
               title={m.hint}
-              className={cn("min-h-11 rounded px-3 text-[0.85rem]", mode === m.key ? "bg-armband font-semibold text-night" : "text-chalk-2 hover:text-chalk")}
+              className="text-[0.85rem]"
             >
               {m.label}
             </button>
           ))}
         </div>
-        <div role="radiogroup" aria-label="Gameweeks" className="flex rounded-md bg-stand p-1">
+        <div role="radiogroup" aria-label="Gameweeks" className="seg">
           {[3, gws.length].map((n) => (
             <button
               key={n}
               role="radio"
               aria-checked={span === n}
               onClick={() => setSpan(n)}
-              className={cn("min-h-11 rounded px-3 text-[0.85rem]", span === n ? "bg-stand-2 font-semibold text-chalk" : "text-chalk-2 hover:text-chalk")}
+              className="text-[0.85rem]"
             >
               Next {n}
             </button>
           ))}
         </div>
-        <div className="ml-auto flex items-center gap-1.5 text-micro text-chalk-3" aria-hidden>
+        <div className="ml-auto flex items-center gap-2 text-micro text-chalk-3" aria-hidden>
           Easy
           {FDR_BG.slice(1).map((c) => (
             <span key={c} className="h-3 w-5 rounded-[2px]" style={{ background: c }} />
@@ -70,20 +70,20 @@ export function FdrGrid({ teams, gws, all }: { teams: FdrTeam[]; gws: number[]; 
         <table className="w-full min-w-[40rem] border-separate border-spacing-1 text-[0.85rem]">
           <thead className="text-micro text-chalk-3">
             <tr>
-              <th className="sticky left-0 z-10 bg-stand pl-2 text-left font-normal">Club</th>
+              <th className="sticky left-0 z-10 bg-stand py-2 pl-3 text-left font-normal">Club</th>
               {gws.map((g, i) => (
                 <th key={g} className={cn("font-normal", i >= span && "opacity-40")}>
                   GW{g}
                 </th>
               ))}
-              <th className="pr-2 text-right font-normal">{mode === "att" ? "xG for" : "Clean sheets"}</th>
+              <th className="pr-3 text-right font-normal">{mode === "att" ? "xG for" : "Clean sheets"}</th>
             </tr>
           </thead>
           <tbody>
             {rows.map(({ t, s }) => (
               <tr key={t.code}>
                 <td className="sticky left-0 z-10 bg-stand">
-                  <Link href={`/teams/${t.code}`} className="flex min-h-11 items-center gap-2 rounded pr-2 pl-1 font-medium text-chalk hover:bg-stand-2">
+                  <Link href={`/teams/${t.code}`} className="flex min-h-11 items-center gap-2 rounded pr-2 pl-2 font-medium text-chalk hover:bg-stand-2">
                     <TeamBadge team={t} size={20} />
                     {t.short}
                   </Link>
@@ -93,7 +93,7 @@ export function FdrGrid({ teams, gws, all }: { teams: FdrTeam[]; gws: number[]; 
                   return (
                     <td key={g} className={cn("min-w-14 align-top", i >= span && "opacity-40")}>
                       {fx.length ? (
-                        <div className="flex flex-col gap-0.5">
+                        <div className="flex flex-col gap-1">
                           {fx.map((f, k) => (
                             <FdrCell key={k} fx={f} team={all[f.opp]} mode={mode} />
                           ))}
@@ -104,7 +104,7 @@ export function FdrGrid({ teams, gws, all }: { teams: FdrTeam[]; gws: number[]; 
                     </td>
                   );
                 })}
-                <td className="pr-2 text-right tab text-chalk">{mode === "att" ? s.toFixed(1) : s.toFixed(2)}</td>
+                <td className="pr-3 text-right tab text-chalk">{mode === "att" ? s.toFixed(1) : s.toFixed(2)}</td>
               </tr>
             ))}
           </tbody>

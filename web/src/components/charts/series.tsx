@@ -34,7 +34,7 @@ function Tip({
       {series.map((s) =>
         byKey.has(s.key) ? (
           <div key={s.key} className="flex items-center justify-between gap-4">
-            <span className="flex items-center gap-1.5 text-chalk-2">
+            <span className="flex items-center gap-2 text-chalk-2">
               <span className="inline-block h-0.5 w-3" style={{ background: s.color }} />
               {s.label}
             </span>
@@ -95,7 +95,7 @@ export function SeriesChart({
       {series.length > 1 && (
         <ul className="mb-2 flex flex-wrap gap-x-4 gap-y-1 text-[0.78rem] text-chalk-2">
           {series.map((s) => (
-            <li key={s.key} className="flex items-center gap-1.5">
+            <li key={s.key} className="flex items-center gap-2">
               <svg width="16" height="8" aria-hidden>
                 <line x1="0" x2="16" y1="4" y2="4" stroke={s.color} strokeWidth="2" strokeDasharray={s.dashed ? "4 3" : undefined} />
               </svg>

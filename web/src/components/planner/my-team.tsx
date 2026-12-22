@@ -30,14 +30,14 @@ function Segmented<T extends string | number>({ label, value, options, onChange 
   return (
     <div>
       <div className="mb-1 text-micro text-chalk-3">{label}</div>
-      <div role="radiogroup" aria-label={label} className="flex rounded-md bg-stand-2 p-1">
+      <div role="radiogroup" aria-label={label} className="seg bg-stand-2">
         {options.map((o) => (
           <button
             key={String(o.v)}
             role="radio"
             aria-checked={value === o.v}
             onClick={() => onChange(o.v)}
-            className={cn("min-h-11 min-w-10 flex-1 rounded px-2 text-[0.82rem]", value === o.v ? "bg-armband font-semibold text-night" : "text-chalk-2 hover:text-chalk")}
+            className="flex-1 px-2 text-[0.82rem]"
           >
             {o.l}
           </button>
@@ -204,7 +204,7 @@ export function MyTeam({ teams, riskReady, preset }: { teams: TeamLook; riskRead
                 min={0}
                 value={bank}
                 onChange={(e) => setBank(Number(e.target.value))}
-                className="min-h-12 w-full rounded-md bg-stand-2 px-3 tab text-chalk focus:outline-none focus:ring-2 focus:ring-armband"
+                className="min-h-11 w-full rounded-md bg-stand-2 px-3 tab text-chalk focus:outline-none focus:ring-2 focus:ring-armband"
               />
             </label>
             <Segmented label="Gameweeks ahead" value={horizon} options={[{ v: 3, l: "3" }, { v: 6, l: "6" }]} onChange={setHorizon} />
@@ -223,7 +223,7 @@ export function MyTeam({ teams, riskReady, preset }: { teams: TeamLook; riskRead
                 value={minBank}
                 onChange={(e) => setMinBank(Math.max(0, Number(e.target.value)))}
                 aria-describedby="min-bank-note"
-                className="min-h-12 w-full rounded-md bg-stand-2 px-3 tab text-chalk focus:outline-none focus:ring-2 focus:ring-armband"
+                className="min-h-11 w-full rounded-md bg-stand-2 px-3 tab text-chalk focus:outline-none focus:ring-2 focus:ring-armband"
               />
               <p id="min-bank-note" className="mt-1 text-micro text-chalk-3">
                 Money saved for a move after GW{entry.gw + horizon - 1}.
@@ -251,8 +251,8 @@ export function MyTeam({ teams, riskReady, preset }: { teams: TeamLook; riskRead
           {plan && (
             <div className="mt-4 border-t border-line pt-3">
               <div className="text-micro text-chalk-3">Your players</div>
-              <p className="mt-0.5 text-[0.8rem] text-chalk-2">Tap a player to keep him every week, again to sell him now, a third time to leave him to the plan.</p>
-              <ul className="mt-2 flex flex-wrap gap-1.5">
+              <p className="mt-1 text-[0.8rem] text-chalk-2">Tap a player to keep him every week, again to sell him now, a third time to leave him to the plan.</p>
+              <ul className="mt-2 flex flex-wrap gap-2">
                 {squadByLine.map((id) => {
                   const s = stateOf(id);
                   return (
@@ -262,7 +262,7 @@ export function MyTeam({ teams, riskReady, preset }: { teams: TeamLook; riskRead
                         onClick={() => cycle(id)}
                         aria-label={`${named(id)}: ${s === "keep" ? "kept every week" : s === "sell" ? "sold now" : "left to the plan"}`}
                         className={cn(
-                          "flex min-h-11 items-center gap-1.5 rounded-md border px-2.5 text-[0.82rem]",
+                          "flex min-h-11 items-center gap-2 rounded-md border px-3 text-[0.82rem]",
                           s === "keep" ? "border-armband bg-armband/15 text-chalk" : s === "sell" ? "border-flare bg-flare/15 text-chalk" : "border-line text-chalk-2 hover:text-chalk",
                         )}
                       >
@@ -277,14 +277,14 @@ export function MyTeam({ teams, riskReady, preset }: { teams: TeamLook; riskRead
               {exclude.length > 0 && (
                 <div className="mt-3">
                   <div className="text-micro text-chalk-3">Never buy</div>
-                  <ul className="mt-1 flex flex-wrap gap-1.5">
+                  <ul className="mt-1 flex flex-wrap gap-2">
                     {exclude.map((id) => (
                       <li key={id}>
                         <button
                           type="button"
                           onClick={() => setExclude((x) => x.filter((i) => i !== id))}
                           aria-label={`Allow ${named(id)} again`}
-                          className="flex min-h-11 items-center gap-1.5 rounded-md border border-line px-2.5 text-[0.82rem] text-chalk-2 hover:text-chalk"
+                          className="flex min-h-11 items-center gap-2 rounded-md border border-line px-3 text-[0.82rem] text-chalk-2 hover:text-chalk"
                         >
                           <span className="max-w-[8rem] truncate line-through decoration-flare">{named(id)}</span>
                           <span aria-hidden className="text-chalk-3">×</span>
@@ -349,10 +349,10 @@ export function MyTeam({ teams, riskReady, preset }: { teams: TeamLook; riskRead
               <h3 className="text-[0.95rem] text-chalk">When to play your chips</h3>
               <p className="mt-1 text-[0.82rem] text-chalk-2">Extra projected points over the plan above, if played in each gameweek.</p>
               <div className="scroll-x mt-3">
-                <table className="w-full min-w-[28rem] text-[0.84rem] tab">
+                <table className="data [--edge:0px] w-full min-w-[28rem] text-[0.84rem] tab">
                   <thead className="text-micro text-chalk-3">
                     <tr className="border-b border-line text-right">
-                      <th className="py-1.5 text-left font-normal">Chip</th>
+                      <th className="text-left font-normal">Chip</th>
                       {plan.gws.map((g) => (
                         <th key={g} className="font-normal">
                           GW{g}
@@ -363,7 +363,7 @@ export function MyTeam({ teams, riskReady, preset }: { teams: TeamLook; riskRead
                   <tbody>
                     {Object.entries(plan.chips).map(([c, rep]) => (
                       <tr key={c} className="border-b border-line text-right last:border-0">
-                        <td className="py-2 text-left text-chalk">{CHIP_NAME[c] ?? c}</td>
+                        <td className="text-left text-chalk">{CHIP_NAME[c] ?? c}</td>
                         {plan.gws.map((g) => {
                           const cell = rep.by_gw.find((x) => x.gw === g);
                           const best = rep.best?.gw === g;

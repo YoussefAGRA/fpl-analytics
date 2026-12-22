@@ -99,7 +99,7 @@ export function SquadTable({
       id="squad"
     >
       <div className="mb-3 flex flex-wrap items-center gap-3">
-        <div role="radiogroup" aria-label="Position" className="flex rounded-md bg-stand-2 p-1">
+        <div role="radiogroup" aria-label="Position" className="seg">
           {(["all", ...POSITIONS] as const).map((v) => (
             <button
               key={v}
@@ -107,7 +107,7 @@ export function SquadTable({
               role="radio"
               aria-checked={pos === v}
               onClick={() => setPos(v)}
-              className={cn("min-h-11 min-w-11 rounded px-2.5 text-[0.82rem]", pos === v ? "bg-armband font-semibold text-night" : "text-chalk-2 hover:text-chalk")}
+              className="text-[0.82rem]"
             >
               {v === "all" ? "All" : POS_SHORT[v]}
             </button>
@@ -125,7 +125,7 @@ export function SquadTable({
             <tr className="border-b border-line">
               <th className="sticky left-0 z-10 bg-stand px-3 py-2 text-left font-normal">Player</th>
               {gws.map((g) => (
-                <th key={g} className="px-1.5 py-2 text-right font-normal">
+                <th key={g} className="px-2 py-2 text-right font-normal">
                   GW{g}
                 </th>
               ))}
@@ -143,7 +143,7 @@ export function SquadTable({
                     <span className="block truncate text-[0.9rem] text-chalk group-hover:underline">{p.name}</span>
                     <span className="block text-micro text-chalk-3">
                       {clubs[p.team]?.short} · {POS_SHORT[p.pos]} · £{p.price.toFixed(1)}m
-                      {fresh.has(p.id) && <span className="ml-1.5 rounded-sm bg-signal px-1 text-[0.6rem] font-bold text-night">IN</span>}
+                      {fresh.has(p.id) && <span className="ml-2 rounded-sm bg-signal px-1 text-[0.6rem] font-bold text-night">IN</span>}
                     </span>
                   </Link>
                   {fl.length > 0 && (
@@ -153,7 +153,7 @@ export function SquadTable({
                           key={f.label}
                           title={f.detail}
                           className={cn(
-                            "rounded-full border px-1.5 text-[0.68rem] leading-5 text-chalk",
+                            "rounded-full border px-2 text-[0.68rem] leading-5 text-chalk",
                             f.tone === "good" ? "border-signal/40 bg-signal/10" : "border-flare/40 bg-flare/10",
                           )}
                         >
@@ -167,10 +167,10 @@ export function SquadTable({
                 {gws.map((g, w) => {
                   const fx = fxLabel(p, g);
                   return (
-                    <td key={g} className="px-1.5 py-2 text-right">
+                    <td key={g} className="px-2 py-2 text-right">
                       <span className="tab block text-chalk">{(p.xp[w] ?? 0).toFixed(1)}</span>
                       {fx && (
-                        <span className="mt-0.5 inline-block max-w-[5.5rem] truncate border-b-2 text-[0.68rem] text-chalk-3" style={{ borderColor: fx.rating ? FDR_BG[fx.rating] : "transparent" }} title={fx.title}>
+                        <span className="mt-1 inline-block max-w-[5.5rem] truncate border-b-2 text-[0.68rem] text-chalk-3" style={{ borderColor: fx.rating ? FDR_BG[fx.rating] : "transparent" }} title={fx.title}>
                           {fx.text}
                         </span>
                       )}
@@ -178,7 +178,7 @@ export function SquadTable({
                   );
                 })}
                 <td className="tab px-2 py-2 text-right font-semibold text-chalk">{total.toFixed(1)}</td>
-                <td className="px-2 py-1.5">
+                <td className="px-2 py-2">
                   <div className="flex justify-end gap-1">
                     <button
                       type="button"
@@ -223,7 +223,7 @@ export function SquadTable({
               Cancel
             </button>
           </div>
-          <p className="mt-0.5 text-[0.8rem] text-chalk-2">
+          <p className="mt-1 text-[0.8rem] text-chalk-2">
             Up to £{spend.toFixed(1)}m to spend: the bank plus his selling price. Same position, at most {clubLimit} players a club. Best projected over {gws.length}{" "}
             gameweeks first.
           </p>
@@ -234,7 +234,7 @@ export function SquadTable({
             aria-label="Search a replacement by name"
             className="mt-3 min-h-11 w-full rounded-md border border-line bg-night px-3 text-chalk placeholder:text-chalk-3 focus:border-armband focus:outline-none sm:max-w-xs"
           />
-          <ul className="mt-3 grid gap-1.5 sm:grid-cols-2">
+          <ul className="mt-3 grid gap-2 sm:grid-cols-2">
             {candidates.map((c) => (
               <li key={c.id}>
                 <button
@@ -243,7 +243,7 @@ export function SquadTable({
                     onSwap({ out: out.id, in: c.id });
                     setPicking(null);
                   }}
-                  className="grid min-h-11 w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 rounded-md border border-line px-3 py-1.5 text-left hover:border-armband"
+                  className="grid min-h-11 w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 rounded-md border border-line px-3 py-2 text-left hover:border-armband"
                 >
                   <span className="min-w-0">
                     <span className="block truncate text-[0.88rem] text-chalk">{c.name}</span>
@@ -271,13 +271,13 @@ export function SquadTable({
               Undo all
             </button>
           </div>
-          <ul className="mt-2 flex flex-wrap gap-1.5">
+          <ul className="mt-2 flex flex-wrap gap-2">
             {swaps.map((s, k) => (
               <li key={`${s.out}-${s.in}-${k}`}>
                 <button
                   type="button"
                   onClick={() => onRemoveSwap(k)}
-                  className="flex min-h-11 items-center gap-1.5 rounded-md border border-line px-2.5 text-[0.82rem] text-chalk-2 hover:text-chalk"
+                  className="flex min-h-11 items-center gap-2 rounded-md border border-line px-3 text-[0.82rem] text-chalk-2 hover:text-chalk"
                 >
                   <span className="sr-only">Undo: </span>
                   <span className="text-flare">{byId.get(s.out)?.name}</span>

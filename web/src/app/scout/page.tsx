@@ -105,7 +105,7 @@ export default function ScoutPage() {
           id="vulnerability"
         >
           <VulnerabilityChart points={vulnerable} gw={mu.gw} />
-          <div className="mt-3 max-w-[70ch] space-y-1.5 text-[0.82rem] text-chalk-2">
+          <div className="mt-3 max-w-[70ch] space-y-2 text-[0.82rem] text-chalk-2">
             <p>
               The index ranks this fixture among all those a player of the same position can face this season, home and away: 90 means softer than 90% of
               them. It combines what the opponent concedes at that venue with the player&apos;s shooting style.
@@ -132,7 +132,7 @@ export default function ScoutPage() {
         {!mu.rows.length ? (
           <EmptyNote>No standout matchups this gameweek.</EmptyNote>
         ) : (
-          <ul className="grid gap-1.5 lg:grid-cols-2">
+          <ul className="grid gap-2 lg:grid-cols-2">
             {mu.rows.slice(0, 12).map((r) => {
               const p = players.get(r.id);
               if (!p) return null;
@@ -144,7 +144,7 @@ export default function ScoutPage() {
                     value={`×${r.mult.toFixed(2)}`}
                     valueLabel={`${signed(r.delta, 2)} pts`}
                     sub={
-                      <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                      <div className="mt-2 flex flex-wrap items-center gap-2">
                         {teamFixtures(p.team, mu.gw)
                           .filter((f) => f.opp === r.opp)
                           .map((f, k) => (
@@ -195,13 +195,13 @@ function ValueList({
 }) {
   return (
     <div>
-      <h3 className="mb-1.5 text-[0.9rem] text-chalk">
+      <h3 className="mb-2 text-[0.9rem] text-chalk">
         {title} <span className="text-chalk-3">({rows.length})</span>
       </h3>
       {!rows.length ? (
         <EmptyNote>No player meets the bar right now.</EmptyNote>
       ) : (
-        <ul className="space-y-1.5">
+        <ul className="space-y-2">
           {rows.slice(0, 6).map((r) => {
             const p = players.get(r.id);
             if (!p) return null;
@@ -214,8 +214,8 @@ function ValueList({
                   valueLabel="next 3 GWs"
                   sub={
                     <>
-                      <Chips chips={r.chips.slice(0, 2)} className="mt-1.5" />
-                      <div className="mt-1.5 grid max-w-56 grid-cols-3 gap-1">
+                      <Chips chips={r.chips.slice(0, 2)} className="mt-2" />
+                      <div className="mt-2 grid max-w-56 grid-cols-3 gap-1">
                         {r.next.map((g) =>
                           g.fixtures.length ? (
                             <FdrCell key={g.gw} fx={g.fixtures[0]} team={teams.get(g.fixtures[0].opp)} mode="att" />
@@ -249,10 +249,10 @@ function FlagsBacktest({ stats, horizon }: { stats: FlagStat[]; horizon: number 
         next {horizon} gameweeks with the {horizon} before.
       </p>
       <div className="scroll-x mt-3" tabIndex={0} role="region" aria-label="Past results of the flags">
-        <table className="w-full min-w-[24rem] text-[0.82rem] tab">
+        <table className="data [--edge:0px] w-full min-w-[24rem] text-[0.82rem] tab">
           <thead className="text-micro text-chalk-3">
             <tr className="border-b border-line text-left">
-              <th className="py-1.5 font-normal">Group</th>
+              <th className="font-normal">Group</th>
               <th className="text-right font-normal">Cases</th>
               <th className="text-right font-normal">Before</th>
               <th className="text-right font-normal">After</th>
@@ -263,7 +263,7 @@ function FlagsBacktest({ stats, horizon }: { stats: FlagStat[]; horizon: number 
           <tbody>
             {rows.map((s) => (
               <tr key={s.flag} className="border-b border-line last:border-0">
-                <td className="py-2 text-chalk">{FLAG_LABEL[s.flag] ?? s.flag}</td>
+                <td className="text-chalk">{FLAG_LABEL[s.flag] ?? s.flag}</td>
                 <td className="text-right">{s.n.toLocaleString("en-GB")}</td>
                 <td className="text-right">{num(s.trailing_ppa, 2)}</td>
                 <td className="text-right">{num(s.future_ppa, 2)}</td>

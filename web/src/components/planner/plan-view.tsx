@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { Pitch, type PitchPlayer } from "@/components/planner/pitch";
 import type { PlanResult } from "@/lib/types";
-import { cn } from "@/lib/utils";
 
 export type Person = { name: string; team: number; pos: PitchPlayer["pos"]; price: number; photo: string | null; xp: number[] };
 export type TeamLook = Record<number, { short: string; kit: string; glow: string }>;
@@ -50,17 +49,14 @@ export function PlanView({
   return (
     <div className="space-y-3">
       {plan.plan.length > 1 && (
-        <div role="tablist" aria-label="Gameweek" className="scroll-x flex gap-1.5">
+        <div role="tablist" aria-label="Gameweek" className="seg scroll-x">
           {plan.plan.map((w, i) => (
             <button
               key={w.gw}
               role="tab"
               aria-selected={i === k}
               onClick={() => setK(i)}
-              className={cn(
-                "flex min-h-12 shrink-0 flex-col items-start justify-center rounded-md px-3 text-left",
-                i === k ? "bg-armband text-night" : "bg-stand text-chalk-2 hover:bg-stand-2 hover:text-chalk",
-              )}
+              className="flex-none grow py-1 whitespace-nowrap"
             >
               <span className="text-[0.85rem] font-semibold">GW{w.gw}</span>
               <span className="text-[0.68rem]">
@@ -85,7 +81,7 @@ export function PlanView({
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <div className="mb-1 text-micro text-chalk-3">Sell</div>
-                <ul className="space-y-0.5">
+                <ul className="space-y-1">
                   {week.out.map((id) => (
                     <li key={id} className="truncate text-flare">
                       {name(id)}
@@ -95,7 +91,7 @@ export function PlanView({
               </div>
               <div>
                 <div className="mb-1 text-micro text-chalk-3">Buy</div>
-                <ul className="space-y-0.5">
+                <ul className="space-y-1">
                   {week.in.map((id) => (
                     <li key={id} className="flex items-center justify-between gap-1">
                       <span className="truncate text-signal" title={name(id)}>

@@ -89,7 +89,7 @@ export function PlayerTable({ rows, horizon }: { rows: ScoutRow[]; horizon: numb
                   <button
                     onClick={() => setSort(c.key)}
                     title={c.label}
-                    className={cn("inline-flex min-h-11 min-w-11 items-center justify-end gap-0.5 px-1", sort === c.key ? "font-semibold text-armband" : "hover:text-chalk")}
+                    className={cn("inline-flex min-h-11 min-w-11 items-center justify-end gap-1 px-1", sort === c.key ? "font-semibold text-armband" : "hover:text-chalk")}
                   >
                     {c.short}
                     {sort === c.key && <ArrowDown className="size-3" aria-hidden />}
@@ -103,7 +103,7 @@ export function PlayerTable({ rows, horizon }: { rows: ScoutRow[]; horizon: numb
               <tr key={r.id} className="group border-b border-line last:border-0">
                 <td className="sticky left-0 z-10 bg-stand py-0 group-hover:bg-stand-2">
                   <Link href={`/players/${r.id}`} className="kit flex min-h-12 flex-col justify-center pr-3 pl-4" style={{ "--kit": r.kit } as React.CSSProperties}>
-                    <span className="flex items-center gap-1.5 font-medium text-chalk">
+                    <span className="flex items-center gap-2 font-medium text-chalk">
                       {r.name}
                       {r.flag === "undervalued" && <TrendingUp className="size-3.5 text-signal" aria-label="Due a turn" />}
                       {r.flag === "overvalued" && <TrendingDown className="size-3.5 text-flare" aria-label="Running hot" />}

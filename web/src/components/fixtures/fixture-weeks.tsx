@@ -24,7 +24,7 @@ function Score({ m, clubs }: { m: GameweekMatch; clubs: Record<number, Club> }) 
     { label: m.bonusFinal ? "Bonus" : "Bonus so far", h: names(hs.bonus, (n) => ` ${n}`), a: names(as.bonus, (n) => ` ${n}`) },
   ].filter((r) => r.h.length > 0 || r.a.length > 0);
   return (
-    <li className="rounded-md bg-stand px-3 py-2.5" data-state={m.state}>
+    <li className="rounded-md bg-stand px-3 py-3" data-state={m.state}>
       <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-x-3">
         <div className="flex min-w-0 items-center gap-2">
           <TeamBadge team={h} size={28} />
@@ -77,8 +77,8 @@ function Scores({ view, clubs }: { view: GameweekView; clubs: Record<number, Clu
     <div className="space-y-4">
       {[...days].map(([day, list]) => (
         <div key={day}>
-          <h3 className="mb-1.5 text-[0.8rem] text-chalk-3">{day}</h3>
-          <ul className="grid gap-1.5 lg:grid-cols-2">
+          <h3 className="mb-2 text-[0.8rem] text-chalk-3">{day}</h3>
+          <ul className="grid gap-2 lg:grid-cols-2">
             {list.map((m) => (
               <Score key={m.id} m={m} clubs={clubs} />
             ))}
@@ -123,14 +123,14 @@ export function FixtureWeeks({ weeks, current, over, clubs }: { weeks: Week[]; c
 
   return (
     <div>
-      <div role="radiogroup" aria-label="Gameweek" className="scroll-x mb-5 flex gap-1 rounded-md bg-stand p-1">
+      <div role="radiogroup" aria-label="Gameweek" className="seg scroll-x mb-6">
         {gws.map((g) => (
           <button
             key={g}
             role="radio"
             aria-checked={g === gw}
             onClick={() => setPicked(g)}
-            className={cn("min-h-12 min-w-[4.2rem] flex-1 rounded px-2 text-center", g === gw ? "bg-armband text-night" : "text-chalk-2 hover:text-chalk")}
+            className="min-w-[4.5rem] flex-1 px-2 py-1"
           >
             <span className="block text-[0.9rem] font-semibold">GW{g}</span>
             <span className={cn("block text-[0.7rem]", g === gw ? "text-night" : "text-chalk-3")}>{g === playing ? (view?.anyLive ? "Live" : "Scores") : "Predicted"}</span>
@@ -154,7 +154,7 @@ export function FixtureWeeks({ weeks, current, over, clubs }: { weeks: Week[]; c
               <UpdatedBar view={view} busy={busy} onRefresh={() => void refresh()} />
             </>
           ) : busy || !error ? (
-            <div className="grid min-h-[60dvh] content-start gap-1.5 lg:grid-cols-2" aria-busy>
+            <div className="grid min-h-[60dvh] content-start gap-2 lg:grid-cols-2" aria-busy>
               <p className="sr-only">Reading the scores from FPL.</p>
               {Array.from({ length: 10 }, (_, i) => (
                 <div key={i} className="h-[4.6rem] rounded-md bg-stand" />

@@ -33,7 +33,7 @@ export function Sparkline({
 export function XpColumns({ items, height = 72 }: { items: { gw: number; xp: number; label: string }[]; height?: number }) {
   const max = Math.max(...items.map((i) => i.xp), 1);
   return (
-    <ol className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}>
+    <ol className="grid gap-2" style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}>
       {items.map((it) => (
         <li key={it.gw} className="flex flex-col items-center gap-1" title={`GW${it.gw}: ${it.xp.toFixed(2)} projected points`}>
           <span className="tab text-[0.8rem] text-chalk">{it.xp.toFixed(1)}</span>

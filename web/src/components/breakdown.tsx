@@ -21,7 +21,7 @@ export function Breakdown({ comp, multiplier = 1 }: { comp: Components; multipli
     .sort((a, b) => b.v - a.v);
   const max = Math.max(...rows.map((r) => Math.abs(r.v)), 0.5);
   return (
-    <ul className="space-y-1.5">
+    <ul className="space-y-2">
       {rows.map(({ k, v }) => (
         <li key={k} className="grid grid-cols-[minmax(0,9rem)_1fr_3rem] items-center gap-2 text-[0.82rem]">
           <span className="truncate text-chalk-2">{LABEL[k]}</span>

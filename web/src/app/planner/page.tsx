@@ -76,13 +76,13 @@ export default function PlannerPage() {
             id="chips"
           >
             <div className="scroll-x">
-              <ol className="grid min-w-[40rem] grid-cols-6 gap-1.5">
+              <ol className="grid min-w-[40rem] grid-cols-6 gap-2">
                 {planner.signals.map((s) => (
                   <li key={s.gw} className="rounded-md bg-stand p-3">
                     <div className="heading text-[1.3rem]">GW{s.gw}</div>
                     <div className="text-micro text-chalk-3">{s.fixtures} matches</div>
                     <div className="mt-2 text-micro text-chalk-3">Free Hit XI</div>
-                    <div className="num text-[1.6rem] text-chalk">{num(s.free_hit_xp)}</div>
+                    <div className="num mt-1 text-[1.6rem] text-chalk">{num(s.free_hit_xp)}</div>
                     {s.doubles.length > 0 && (
                       <div className="mt-2">
                         <div className="text-micro text-signal">Double</div>
@@ -121,7 +121,7 @@ export default function PlannerPage() {
             {calendar && calendar.weeks.length > 0 && (
               <div className="mt-5">
                 <h3 className="text-[0.95rem] text-chalk">Rest of the season</h3>
-                <p className="mt-0.5 text-[0.82rem] text-chalk-2">
+                <p className="mt-1 text-[0.82rem] text-chalk-2">
                   {firstHalfEnd ? `Chips not played by the GW${firstHalfEnd} deadline are lost; a new set opens in GW${firstHalfEnd + 1}. ` : ""}
                   Doubles (D) and blanks (B) are those known today.
                 </p>
@@ -138,7 +138,7 @@ export default function PlannerPage() {
                         title={label}
                         aria-label={label}
                         className={cn(
-                          "w-[3.4rem] rounded-md bg-stand px-1 py-1.5 text-center",
+                          "w-[3.4rem] rounded-md bg-stand px-1 py-2 text-center",
                           firstHalfEnd && w.gw === firstHalfEnd && "ring-1 ring-flare/70",
                           firstHalfEnd && w.gw === firstHalfEnd + 1 && "ml-3",
                         )}

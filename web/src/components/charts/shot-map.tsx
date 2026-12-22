@@ -2,7 +2,6 @@
 
 import { useMemo, useState } from "react";
 import { motion } from "motion/react";
-import { cn } from "@/lib/utils";
 import type { ShotTuple } from "@/lib/types";
 
 // Pitch in metres; attacking upwards. Shot x = share of pitch length (1 = goal line), y across (y < 0.5 = attacker's right).
@@ -80,24 +79,23 @@ export function ShotMap({
   return (
     <figure className="min-w-0">
       {showFilters && (
-        <div className="mb-2 flex flex-wrap items-center gap-1.5" role="group" aria-label="Shot filters">
-          {(["current", "previous", "all"] as Filter[])
-            .filter((f) => f !== "previous" || hasPrev)
-            .filter((f) => f !== "all" || hasPrev)
-            .map((f) => (
-              <button
-                key={f}
-                type="button"
-                onClick={() => setSeason(f)}
-                aria-pressed={season === f}
-                className={cn(
-                  "min-h-11 rounded-full border border-line px-3 text-[0.8rem] text-chalk-2",
-                  season === f && "border-armband bg-armband/15 text-chalk",
-                )}
-              >
-                {f === "current" ? seasons.current : f === "previous" ? seasons.previous : "Both seasons"}
-              </button>
-            ))}
+        <div className="mb-3 flex flex-wrap items-center gap-2" role="group" aria-label="Shot filters">
+          <div className="seg bg-stand-2">
+            {(["current", "previous", "all"] as Filter[])
+              .filter((f) => f !== "previous" || hasPrev)
+              .filter((f) => f !== "all" || hasPrev)
+              .map((f) => (
+                <button
+                  key={f}
+                  type="button"
+                  onClick={() => setSeason(f)}
+                  aria-pressed={season === f}
+                  className="text-[0.8rem]"
+                >
+                  {f === "current" ? seasons.current : f === "previous" ? seasons.previous : "Both seasons"}
+                </button>
+              ))}
+          </div>
           <label className="ml-auto inline-flex min-h-11 items-center gap-2 text-[0.8rem] text-chalk-2">
             <input type="checkbox" checked={noPens} onChange={(e) => setNoPens(e.target.checked)} className="size-4 accent-armband" />
             Hide penalties

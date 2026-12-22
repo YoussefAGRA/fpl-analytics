@@ -80,7 +80,7 @@ export function Compare({
         />
       </div>
       {matches.length > 0 && (
-        <ul className="mt-2 flex flex-wrap gap-1.5">
+        <ul className="mt-2 flex flex-wrap gap-2">
           {matches.map((p) => (
             <li key={p.id}>
               <button
@@ -89,7 +89,7 @@ export function Compare({
                   onToggle(p.id);
                   setQuery("");
                 }}
-                className="flex min-h-11 items-center gap-1.5 rounded-md border border-line px-2.5 text-[0.82rem] text-chalk-2 hover:border-armband hover:text-chalk"
+                className="flex min-h-11 items-center gap-2 rounded-md border border-line px-3 text-[0.82rem] text-chalk-2 hover:border-armband hover:text-chalk"
               >
                 <span className="text-chalk">{p.name}</span>
                 <span className="text-micro text-chalk-3">
@@ -136,13 +136,13 @@ export function Compare({
                 const gw = gws.find((g) => r.label === `GW${g}`);
                 return (
                   <tr key={r.label} className="border-b border-line last:border-0">
-                    <th scope="row" className="px-3 py-1.5 text-left text-[0.8rem] font-normal text-chalk-2">
+                    <th scope="row" className="px-3 py-2 text-left text-[0.8rem] font-normal text-chalk-2">
                       {r.label}
                     </th>
                     {r.values.map((v, i) => {
                       const best = top != null && v != null && Math.abs(v - top) < 1e-9;
                       return (
-                        <td key={chosen[i].id} className={cn("tab px-3 py-1.5 text-right", best ? "font-semibold text-armband" : "text-chalk")}>
+                        <td key={chosen[i].id} className={cn("tab px-3 py-2 text-right", best ? "font-semibold text-armband" : "text-chalk")}>
                           {r.show(v)}
                           {best && <span className="sr-only"> (best)</span>}
                           {gw != null && <span className="block text-[0.68rem] font-normal text-chalk-3">{opp(chosen[i], gw)}</span>}
@@ -153,11 +153,11 @@ export function Compare({
                 );
               })}
               <tr>
-                <th scope="row" className="px-3 py-1.5 text-left text-[0.8rem] font-normal text-chalk-2">
+                <th scope="row" className="px-3 py-2 text-left text-[0.8rem] font-normal text-chalk-2">
                   Status
                 </th>
                 {chosen.map((p) => (
-                  <td key={p.id} className={cn("px-3 py-1.5 text-right text-[0.8rem]", p.status === "a" ? "text-chalk-2" : "text-flare")} title={p.news || undefined}>
+                  <td key={p.id} className={cn("px-3 py-2 text-right text-[0.8rem]", p.status === "a" ? "text-chalk-2" : "text-flare")} title={p.news || undefined}>
                     {STATUS[p.status] ?? p.status}
                     {p.status === "d" && p.chance != null ? `, ${p.chance}%` : ""}
                   </td>

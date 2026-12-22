@@ -92,37 +92,37 @@ export function Season({ history, live }: { history: EntryHistoryRow[]; live: nu
       <details className="mt-4 rounded-lg bg-stand">
         <summary className="min-h-11 cursor-pointer px-4 py-3 text-[0.9rem] text-chalk">Every gameweek</summary>
         <div className="scroll-x relative">
-          <table className="w-full min-w-[40rem] text-[0.84rem] tab">
+          <table className="data w-full min-w-[40rem] text-[0.84rem] tab">
             <thead className="text-micro text-chalk-3">
               <tr className="border-y border-line text-right">
-                <th className="px-3 py-1.5 text-left font-normal">GW</th>
-                <th className="px-2 font-normal">Points</th>
-                <th className="px-2 font-normal">On bench</th>
-                <th className="px-2 font-normal">Transfers</th>
-                <th className="px-2 font-normal">Hits</th>
-                <th className="px-2 font-normal">GW rank</th>
-                <th className="px-2 font-normal">Overall rank</th>
-                <th className="px-2 font-normal">Value</th>
-                <th className="px-2 font-normal">Bank</th>
-                <th className="px-3 text-left font-normal">Chip</th>
+                <th className="text-left font-normal">GW</th>
+                <th className="font-normal">Points</th>
+                <th className="font-normal">On bench</th>
+                <th className="font-normal">Transfers</th>
+                <th className="font-normal">Hits</th>
+                <th className="font-normal">GW rank</th>
+                <th className="font-normal">Overall rank</th>
+                <th className="font-normal">Value</th>
+                <th className="font-normal">Bank</th>
+                <th className="text-left font-normal">Chip</th>
               </tr>
             </thead>
             <tbody>
               {[...history].reverse().map((h) => (
                 <tr key={h.gw} className="border-b border-line text-right last:border-0">
-                  <th scope="row" className="px-3 py-1.5 text-left font-normal text-chalk-2">
+                  <th scope="row" className="text-left font-normal text-chalk-2">
                     {h.gw}
                     {h.gw === live && <span className="ml-1 text-micro text-armband">live</span>}
                   </th>
-                  <td className="px-2 text-chalk">{h.points}</td>
-                  <td className="px-2 text-chalk-2">{h.bench}</td>
-                  <td className="px-2 text-chalk-2">{h.transfers}</td>
-                  <td className="px-2 text-chalk-2">{h.cost ? `−${h.cost}` : ""}</td>
-                  <td className="px-2 text-chalk-2">{h.gw_rank == null ? "–" : full(h.gw_rank)}</td>
-                  <td className="px-2 text-chalk">{h.rank == null ? "–" : full(h.rank)}</td>
-                  <td className="px-2 text-chalk-2">{money(h.value)}</td>
-                  <td className="px-2 text-chalk-2">{money(h.bank)}</td>
-                  <td className="px-3 text-left text-chalk-2">{h.chip ? (CHIP[h.chip] ?? h.chip) : ""}</td>
+                  <td className="text-chalk">{h.points}</td>
+                  <td className="text-chalk-2">{h.bench}</td>
+                  <td className="text-chalk-2">{h.transfers}</td>
+                  <td className="text-chalk-2">{h.cost ? `−${h.cost}` : ""}</td>
+                  <td className="text-chalk-2">{h.gw_rank == null ? "–" : full(h.gw_rank)}</td>
+                  <td className="text-chalk">{h.rank == null ? "–" : full(h.rank)}</td>
+                  <td className="text-chalk-2">{money(h.value)}</td>
+                  <td className="text-chalk-2">{money(h.bank)}</td>
+                  <td className="text-left text-chalk-2">{h.chip ? (CHIP[h.chip] ?? h.chip) : ""}</td>
                 </tr>
               ))}
             </tbody>

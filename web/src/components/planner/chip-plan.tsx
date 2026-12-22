@@ -56,11 +56,11 @@ export function ChipPlan({ data, people, teams, gws }: { data: ChipPlanData; peo
       )}
 
       <div className="scroll-x relative mt-3">
-        <table className="w-full min-w-[30rem] text-[0.84rem] tab">
+        <table className="data [--edge:0px] w-full min-w-[30rem] text-[0.84rem] tab">
           <caption className="sr-only">Expected extra points of each chip in each gameweek, against the plan without chips</caption>
           <thead className="text-micro text-chalk-3">
             <tr className="border-b border-line text-right">
-              <th className="py-1.5 text-left font-normal">Chip</th>
+              <th className="text-left font-normal">Chip</th>
               {gws.map((g) => (
                 <th key={g} className="font-normal">
                   GW{g}
@@ -71,7 +71,7 @@ export function ChipPlan({ data, people, teams, gws }: { data: ChipPlanData; peo
           <tbody>
             {data.instances.map((ins) => (
               <tr key={`${ins.name}-${ins.start}`} className="border-b border-line text-right last:border-0">
-                <td className="py-2 text-left">
+                <td className="text-left">
                   <span className="text-chalk">{NAME[ins.name]}</span>
                   <span className={cn("block text-micro", ins.expiring ? "text-flare" : "text-chalk-3")}>
                     {ins.expiring ? `until GW${ins.stop}` : `GW${ins.start}–${ins.stop}`}
@@ -102,7 +102,7 @@ export function ChipPlan({ data, people, teams, gws }: { data: ChipPlanData; peo
       {data.alternatives.length > 0 && (
         <div className="mt-3 border-t border-line pt-3">
           <div className="text-micro text-chalk-3">Also solved in full</div>
-          <ul className="mt-1 space-y-0.5 text-[0.84rem]">
+          <ul className="mt-1 space-y-1 text-[0.84rem]">
             {data.alternatives.map((a) => (
               <li key={schedule(a.chips)} className="flex justify-between gap-3">
                 <span className="text-chalk-2">{schedule(a.chips)}</span>

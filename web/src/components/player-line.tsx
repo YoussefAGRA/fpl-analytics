@@ -29,7 +29,7 @@ export function PlayerLine({
       <PlayerPhoto src={p.photo} name={p.name} glow={team?.colors.glow} size={40} className="-mb-2 self-end" />
       <div className="min-w-0 flex-1 py-2">
         <div className="truncate text-[0.95rem] font-semibold text-chalk">{p.name}</div>
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-micro text-chalk-3">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-micro text-chalk-3">
           <span>
             {team?.short} {p.pos}
           </span>

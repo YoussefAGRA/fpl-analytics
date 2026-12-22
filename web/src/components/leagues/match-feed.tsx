@@ -103,7 +103,7 @@ export function MatchFeed({ view, me, clubs }: { view: LeagueView; me: LeagueTea
           You have {me.points} points before hits, the league {view.average.toFixed(1)} on average: <strong className={tone(all)}>{signed(all)}</strong> for you so far.
         </p>
       )}
-      <div className="space-y-1.5">
+      <div className="space-y-2">
         {rows.map((m, i) => (
           <Match key={m.id} m={m} clubs={clubs} mine={me != null} open={m.state === "live" || (i === 0 && !view.anyLive)} />
         ))}

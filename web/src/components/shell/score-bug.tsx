@@ -23,7 +23,7 @@ export function ScoreBug() {
           <span className="num text-[2.6rem]">{gw}</span>
           <span className="sr-only">, home</span>
         </Link>
-        <div className="flex min-w-0 flex-col sm:shrink-0 justify-center pr-3 pl-3">
+        <div className="flex min-w-0 flex-col justify-center gap-1 px-3 sm:shrink-0">
           <span className="text-micro whitespace-nowrap text-chalk-3">Deadline {kickoffLabel(deadline, { day: "numeric", month: "short" })}</span>
           <Countdown to={deadline} className="num text-[1.6rem] text-chalk" />
         </div>
@@ -33,7 +33,7 @@ export function ScoreBug() {
             const h = teams.get(f.home);
             const a = teams.get(f.away);
             return (
-              <li key={f.id} className="flex shrink-0 items-center gap-1 rounded-md px-1.5 py-1" title={`${h?.name} v ${a?.name}, ${dayLabel(f.kickoff)}`}>
+              <li key={f.id} className="flex shrink-0 items-center gap-1 rounded-md px-2 py-1" title={`${h?.name} v ${a?.name}, ${dayLabel(f.kickoff)}`}>
                 <TeamBadge team={h} size={22} />
                 <span className="text-micro text-chalk-3">v</span>
                 <TeamBadge team={a} size={22} />

@@ -25,10 +25,10 @@ export default function TeamsPage() {
       <FdrGrid teams={slim} gws={meta.horizon} all={all} />
 
       <Section title="Strength" sub="Expected goals for and against per match, from our model, adjusted for opponents and venue." id="strength">
-        <ul className="grid gap-1.5 md:grid-cols-2">
+        <ul className="grid gap-2 md:grid-cols-2">
           {byAttack.map((t) => (
             <li key={t.code}>
-              <Link href={`/teams/${t.code}`} className="grid min-h-14 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-md bg-stand px-3 hover:bg-stand-2">
+              <Link href={`/teams/${t.code}`} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-md bg-stand p-3 hover:bg-stand-2">
                 <TeamBadge team={t} size={28} />
                 <div className="min-w-0">
                   <div className="truncate text-[0.9rem] font-semibold">{t.name}</div>

@@ -82,7 +82,7 @@ export default async function PlayerPage({ params }: PageProps<"/players/[id]">)
               )}
             </div>
             {doubt && (
-              <p className="mt-3 inline-block rounded-md border border-armband/50 bg-armband/10 px-3 py-1.5 text-[0.85rem] text-chalk">
+              <p className="mt-3 inline-block rounded-md border border-armband/50 bg-armband/10 px-3 py-2 text-[0.85rem] text-chalk">
                 {p.chance != null ? `${p.chance}% chance of playing` : "Unavailable"}
                 {p.news && `: ${p.news}`}
               </p>
@@ -109,7 +109,7 @@ export default async function PlayerPage({ params }: PageProps<"/players/[id]">)
                     ))}
                   </div>
                 </div>
-                <div className="slab bg-armband py-1.5 pr-6 pl-3 text-night" style={{ "--cut": "12px" } as React.CSSProperties}>
+                <div className="slab bg-armband py-2 pr-6 pl-3 text-night" style={{ "--cut": "12px" } as React.CSSProperties}>
                   <div className="num text-[2.4rem]"><CountUp text={num(next.xp)} /></div>
                   <div className="text-[0.7rem] font-semibold">projected</div>
                 </div>
@@ -232,10 +232,10 @@ export default async function PlayerPage({ params }: PageProps<"/players/[id]">)
       {/* Match log */}
       <Section title="Match by match" id="games">
         <div className="scroll-x rounded-lg bg-stand" tabIndex={0} role="region" aria-label="Match by match">
-          <table className="w-full min-w-[40rem] text-[0.82rem] tab">
+          <table className="data w-full min-w-[40rem] text-[0.82rem] tab">
             <thead className="text-micro text-chalk-3">
               <tr className="border-b border-line text-right">
-                <th className="py-2 pl-4 text-left font-normal">GW</th>
+                <th className="text-left font-normal">GW</th>
                 <th className="text-left font-normal">Opponent</th>
                 <th className="font-normal">Mins</th>
                 <th className="font-normal">Pts</th>
@@ -245,7 +245,7 @@ export default async function PlayerPage({ params }: PageProps<"/players/[id]">)
                 {gk ? <th className="font-normal">CS</th> : <th className="font-normal">xA</th>}
                 <th className="font-normal">Shots</th>
                 <th className="font-normal">Def. actions</th>
-                <th className="pr-4 font-normal">Bonus</th>
+                <th className="font-normal">Bonus</th>
               </tr>
             </thead>
             <tbody>
@@ -254,7 +254,7 @@ export default async function PlayerPage({ params }: PageProps<"/players/[id]">)
                 .reverse()
                 .map((g) => (
                   <tr key={`${g.gw}-${g.opp}`} className="border-b border-line text-right last:border-0">
-                    <td className="py-2 pl-4 text-left text-chalk-3">{g.gw}</td>
+                    <td className="text-left text-chalk-3">{g.gw}</td>
                     <td className="text-left">
                       <Opp fx={g} team={teams.get(g.opp)} compact />
                     </td>
@@ -266,7 +266,7 @@ export default async function PlayerPage({ params }: PageProps<"/players/[id]">)
                     <td>{gk ? (g.cs ? "Yes" : "") : num(g.xa, 2)}</td>
                     <td>{g.shots ?? "–"}</td>
                     <td>{g.dc ?? "–"}</td>
-                    <td className="pr-4">{g.bonus || ""}</td>
+                    <td>{g.bonus || ""}</td>
                   </tr>
                 ))}
             </tbody>
@@ -278,10 +278,10 @@ export default async function PlayerPage({ params }: PageProps<"/players/[id]">)
       {p.history.length > 0 && (
         <Section title="Past seasons" id="history">
           <div className="scroll-x rounded-lg bg-stand" tabIndex={0} role="region" aria-label="Past seasons">
-            <table className="w-full min-w-[36rem] text-[0.82rem] tab">
+            <table className="data w-full min-w-[36rem] text-[0.82rem] tab">
               <thead className="text-micro text-chalk-3">
                 <tr className="border-b border-line text-right">
-                  <th className="py-2 pl-4 text-left font-normal">Season</th>
+                  <th className="text-left font-normal">Season</th>
                   <th className="font-normal">Apps</th>
                   <th className="font-normal">Mins</th>
                   <th className="font-normal">Points</th>
@@ -290,7 +290,7 @@ export default async function PlayerPage({ params }: PageProps<"/players/[id]">)
                   <th className="font-normal">A</th>
                   <th className="font-normal">npxG</th>
                   <th className="font-normal">xA</th>
-                  <th className="pr-4 font-normal">End price</th>
+                  <th className="font-normal">End price</th>
                 </tr>
               </thead>
               <tbody>
@@ -299,7 +299,7 @@ export default async function PlayerPage({ params }: PageProps<"/players/[id]">)
                   .reverse()
                   .map((h) => (
                     <tr key={h.season} className="border-b border-line text-right last:border-0">
-                      <td className="py-2 pl-4 text-left">{SEASON_SHORT(h.season)}</td>
+                      <td className="text-left">{SEASON_SHORT(h.season)}</td>
                       <td>{h.apps}</td>
                       <td>{h.minutes?.toLocaleString("en-GB") ?? "–"}</td>
                       <td className="font-semibold text-chalk">{h.points ?? "–"}</td>
@@ -308,7 +308,7 @@ export default async function PlayerPage({ params }: PageProps<"/players/[id]">)
                       <td>{h.assists ?? "–"}</td>
                       <td>{num(h.npxg)}</td>
                       <td>{num(h.xa)}</td>
-                      <td className="pr-4">{h.price_end ? price(h.price_end) : "–"}</td>
+                      <td>{h.price_end ? price(h.price_end) : "–"}</td>
                     </tr>
                   ))}
               </tbody>
@@ -352,14 +352,14 @@ function WindowsTable({ w, gk }: { w: Profile["windows"]; gk: boolean }) {
     ["Bonus per 90", p90("bonus")],
   ];
   return (
-    <table className="w-full min-w-[30rem] text-[0.84rem] tab">
+    <table className="data w-full min-w-[30rem] text-[0.84rem] tab">
       <thead className="text-micro text-chalk-3">
         <tr className="border-b border-line">
-          <th className="py-2 pl-4 text-left font-normal">
+          <th className="text-left font-normal">
             <span className="sr-only">Measure</span>
           </th>
           {WINDOWS.map(([k, l]) => (
-            <th key={k} className="pr-4 text-right font-normal last:pr-4">
+            <th key={k} className="text-right font-normal">
               {l}
             </th>
           ))}
@@ -368,9 +368,9 @@ function WindowsTable({ w, gk }: { w: Profile["windows"]; gk: boolean }) {
       <tbody>
         {rows.map(([label, f]) => (
           <tr key={label} className="border-b border-line last:border-0">
-            <td className="py-2 pl-4 text-chalk-2">{label}</td>
+            <td className="text-chalk-2">{label}</td>
             {WINDOWS.map(([k]) => (
-              <td key={k} className="pr-4 text-right text-chalk">
+              <td key={k} className="text-right text-chalk">
                 {w[k] ? f(w[k]) : "–"}
               </td>
             ))}
@@ -399,7 +399,7 @@ function ShootingPanel({ p, zones }: { p: Profile; zones: Record<string, string>
         <Stat label="Headers" value={pct(s.head_share)} />
       </div>
       <h3 className="mt-5 mb-2 text-[0.8rem] text-chalk-2">Where the chances come from (xG by zone)</h3>
-      <ul className="space-y-1.5">
+      <ul className="space-y-2">
         {s.zones
           .filter((z) => z.shots > 0)
           .map((z) => (

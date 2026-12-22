@@ -51,12 +51,12 @@ export function Section({
 export function Chips({ chips, className }: { chips: Chip[]; className?: string }) {
   if (!chips.length) return null;
   return (
-    <ul className={cn("flex flex-wrap gap-1.5", className)}>
+    <ul className={cn("flex flex-wrap gap-2", className)}>
       {chips.map((c) => (
         <li
           key={c.label}
           className={cn(
-            "inline-flex min-h-7 items-center gap-1 rounded-full border px-2.5 text-[0.78rem] text-chalk",
+            "inline-flex min-h-7 items-center gap-1 rounded-full border px-3 text-[0.78rem] text-chalk",
             c.tone === "good" ? "border-signal/40 bg-signal/10" : "border-flare/40 bg-flare/10",
           )}
         >
@@ -77,7 +77,7 @@ export function Stat({ label, value, sub, className }: { label: string; value: R
     <div className={cn("min-w-0", className)}>
       <div className="text-micro text-chalk-3">{label}</div>
       <div className="num mt-1 text-[1.9rem] text-chalk">{typeof value === "string" || typeof value === "number" ? <CountUp text={String(value)} /> : value}</div>
-      {sub && <div className="mt-0.5 text-micro text-chalk-2">{sub}</div>}
+      {sub && <div className="mt-1 text-micro text-chalk-2">{sub}</div>}
     </div>
   );
 }

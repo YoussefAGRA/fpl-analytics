@@ -1,18 +1,16 @@
 "use client";
 
-import { cn } from "@/lib/utils";
-
 /** One choice among a few, in a row of buttons. */
 export function Choice<T extends string>({ label, options, value, onChange }: { label: string; options: readonly { value: T; label: string }[]; value: T; onChange: (v: T) => void }) {
   return (
-    <div role="radiogroup" aria-label={label} className="flex rounded-md bg-stand p-1">
+    <div role="radiogroup" aria-label={label} className="seg">
       {options.map((o) => (
         <button
           key={o.value}
           role="radio"
           aria-checked={value === o.value}
           onClick={() => onChange(o.value)}
-          className={cn("min-h-11 min-w-11 rounded px-2.5 text-[0.85rem]", value === o.value ? "bg-armband font-semibold text-night" : "text-chalk-2 hover:text-chalk")}
+          className="text-[0.85rem]"
         >
           {o.label}
         </button>

@@ -163,7 +163,7 @@ Demandé par l'utilisateur après la fin du plan : passer le site au skill « un
 
 Demandé par l'utilisateur, qui trouvait le lot 12 trop discret : changer totalement l'interface, en premium. Direction choisie par lui parmi trois maquettes.
 
-**État (2026-12-22) : fait sur la branche `lot-13-grand-ecran`, pas encore fusionné.**
+**État (2026-12-22) : fait sur la branche `lot-13-grand-ecran`, fusionné dans main le même jour avec l'accord de l'utilisateur (`47f9670`), production vérifiée.**
 - Toutes les pages refaites : fond noir, éclairage à la couleur du club, grandes photos détourées, chiffres jusqu'à 112 px, une seule police (Mona Sans), barre de navigation en haut sur ordinateur. Règles : `docs/step0-report.md`, section 3.
 - Retiré : le bandeau des matchs de la journée (écussons) en haut de chaque page sur ordinateur ; les mêmes matchs restent sur l'accueil et sur Fixtures. Toutes les autres fonctions et données sont là. Moteur, données, API, workflows et tests non modifiés ; aucune dépendance ajoutée. La police vient de `next/font`, comme avant.
 - Vérifié sur captures à 390 et 1440 px (toutes les pages), à 1024 et 1920 px (accueil, joueur, club), et sans débordement de 320 à 1280 px sur quatorze pages ; joueurs sans photo, noms longs et clubs noirs ou blancs compris. Tests de l'interface : 103 passés, 33 sautés (réservés à l'autre taille d'écran), 0 échec.

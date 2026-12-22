@@ -87,7 +87,7 @@ Historique du lot 1.1 : fait le 2026-12-18 sur la branche `lot-1-calibration` (c
 - Le robot publiera `calendar` dans `meta.json` au premier passage après la fusion ; avant, la frise est masquée et le plan des chips voit des semaines sans double ni blank.
 - Détails et mesures : `docs/phase-2-plan.md`, lot 3.
 
-**Lot 13 (design « Grand écran ») : fait le 2026-12-22 sur la branche `lot-13-grand-ecran`, à la demande de l'utilisateur, qui trouvait le lot 12 trop discret (« changer totalement le font premium et tous ») ; direction choisie par lui parmi trois maquettes (« 1. Grand écran »). PAS ENCORE FUSIONNÉ : attendre son accord (« Fusionne-le »).** Interface seulement (`web/src`) ; moteur, données, API, workflows, calculs et tests non touchés, aucune dépendance ajoutée. « Floodlit » n'est plus la direction du site, même si des sections plus anciennes de ce fichier la citent.
+**Lot 13 (design « Grand écran ») : fait le 2026-12-22 sur la branche `lot-13-grand-ecran`, à la demande de l'utilisateur, qui trouvait le lot 12 trop discret (« changer totalement le font premium et tous ») ; direction choisie par lui parmi trois maquettes (« 1. Grand écran »). FUSIONNÉ dans main le 2026-12-22 avec son accord (« Fusionne-le ») : avance rapide `36b9250..47f9670`, production vérifiée (pages 200, accueil sans image cassée ni erreur). Branche distante conservée.** Interface seulement (`web/src`) ; moteur, données, API, workflows, calculs et tests non touchés, aucune dépendance ajoutée. « Floodlit » n'est plus la direction du site, même si des sections plus anciennes de ce fichier la citent.
 - Règles : `docs/step0-report.md`, section 3. Vérifications et limites : `docs/phase-3-plan.md`, lot 13.
 - Briques : `components/stage.tsx` (`Stage`, `LitPanel`, `StageName`), `cut-out.tsx`, `poster.tsx`, `best-picks.tsx`, `miss.tsx`, `shell/top-bar.tsx` (remplace `score-bug.tsx`) ; couleur d'un club : `litColor` dans `lib/color.ts` (remplace `kitColor`).
 - Contrôles : typegen, lint, tsc, build propres ; tests de l'interface 103 passés, 33 sautés, 0 échec, avant et après le passage du robot `36b9250`.
@@ -145,9 +145,9 @@ Historique du lot 1.1 : fait le 2026-12-18 sur la branche `lot-1-calibration` (c
 8. ~~Lot 5 (finition)~~ : fusionné le 2026-12-20, production vérifiée.
    Vérifié au passage du robot du 2026-12-20 (run `50623513566`, parti à 12:12 UTC au lieu de 06:17, réussi, publication `be3b152`) : `calendar` publié et la frise « Rest of the season » s'affiche (lot 3) ; `sd` publié et l'option « Prefer steady scorers » s'affiche (lot 2.2) ; ligne « 36 players back from an absence » dans le journal (lot 1.3) ; « backtest due: no (published backtest 1.5 days old) » (lot 1.5).
 9. ~~Lot 6 (documentation)~~ : fusionné le 2026-12-20. Avec lui, le plan de la phase 2 est terminé, hors lot 1.4 (matchups, facultatif) et les décisions qui attendent l'utilisateur.
-10. ~~Second passage quotidien (17:17 UTC)~~ : fusionné le 2026-12-21. Premier passage du soir vérifié (run `50926400446`, déclenché par `schedule`, parti à 23:34 UTC, réussi, publication `f73469c`) : étapes « Is a backtest due », « Backtest » et « Backtest guard » sautées, GW17 publiée, graphe de vulnérabilité en ligne sur `/scout` (lot 10). Reste à vérifier : que le passage du matin garde « Is a backtest due ».
+10. ~~Second passage quotidien (17:17 UTC)~~ : fusionné le 2026-12-21. Premier passage du soir vérifié (run `50926400446`, déclenché par `schedule`, parti à 23:34 UTC, réussi, publication `f73469c`) : étapes « Is a backtest due », « Backtest » et « Backtest guard » sautées, GW17 publiée, graphe de vulnérabilité en ligne sur `/scout` (lot 10). Passage du matin vérifié ensuite (run `51075752976`, 2026-12-22, réussi, publication `36b9250`) : « Is a backtest due » a bien tourné.
 11. ~~Lot 12 (refonte visuelle)~~ : fusionné le 2026-12-22 (`d7c70f0`).
-12. Lot 13 (design « Grand écran ») : prêt sur `lot-13-grand-ecran`, fusion sur accord.
+12. ~~Lot 13 (design « Grand écran »)~~ : fusionné le 2026-12-22 (`47f9670`).
 
 ## 00. Lot 1.6 (builds reproductibles), du 2026-12-09 au 2026-12-17 — lire cette section en premier, puis la section 0
 

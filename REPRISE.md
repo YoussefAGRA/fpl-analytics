@@ -4,7 +4,7 @@
 
 **Décisions de l'utilisateur (2026-12-18)** : lancer la phase 2 ; d'abord le lot 2.1 (optimiseur), puis le lot 1 (calibration), puis les lots 3 à 6 ; **une branche par lot**, poussée sur GitHub pour un aperçu privé Vercel, **fusion dans `main` seulement avec son accord**.
 
-**Workflow** : actif, et les passages planifiés partent bien, mais vers midi UTC au lieu de 06:17 (18, 19 et 20 décembre : 12:42, 12:02 et 12:12 UTC, tous réussis). Le 18, un passage manuel lancé avec accord à 12:22 (run `50294292212`, publication `3f6c623`) a précédé le passage planifié. Ne pas relancer ni modifier le workflow sans accord. Détails : `docs/data-operations.md` §4 et §10.
+**Workflow** : actif, et les passages planifiés partent bien, mais avec 5 h 45 à 9 h de retard (celui de 06:17, du 18 au 22 décembre : 12:42, 12:02, 12:12, 15:15 et 13:58 UTC, tous réussis). Le 18, un passage manuel lancé avec accord à 12:22 (run `50294292212`, publication `3f6c623`) a précédé le passage planifié. Ne pas relancer ni modifier le workflow sans accord. Détails : `docs/data-operations.md` §4 et §10.
 
 **Lot 2.1 (et 2.3) : FUSIONNÉ dans `main` le 2026-12-18, avec l'accord de l'utilisateur (« Yes, merge it »).** Avance rapide `3f6c623..76b91b3`, poussée. Production vérifiée juste après : `/api/optimize` sert la nouvelle version (équipe 1, 6 GW, « optimal », écart prouvé 0,44 %, 5,8 s), et les pages `/`, `/planner`, `/captain`, `/scout`, `/teams`, `/backtest`, `/players/411` et `/teams/1` répondent 200. La branche distante `lot-2.1-optimizer-speed` existe encore : ne la supprimer qu'avec accord. Ce paragraphe est commité avec la branche du lot 1.
 
@@ -87,6 +87,9 @@ Historique du lot 1.1 : fait le 2026-12-18 sur la branche `lot-1-calibration` (c
 - Le robot publiera `calendar` dans `meta.json` au premier passage après la fusion ; avant, la frise est masquée et le plan des chips voit des semaines sans double ni blank.
 - Détails et mesures : `docs/phase-2-plan.md`, lot 3.
 
+**Passage de nuit du robot (01:17 UTC) : préparé le 2026-12-22 sur la branche `lot-robot-night-run`, à la demande de l'utilisateur (« Oui, ajoute-le »). PAS ENCORE FUSIONNÉ : attendre son accord (« Fusionne-le »).** But : des projections du matin même avant une deadline de 11:00 UTC, le passage de 06:17 partant trop tard. Sans backtest, comme celui du soir. Contrôles : `workflow_check.py` valide, 241 tests du moteur (1 nouveau). Raisons, mesures et limites : `docs/data-operations.md`, section 4.
+- Après la fusion : regarder l'heure de départ des premiers passages de nuit, puis surtout celui du samedi 26 décembre (deadline de la GW17 à 11:00 UTC). S'il part après 10:45, avancer l'heure du cron, la condition de « Is a backtest due » et le test avec.
+
 **Lot 13 (design « Grand écran ») : fait le 2026-12-22 sur la branche `lot-13-grand-ecran`, à la demande de l'utilisateur, qui trouvait le lot 12 trop discret (« changer totalement le font premium et tous ») ; direction choisie par lui parmi trois maquettes (« 1. Grand écran »). FUSIONNÉ dans main le 2026-12-22 avec son accord (« Fusionne-le ») : avance rapide `36b9250..47f9670`, production vérifiée (pages 200, accueil sans image cassée ni erreur). Branche distante conservée.** Interface seulement (`web/src`) ; moteur, données, API, workflows, calculs et tests non touchés, aucune dépendance ajoutée. « Floodlit » n'est plus la direction du site, même si des sections plus anciennes de ce fichier la citent.
 - Règles : `docs/step0-report.md`, section 3. Vérifications et limites : `docs/phase-3-plan.md`, lot 13.
 - Briques : `components/stage.tsx` (`Stage`, `LitPanel`, `StageName`), `cut-out.tsx`, `poster.tsx`, `best-picks.tsx`, `miss.tsx`, `shell/top-bar.tsx` (remplace `score-bug.tsx`) ; couleur d'un club : `litColor` dans `lib/color.ts` (remplace `kitColor`).
@@ -148,6 +151,7 @@ Historique du lot 1.1 : fait le 2026-12-18 sur la branche `lot-1-calibration` (c
 10. ~~Second passage quotidien (17:17 UTC)~~ : fusionné le 2026-12-21. Premier passage du soir vérifié (run `50926400446`, déclenché par `schedule`, parti à 23:34 UTC, réussi, publication `f73469c`) : étapes « Is a backtest due », « Backtest » et « Backtest guard » sautées, GW17 publiée, graphe de vulnérabilité en ligne sur `/scout` (lot 10). Passage du matin vérifié ensuite (run `51075752976`, 2026-12-22, réussi, publication `36b9250`) : « Is a backtest due » a bien tourné.
 11. ~~Lot 12 (refonte visuelle)~~ : fusionné le 2026-12-22 (`d7c70f0`).
 12. ~~Lot 13 (design « Grand écran »)~~ : fusionné le 2026-12-22 (`47f9670`).
+13. Passage de nuit du robot (01:17 UTC) : prêt sur `lot-robot-night-run`, fusion sur accord.
 
 ## 00. Lot 1.6 (builds reproductibles), du 2026-12-09 au 2026-12-17 — lire cette section en premier, puis la section 0
 

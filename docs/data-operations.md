@@ -60,14 +60,15 @@ python -m fpl_edge check       # doit afficher "snapshot check: ok"
 
 ## 4. Le workflow « Refresh data »
 
-État au 2026-12-21 : **actif**, avec l'accord du propriétaire du dépôt, deux fois par jour (06:17 et 17:17 UTC ; le second passage est ajouté le 2026-12-21, à sa demande). Suspendu du 7 au 17 décembre. Avant l'activation, il a tourné quatre fois, lancé à la main : le dry run du 7 décembre, puis trois lancements le 17 décembre (un échec aux tests corrigé par `056bbfe`, la première publication réelle `c7cbe67`, un passage sans rien à publier). Pour le suspendre : onglet Actions, « Refresh data », « Disable workflow ».
+État au 2026-12-22 : **actif**, avec l'accord du propriétaire du dépôt, trois fois par jour (01:17, 06:17 et 17:17 UTC ; le passage du soir est ajouté le 2026-12-21 et celui de la nuit le 2026-12-22, à sa demande). Suspendu du 7 au 17 décembre. Avant l'activation, il a tourné quatre fois, lancé à la main : le dry run du 7 décembre, puis trois lancements le 17 décembre (un échec aux tests corrigé par `056bbfe`, la première publication réelle `c7cbe67`, un passage sans rien à publier). Pour le suspendre : onglet Actions, « Refresh data », « Disable workflow ».
 
-GitHub démarre les tâches planifiées quand il a de la place : les passages de 06:17 du 18, du 19 et du 20 décembre sont partis à 12:42, 12:02 et 12:12 UTC. Le jour d'une deadline à 11:00 UTC, ce passage arrive donc après elle. D'où le passage du soir :
-- **17:17 UTC** : après les cotes d'avant-match que football-data relève l'après-midi (le vendredi pour le week-end, le mardi pour la semaine) et après les nouvelles des équipes de la journée. Même parti six heures en retard, il précède une deadline du samedi à 11:00 UTC. Les dernières projections et la dernière capture du xP FPL avant une telle deadline sont donc celles du vendredi soir ;
-- il fait tout comme celui du matin, sauf le backtest : il ne cherche pas si un backtest est dû (`if: github.event.schedule != '17 17 * * *'`), donc ne lance ni le backtest ni le garde-fou. Sans cela, un backtest refusé par le garde-fou serait relancé (environ 25 min) deux fois par jour ;
-- les deux passages partagent le groupe de concurrence `refresh-data` : si celui du matin tourne encore, celui du soir attend ;
-- coût : un passage sans backtest prend environ 8 min, soit environ 240 min d'Actions de plus par mois, et au plus une publication de plus par jour (seuls les fichiers dont les données ont changé) ;
-- `tools/workflow_check.py` refuse une comparaison avec `github.event.schedule` qui ne nomme pas un cron déclaré : si l'heure du soir change, la condition doit changer avec elle ;
+GitHub démarre les tâches planifiées quand il a de la place : les passages de 06:17 du 18 au 22 décembre sont partis à 12:42, 12:02, 12:12, 15:15 et 13:58 UTC, et celui de 17:17 du 21 à 23:34, soit 5 h 45 à 9 h de retard. Le jour d'une deadline à 11:00 UTC, le passage du matin arrive donc après elle. D'où les deux autres :
+- **17:17 UTC** : après les cotes d'avant-match que football-data relève l'après-midi (le vendredi pour le week-end, le mardi pour la semaine) et après les nouvelles des équipes de la journée. Même parti six heures en retard, il précède une deadline du samedi à 11:00 UTC ;
+- **01:17 UTC** : pour les deadlines de 11:00 UTC (GW17 et GW21, par exemple) ; il sert aussi quand la deadline tombe en début d'après-midi (GW22, 13:30). Avec les retards mesurés, il part entre 07:00 et 10:15 UTC : les dernières projections et la dernière capture du xP FPL portent alors les nouvelles du matin. **Ce n'est pas garanti** : avec plus de 9 h 30 de retard, ou si GitHub saute le passage, ce sont celles de la veille au soir. S'il part à l'heure, il n'apporte presque rien de plus que celui du soir ;
+- ces deux passages font tout comme celui du matin, sauf le backtest : ils ne cherchent pas si un backtest est dû (`if:` sur `github.event.schedule`), donc ne lancent ni le backtest ni le garde-fou. Sans cela, un backtest refusé par le garde-fou serait relancé (environ 25 min) à chaque passage, et celui de la nuit pourrait finir après la deadline ;
+- les trois passages partagent le groupe de concurrence `refresh-data` : si l'un tourne encore, le suivant attend ;
+- coût : un passage sans backtest prend 4 à 9 min, soit au plus 270 min d'Actions par mois pour chaque passage quotidien, et au plus une publication par passage (seuls les fichiers dont les données ont changé) ;
+- `tools/workflow_check.py` refuse une comparaison avec `github.event.schedule` qui ne nomme pas un cron déclaré : si l'heure du soir ou de la nuit change, la condition doit changer avec elle ;
 - ne comptez pas sur une heure précise pour fusionner ou vérifier : regardez l'état des passages (section 7).
 
 ```bash
@@ -82,7 +83,7 @@ gh run watch -R YoussefAGRA/fpl-analytics
 - Étapes, dans l'ordre :
   1. tests ;
   2. `fetch` ;
-  3. `backtest-due` (pas au passage du soir) : le backtest est dû si le publié a 28 jours ou plus ;
+  3. `backtest-due` (seulement au passage du matin, ou lancé à la main) : le backtest est dû si le publié a 28 jours ou plus ;
   4. `backtest`, s'il est dû ou demandé (`backtest=true`, `accept_backtest=true`) ;
   5. `build` ;
   6. `reference` ;
@@ -150,7 +151,7 @@ cd engine && python -m fpl_edge check               # doit être "ok"
 
 ## 7. Travailler à côté du robot (règles de collaboration)
 
-Le robot (`github-actions[bot]`, workflow « Refresh data ») pousse sur `main` jusqu'à deux fois par jour. Ces règles évitent qu'un travail sur le code et une publication de données se gênent.
+Le robot (`github-actions[bot]`, workflow « Refresh data ») pousse sur `main` jusqu'à trois fois par jour. Ces règles évitent qu'un travail sur le code et une publication de données se gênent.
 
 ### Ce que fait le robot
 

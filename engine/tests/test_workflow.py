@@ -17,7 +17,7 @@ def test_real_workflow_is_valid():
 def test_parsed_structure():
     wf = parse_yaml(SRC)
     assert wf["permissions"] == {"contents": "write"}
-    assert wf["on"]["schedule"] == [{"cron": "17 6 * * *"}, {"cron": "17 17 * * *"}]
+    assert wf["on"]["schedule"] == [{"cron": "17 6 * * *"}, {"cron": "17 17 * * *"}, {"cron": "17 1 * * *"}]
     inputs = wf["on"]["workflow_dispatch"]["inputs"]
     assert inputs["backtest"]["default"] is False and inputs["dry_run"]["default"] is False
     job = wf["jobs"]["refresh"]
@@ -26,8 +26,9 @@ def test_parsed_structure():
     assert steps["Publish"]["id"] == "publish"
     assert "python -m fpl_edge publish\n" in steps["Publish"]["run"]
     assert steps["Publish (dry run)"]["run"].strip() == "python -m fpl_edge publish --dry-run"
-    # the evening run does not check whether a backtest is due, so it never runs one nor the guard
-    assert steps["Is a backtest due"]["if"] == "${{ github.event.schedule != '17 17 * * *' }}"
+    # the evening and night runs do not check whether a backtest is due, so they never run one nor the guard
+    assert steps["Is a backtest due"]["if"] == (
+        "${{ github.event.schedule != '17 17 * * *' && github.event.schedule != '17 1 * * *' }}")
     assert "steps.due.outputs.backtest == 'true'" in steps["Backtest"]["if"]
     assert "steps.due.outputs.backtest == 'true'" in steps["Backtest guard"]["if"]
 
@@ -41,6 +42,7 @@ def test_parsed_structure():
     ("python -m fpl_edge check", "python -m fpl_edge chek"),
     ("if: always()", "if: success()"),
     ('- cron: "17 17 * * *"', '- cron: "30 17 * * *"'),  # the evening check would name a cron that no longer exists
+    ('- cron: "17 1 * * *"', '- cron: "30 1 * * *"'),  # the same for the night one
 ])
 def test_rule_violations_are_reported(old, new):
     assert old in SRC

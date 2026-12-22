@@ -1,4 +1,4 @@
-# Data refresh, twice a day: engine -> JSON snapshots in web/data -> checks -> commit -> Vercel redeploys.
+# Data refresh, three times a day: engine -> JSON snapshots in web/data -> checks -> commit -> Vercel redeploys.
 #
 # Safety (see docs/data-operations.md):
 # - published backtest blocks are never replaced by null (cold cache) nor by a smaller backtest;
@@ -18,14 +18,18 @@ name: Refresh data
 
 on:
   schedule:
-    # 06:17 UTC daily: after the overnight FPL price changes, well before any Saturday deadline.
+    # GitHub starts scheduled runs late: 5 h 45 to 9 h late from 18 to 22 December 2026. The times below allow for it.
+    # 06:17 UTC daily: after the overnight FPL price changes. It really starts between noon and 15:30 UTC, in time
+    # for an evening deadline, too late for a Saturday 11:00 UTC one.
     - cron: "17 6 * * *"
     # 17:17 UTC daily: after football-data's afternoon odds (Friday for the weekend, Tuesday for midweek) and the
-    # day's team news, so the last projections before a deadline are from the evening before. GitHub starts
-    # scheduled runs late (the 06:17 one around noon UTC in December 2026); six hours late, this one still lands
-    # before a Saturday 11:00 UTC deadline. It refreshes the data and projections only: the monthly backtest is
-    # left to the morning run (see "Is a backtest due"). The two runs share the concurrency group below.
+    # day's team news.
     - cron: "17 17 * * *"
+    # 01:17 UTC daily: for the 11:00 UTC deadlines. With the delays above it starts between 07:00 and 10:15 UTC and
+    # takes under 10 minutes, so the last projections before such a deadline carry the morning's news.
+    - cron: "17 1 * * *"
+    # The evening and night runs refresh the data and projections only: the monthly backtest is left to the morning
+    # run (see "Is a backtest due"). The three runs share the concurrency group below.
   workflow_dispatch:
     inputs:
       backtest:
@@ -82,11 +86,12 @@ jobs:
         working-directory: engine
         run: python -m fpl_edge fetch
 
-      # Not in the evening run: a backtest refused by the guard would otherwise rerun (~25 min) twice a day.
+      # Not in the evening and night runs: a backtest refused by the guard would otherwise rerun (~25 min) at each
+      # run, and could push the night one past the deadline.
       # Skipped, its output is empty, so the Backtest and Backtest guard steps are skipped too.
       - name: Is a backtest due
         id: due
-        if: ${{ github.event.schedule != '17 17 * * *' }}
+        if: ${{ github.event.schedule != '17 17 * * *' && github.event.schedule != '17 1 * * *' }}
         working-directory: engine
         run: python -m fpl_edge backtest-due
 

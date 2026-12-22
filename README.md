@@ -4,7 +4,7 @@
 
 FPL Edge prévoit les points de chaque joueur sur les six prochaines journées, recommande un capitaine, optimise les transferts de votre propre équipe et publie la performance de ses prévisions sur cinq saisons, échecs compris.
 
-**Site en ligne : [fpl-analytics-web.vercel.app](https://fpl-analytics-web.vercel.app)** · mis à jour automatiquement deux fois par jour
+**Site en ligne : [fpl-analytics-web.vercel.app](https://fpl-analytics-web.vercel.app)** · mis à jour automatiquement trois fois par jour
 
 ---
 
@@ -54,7 +54,7 @@ flowchart LR
     E --> W["Site Next.js<br/>pages statiques"]
     W --> V["Vercel"]
     V --> O["/api/optimize<br/>optimiseur ILP"]
-    GH["GitHub Actions<br/>06:17 et 17:17 UTC"] -.-> F
+    GH["GitHub Actions<br/>01:17, 06:17 et 17:17 UTC"] -.-> F
 ```
 
 - **Modèle d'équipes.** Dixon-Coles ajusté sur un mélange de buts (35 %) et de xG (65 %), avec une décroissance temporelle (demi-vie de 240 jours). Il donne les buts attendus, les probabilités de score et les clean sheets. Le score affiché est le score le plus probable du résultat le plus probable : sur les matchs passés, il donne le bon résultat dans 53 % des cas, contre 40 % pour le score exact le plus probable, presque toujours 1–1.
@@ -145,7 +145,7 @@ Pour travailler sans toucher aux vraies données, pointez `FPL_EDGE_DATA`, `FPL_
 
 ## Données et mise à jour
 
-Le workflow [`refresh.yml`](.github/workflows/refresh.yml) tourne deux fois par jour sur GitHub Actions, à 06:17 et 17:17 UTC. GitHub démarre souvent ces passages plusieurs heures plus tard (celui du matin vers midi UTC en décembre 2026) : celui du soir reprend les cotes de l'après-midi et les nouvelles des équipes, et précède une deadline du samedi matin même en retard. Le backtest n'est relancé qu'au passage du matin. Il enchaîne : tests → `fetch` → `backtest` (s'il est dû) → `build` → `reference` → `export` → `check` → `publish` → garde-fou. Le site se redéploie automatiquement sur Vercel à chaque publication.
+Le workflow [`refresh.yml`](.github/workflows/refresh.yml) tourne trois fois par jour sur GitHub Actions, à 01:17, 06:17 et 17:17 UTC. GitHub démarre ces passages plusieurs heures plus tard (entre 5 h 45 et 9 h en décembre 2026), et les horaires en tiennent compte : celui de la nuit vise les deadlines de 11:00 UTC, celui du soir reprend les cotes de l'après-midi. Le backtest n'est relancé qu'au passage du matin. Il enchaîne : tests → `fetch` → `backtest` (s'il est dû) → `build` → `reference` → `export` → `check` → `publish` → garde-fou. Le site se redéploie automatiquement sur Vercel à chaque publication.
 
 Garde-fous :
 - une étape en échec arrête tout, et rien n'est publié ;

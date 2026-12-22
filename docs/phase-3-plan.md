@@ -190,7 +190,7 @@ Demandé par l'utilisateur : une première page avec des animations, les logos d
 
 Choisi par l'utilisateur parmi cinq suggestions (« La carte de partage ») : quand il envoie le lien du site à ses amis, une image s'affiche au lieu d'un simple texte.
 
-**État (2026-12-22) : fait sur la branche `lot-15-carte-partage`, pas encore fusionné : attendre l'accord de l'utilisateur.**
+**État (2026-12-22) : fait sur la branche `lot-15-carte-partage`, fusionné dans main le même jour avec l'accord de l'utilisateur (`f1808ec`), production vérifiée.**
 - L'image (1200 x 630, JPEG) montre « FPL Edge », le choix de capitaine de la semaine dans la lumière de son club, son nom et ses points projetés. Elle vaut pour toutes les pages ; chaque page garde son titre et sa description.
 - Dessinée à la construction du site (`web/src/app/opengraph-image.tsx`) : chaque publication du robot la renouvelle. Son adresse contient la journée et le joueur (`gw17-426`) : une application qui garde les images en mémoire demande donc la nouvelle.
 - Si la photo du joueur ne répond pas, la petite photo la remplace, sinon la carte se fait sans photo : la construction du site n'échoue jamais pour cela.

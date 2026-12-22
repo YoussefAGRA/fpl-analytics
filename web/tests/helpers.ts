@@ -57,7 +57,9 @@ export async function checkPage(page: Page, path: string) {
 
 /** the checks of checkPage on a page already open and filled in (no overflow, 44 px targets, axe, clean console) */
 export async function checkShown(page: Page, path: string, errors: string[]) {
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  // against the screen itself, not innerWidth: a phone zooms out to fit what overflows, and innerWidth grows with it
+  const screen = page.viewportSize()!.width;
+  const overflow = (await page.evaluate(() => Math.max(document.documentElement.scrollWidth, window.innerWidth))) - screen;
   expect(overflow, `${path} overflows sideways by ${overflow}px`).toBeLessThanOrEqual(0);
   expect(await smallTargets(page), `${path} targets under 44 px`).toEqual([]);
   expect(await axeViolations(page), `${path} accessibility`).toEqual([]);

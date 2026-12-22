@@ -173,7 +173,9 @@
   /* A page is one column with a margin either side; a stage takes the whole width and starts under the header.
      No 100vw: it counts the scrollbar. */
   .page,
-  .stage {
+  .stage,
+  .opening,
+  .scene-stage {
     display: grid;
     grid-template-columns: [full-start] minmax(1.25rem, 1fr) [content-start] minmax(0, 82rem) [content-end] minmax(1.25rem, 1fr) [full-end];
     align-content: start;
@@ -183,6 +185,8 @@
     min-width: 0;
   }
   .page {
+    /* what slides in from the side must not widen the page: a phone would zoom out and lose its bottom bar */
+    overflow-x: clip;
     --top: 1.5rem;
     padding-block: var(--top) 4rem;
   }
@@ -191,13 +195,28 @@
     margin-top: calc(-1 * (var(--bar) + var(--top)));
     padding-top: var(--bar);
   }
-  .stage > * {
+  .page > :is(.opening, .scene-stage) {
+    grid-column: full;
+  }
+  .page > .opening {
+    margin-top: calc(-1 * (var(--bar) + var(--top)));
+    padding-top: var(--bar);
+  }
+  /* a stage further down the page: nothing to slide under, it comes out of the black */
+  .page > .stage-inner {
+    margin-top: 0;
+    padding-top: 0;
+    scroll-margin-top: 0;
+  }
+  :is(.stage, .opening, .scene-stage) > * {
     grid-column: content;
     min-width: 0;
   }
   @media (width >= 64rem) {
     .page,
-    .stage {
+    .stage,
+    .opening,
+    .scene-stage {
       grid-template-columns: [full-start] minmax(2.5rem, 1fr) [content-start] minmax(0, 82rem) [content-end] minmax(2.5rem, 1fr) [full-end];
     }
     .page {
@@ -210,7 +229,7 @@
   .stage {
     position: relative;
     isolation: isolate;
-    overflow: hidden;
+    overflow: clip; /* not hidden: that would make it the scroller of the animations inside */
     background: radial-gradient(
       52% 78% at 72% 46%,
       var(--lit) 0,
@@ -239,6 +258,166 @@
       );
     }
   }
+  /* a stage further down the page starts from black, so that its light has no hard edge */
+  .stage-inner::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: -1;
+    height: 30%;
+    background: linear-gradient(#000, transparent);
+    pointer-events: none;
+  }
+
+  /* ---- the home page: the opening titles and the tour (lot 14) ---- */
+  .opening,
+  .scene-stage {
+    position: relative;
+    isolation: isolate;
+    overflow: clip;
+  }
+  /* the name of the site, as wide as the stage: 4.6 em long at this width and weight; on a phone, two lines */
+  .opening {
+    --name: calc((100vw - 2.5rem) / 2.64);
+    --lines: 2;
+  }
+  @media (width >= 40rem) {
+    .opening {
+      --name: calc((min(82rem, 100vw - 6rem)) / 4.6);
+      --lines: 1;
+    }
+  }
+  .opening-name {
+    font-stretch: 125%;
+    font-weight: 850;
+    line-height: 0.82;
+    letter-spacing: -0.055em;
+    margin-left: -0.055em;
+    white-space: nowrap;
+    font-size: var(--name);
+  }
+  .opening-lights,
+  .opening-line-up {
+    position: absolute;
+    inset: calc(var(--name) * var(--lines) * 0.82 - 2.25rem) 0 auto; /* heads in front of the foot of the name */
+    z-index: -1;
+    height: 23rem;
+  }
+  @media (40rem <= width < 64rem) {
+    .opening-lights,
+    .opening-line-up {
+      height: 34rem;
+    }
+  }
+  @media (width < 64rem) {
+    .opening-cutout {
+      mask-image: linear-gradient(#000 60%, transparent 96%);
+    }
+  }
+  .opening-lights {
+    z-index: -3; /* behind the name, so that it stays white */
+  }
+  .opening-light {
+    position: absolute;
+    top: -14%;
+    width: 78%;
+    height: 125%;
+    translate: -50% 0;
+    background: radial-gradient(closest-side, var(--lit), color-mix(in oklab, var(--lit) 55%, transparent) 42%, transparent);
+  }
+  @media (width >= 64rem) {
+    .opening-lights,
+    .opening-line-up {
+      inset: auto 0 0;
+      height: min(44rem, 74svh);
+    }
+    .opening-light {
+      top: -12%;
+      width: 40%;
+      height: 120%;
+    }
+  }
+  /* the foot of the stage goes to black under the text */
+  .opening > div::after {
+    content: "";
+    position: absolute;
+    inset: auto -50vw 0;
+    z-index: -1;
+    height: 22rem;
+    background: linear-gradient(transparent, rgb(0 0 0 / 0.86) 32%, #000 62%);
+    pointer-events: none;
+  }
+  @media (width >= 64rem) {
+    .opening > div::after {
+      height: 24rem;
+      background: linear-gradient(transparent, rgb(0 0 0 / 0.72) 50%, #000 92%);
+    }
+  }
+  .scene-stage {
+    background: radial-gradient(62% 80% at 16% 50%, var(--lit), color-mix(in oklab, var(--lit) 45%, #000) 45%, #000);
+  }
+  .scene-stage::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(#000, transparent 26%, transparent 70%, #000 96%);
+    pointer-events: none;
+  }
+  /* the kick-offs on a line: down the page on a phone, across it on a wide screen */
+  .kickoffs {
+    position: relative;
+    display: grid;
+    gap: 1.75rem;
+  }
+  .kickoffs::before {
+    content: "";
+    position: absolute;
+    left: 0.25rem;
+    top: 0.5rem;
+    bottom: 0.5rem;
+    width: 1px;
+    background: rgb(255 255 255 / 0.3);
+  }
+  .kickoffs > li {
+    position: relative;
+    display: grid;
+    gap: 0.75rem;
+    padding-left: 1.75rem;
+  }
+  .kickoffs > li::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0.4rem;
+    width: 0.5625rem;
+    height: 0.5625rem;
+    border-radius: 50%;
+    background: #fff;
+  }
+  @media (width >= 64rem) {
+    .kickoffs {
+      grid-auto-flow: column;
+      grid-auto-columns: minmax(0, 1fr);
+      grid-template-columns: none;
+      gap: 1.5rem;
+      padding-top: 2.25rem;
+    }
+    .kickoffs::before {
+      inset: 0.25rem 0 auto;
+      width: auto;
+      height: 1px;
+    }
+    .kickoffs > li {
+      align-content: start;
+      gap: 1.25rem;
+      padding-left: 0;
+    }
+    .kickoffs > li::before {
+      top: -2.25rem;
+    }
+  }
+
   /* a panel lit from one side */
   .lit {
     background: linear-gradient(100deg, var(--color-stand) 30%, color-mix(in oklab, var(--lit) 82%, #000));
@@ -469,6 +648,193 @@
   }
   .page-enter > :nth-child(n + 5) {
     animation-delay: 240ms;
+  }
+}
+
+/* The home page moves (lot 14). First the opening, once, by itself: the lights come on from the ends of the line-up to
+   the captain pick in the middle, while the name opens to its full width. Then the reader's own scrolling drives the
+   rest: no script, nothing hidden where the browser lacks scroll timelines, and no text ever fades out. */
+@keyframes lights-on {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes step-out {
+  from {
+    filter: brightness(0);
+    transform: translateY(1.75rem) scale(0.97);
+  }
+}
+@keyframes open-wide {
+  from {
+    transform: scaleX(0.62); /* a transform, not font-stretch: nothing is laid out again at each frame */
+  }
+}
+@keyframes sink {
+  to {
+    transform: translateY(var(--sink));
+  }
+}
+@keyframes arrive {
+  from {
+    transform: translateY(var(--rise, 1.75rem)); /* less than the space under it: it never covers what follows */
+  }
+}
+@keyframes from-side {
+  from {
+    transform: translateX(var(--from, 4rem));
+  }
+}
+@keyframes cut-in {
+  from {
+    opacity: 0;
+    transform: translateX(7rem);
+  }
+}
+@keyframes flatten {
+  from {
+    transform: translateY(3rem) rotateX(46deg) scale(0.84);
+  }
+}
+@keyframes grow-up {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes grow-across {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes grow-down {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes unroll {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .opening-name {
+    transform-origin: 0 50%;
+    animation: open-wide 1500ms var(--swift) backwards;
+  }
+  .opening-cutout {
+    animation: step-out 1100ms var(--swift) var(--delay) backwards;
+  }
+  .opening-light {
+    animation: lights-on 1100ms ease-out var(--delay) backwards;
+  }
+  @supports (animation-timeline: view()) {
+    .opening-player {
+      --sink: 5rem;
+      animation: sink linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 100svh;
+    }
+    .scene-head {
+      animation: arrive var(--swift) backwards;
+      animation-timeline: view();
+      animation-range: entry 0% cover 32%;
+    }
+    .stage-inner [data-cutout] {
+      animation: cut-in var(--swift) backwards;
+      animation-timeline: --stage;
+      animation-range: entry 10% cover 45%;
+    }
+    .stage-inner {
+      view-timeline: --stage block;
+    }
+    .grow-bars {
+      view-timeline: --bars block;
+    }
+    .grow-bars g > rect:last-child {
+      transform-box: fill-box;
+      transform-origin: bottom;
+      animation: grow-up var(--swift) backwards;
+      animation-timeline: --bars;
+      animation-range: entry 0% cover 28%;
+    }
+    .tilt {
+      perspective: 1200px;
+      view-timeline: --tilt block;
+    }
+    .tilt > div {
+      transform-origin: 50% 100%;
+      animation: flatten linear backwards;
+      animation-timeline: --tilt;
+      animation-range: entry 0% cover 42%;
+    }
+    .swap {
+      view-timeline: --swap block;
+    }
+    .swap > :is(.swap-in, .swap-out) {
+      animation: from-side var(--swift) backwards;
+      animation-timeline: --swap;
+      animation-range: entry 0% cover 35%;
+    }
+    .swap > .swap-out {
+      --from: -4rem;
+    }
+    .kickoffs {
+      view-timeline: --kickoffs block;
+    }
+    .kickoffs::before {
+      transform-origin: 0 0;
+      animation: grow-down linear backwards;
+      animation-timeline: --kickoffs;
+      animation-range: entry 20% cover 50%;
+    }
+    .kickoffs > li {
+      animation: arrive var(--swift) backwards;
+      animation-timeline: view();
+      animation-range: entry 0% cover 25%;
+    }
+    @media (width >= 64rem) {
+      .grid .scene-head {
+        --rise: 3.5rem;
+      }
+      .kickoffs::before {
+        animation-name: grow-across;
+      }
+      .kickoffs > li {
+        animation-timeline: --kickoffs;
+        animation-range: entry calc(var(--i) * 9%) cover calc(28% + var(--i) * 2%);
+      }
+    }
+    #best {
+      view-timeline: --best block;
+    }
+    #best .poster {
+      --from: 9rem;
+      animation: from-side var(--swift) backwards;
+      animation-timeline: --best;
+      animation-range: entry 5% cover 38%;
+    }
+    .runs-cells {
+      animation: unroll linear both;
+      animation-timeline: view();
+      animation-range: entry 30% cover 34%;
+    }
+    .runs-crest {
+      --sink: 6rem;
+      animation: sink linear both;
+      animation-timeline: view();
+    }
+    .proof-bar {
+      view-timeline: --proof block;
+    }
+    .proof-bar > span {
+      transform-origin: 0 50%;
+      animation: grow-across var(--swift) backwards;
+      animation-timeline: --proof;
+      animation-range: entry 0% cover 34%;
+    }
   }
 }
 

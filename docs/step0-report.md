@@ -65,9 +65,10 @@ A big-screen broadcast: a black stage, the player or the club standing in its ow
   - Twelve text sizes, `text-xs` (12 px) to `text-8xl` (112 px), and nothing smaller, charts included. Keep Tailwind's names: `cn` drops a size it does not know.
   - Spacing on a 4 px grid, controls 44 px high.
   - Icons from lucide only: 16 px, 20 px in the phone's bar, stroke 1.5.
-  - One motion curve, `--swift`: 150 ms for feedback, 200 for a panel, 400 for an entrance. Nothing pulses. The first page of a visit shows at once, pages opened from a link play the entrance; reduced motion gives a static page.
+  - One motion curve, `--swift`: 150 ms for feedback, 200 for a panel, 400 for an entrance. Nothing pulses. The first page of a visit shows at once, pages opened from a link play the entrance; reduced motion gives a static page. The home page is the exception (lot 14, asked by the user): its opening plays by itself once, for less than two seconds, with the text readable from the first frame; the rest of the page moves with the reader's scroll (CSS scroll timelines, no script; a browser without them shows the page still). Text may slide, it never fades.
   - A one-sentence subheading or caption has no full stop.
   - No sideways scroll of the page from 320 px up; wide tables and rails scroll inside their own box.
+- Home page (lot 14, `web/src/components/home/`): `Opening` (the name of the site behind the five best projections of the week, each in the light of their club), then one scene per feature, `SceneHead` and the week's own data. The Premier League and Fantasy logos (`web/src/assets/`, white versions) stand under the line "An unofficial companion to" and nowhere else: they are the league's trademarks, never used as the mark of this site.
 - Navigation: a top bar on desktop with the ten sections and the time left before the deadline; on the phone, a bottom bar with Live, My team, Leagues, Fixtures and a More menu.
 
 ## 4. Feature checklist

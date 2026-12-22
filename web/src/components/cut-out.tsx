@@ -14,7 +14,7 @@ export function CutOut({ src, sizes, priority = false, className }: { src: strin
   const [use, setUse] = useState(large);
   if (!use) return null;
   return (
-    <span aria-hidden className={cn("pointer-events-none block aspect-square", className)}>
+    <span aria-hidden data-cutout className={cn("pointer-events-none block aspect-square", className)}>
       <Image src={use} alt="" fill sizes={sizes} priority={priority} className="object-contain object-bottom" onError={() => setUse(use === src ? null : src)} />
     </span>
   );

@@ -14,8 +14,13 @@ export function Stage({
   children,
   className,
   labelledby,
+  id,
+  lead = true,
 }: {
   lit: string;
+  id?: string;
+  /** false when the stage is not the first thing on the page: it then starts from black instead of under the header */
+  lead?: boolean;
   photo?: string | null;
   /** the club itself is the subject: its crest stands where the cut-out would */
   crest?: TeamMeta;
@@ -24,7 +29,7 @@ export function Stage({
   labelledby?: string;
 }) {
   return (
-    <section className="stage" style={{ "--lit": lit } as React.CSSProperties} aria-labelledby={labelledby}>
+    <section id={id} className={cn("stage", !lead && "stage-inner")} style={{ "--lit": lit } as React.CSSProperties} aria-labelledby={labelledby}>
       <div className={cn("relative grid content-end pb-6 lg:pb-12", photo ? "pt-[19.5rem] lg:min-h-[38rem] lg:pt-24 xl:min-h-[44rem]" : "pt-10 lg:pt-28", className)}>
         {photo && (
           <CutOut

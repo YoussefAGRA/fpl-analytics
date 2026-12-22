@@ -170,6 +170,21 @@ Demandé par l'utilisateur, qui trouvait le lot 12 trop discret : changer totale
 - Vu et corrigé pendant le lot : débordement de 10 px à 320 px sur les pages qui demandent l'ID FPL ; nom posé sur le visage à 1024 px.
 - Limites : les grandes photos viennent du site de la Premier League et passent par l'optimiseur d'images de Vercel ; sur le terrain à 375 px, « Thomas-Asante » reste coupé.
 
+### Lot 14 : première page animée
+
+Demandé par l'utilisateur : une première page avec des animations, les logos de la Premier League et de Fantasy, qui présente toutes les fonctionnalités du projet, moderne et luxueuse.
+
+**État (2026-12-22) : fait sur la branche `lot-14-accueil`, pas encore fusionné : attendre l'accord de l'utilisateur.**
+- Ouverture : « FPL Edge » sur toute la largeur et, devant, les cinq meilleures projections de la semaine (trois sur téléphone), chacune dans la lumière de son club. Les lumières s'allument des bords vers le centre ; le choix de capitaine en dernier. Moins de deux secondes, texte lisible dès la première image.
+- Visite : capitaine, équipe et transferts (My team, Planner), direct et ligues (Live, Leagues), matchs prédits, joueurs, calendrier des clubs, backtest. Les neuf autres pages du menu sont à un clic. Tout est illustré par les données de la semaine, rien n'est inventé.
+- Animations liées au défilement : le terrain se redresse, les barres poussent, les affiches glissent, les cases du calendrier se déroulent. En CSS seul ; page fixe et complète si l'appareil demande moins d'animations.
+- Logos officiels téléchargés avec l'accord de l'utilisateur (fantasy.premierleague.com et www.premierleague.com), en blanc, sous la mention « An unofficial companion to ». Ce sont des marques déposées : à retirer (`web/src/components/home/opening.tsx`, `Marks`) si le site devient commercial ou si la Premier League le demande.
+- Gardé de l'ancien accueil : choix de capitaine et ses trois suivants, « Why? », formulaire de l'ID FPL, prédictions, meilleurs joueurs, « Due a turn », comparaison du backtest. Seul changement de contenu : « Due a turn » ne propose plus un joueur forfait.
+- Moteur, données, API et workflows non modifiés ; aucune dépendance ajoutée. Tests ajoutés : `web/tests/home.spec.ts`.
+- Tests de l'interface : 111 passés, 33 sautés (réservés à l'autre taille d'écran), 0 échec. Captures relues à 320, 375, 390, 768, 1024, 1440 et 1900 px.
+- Trouvé par les tests et corrigé : sur téléphone, une carte qui entrait par la droite élargissait la page (434 px pour un écran de 390) et la barre du bas sortait de l'écran. `.page` coupe maintenant ce qui dépasse, et `checkShown` compare à la largeur de l'écran, plus à `innerWidth`, qui grandit avec la page.
+- Mesuré en local sur la version de production : images du premier écran 198 Ko sur ordinateur et 141 Ko sur téléphone (655 et 232 Ko sur l'ancienne page en ligne), décalage de mise en page au chargement 0,0004 et 0.
+
 ## Hors du plan
 
 - Estimation du rang en direct : écartée par l'utilisateur le 2026-12-21.

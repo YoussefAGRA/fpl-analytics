@@ -1,20 +1,20 @@
 import Link from "next/link";
 import { BestPicks } from "@/components/best-picks";
-import { Chips, Section } from "@/components/bits";
+import { Chips } from "@/components/bits";
 import { Breakdown } from "@/components/breakdown";
 import { Histogram } from "@/components/charts/histogram";
 import { FixtureBoard } from "@/components/fixture-board";
-import { FollowTeam } from "@/components/follow-team";
-import { Miss } from "@/components/miss";
+import { LineUpNames, Opening } from "@/components/home/opening";
+import { MatchdayScene, ProofScene, RunsScene, Scene, SceneHead, SquadScene } from "@/components/home/scenes";
 import { PlayerLine } from "@/components/player-line";
 import { CutOut } from "@/components/cut-out";
 import { Stage, StageName } from "@/components/stage";
 import { Why } from "@/components/why";
-import { getCaptain, getFixtures, getMeta, getValue, playerMap, teamMap } from "@/lib/data";
+import { getBacktest, getCaptain, getFixtures, getMeta, getPlanner, getValue, playerMap, teamMap } from "@/lib/data";
 import { litColor } from "@/lib/color";
 import { kickoffLabel, num, pct } from "@/lib/format";
 import type { Pos } from "@/lib/types";
-import { backtestHeadline, bestByPosition, teamFixtures } from "@/lib/view";
+import { available, backtestHeadline, bestByPosition, teamFixtures } from "@/lib/view";
 import { CountUp } from "@/components/count-up";
 
 export default function Home() {
@@ -31,21 +31,41 @@ export default function Home() {
   const fixtures = getFixtures().filter((f) => f.gw === gw);
   const best = bestByPosition(4);
   const value = getValue()
-    .rows.filter((r) => r.flag === "undervalued")
+    .rows.filter((r) => r.flag === "undervalued" && available(players.get(r.id)!))
     .slice(0, 3);
   const bt = backtestHeadline();
+  const planner = getPlanner();
+  // on the opening stage: the captain pick, then the next highest projections
+  const lineUp = cap.candidates.slice(0, 5).map((c) => {
+    const p = players.get(c.id)!;
+    return { id: p.id, name: p.name, photo: p.photo, lit: litColor(teams.get(p.team)), value: num(c.xp) };
+  });
 
   const opponents = (fx: { opp: number; home: boolean }[]) => fx.map((f) => `${f.home ? "at home to" : "away at"} ${teams.get(f.opp)?.name ?? "?"}`).join(" and ");
   const short = (team: number) => teamFixtures(team, gw).map((f) => `${teams.get(f.opp)?.short ?? "?"} (${f.home ? "H" : "A"})`).join(", ");
 
   return (
     <>
-      {/* Captain call: the one decision every manager makes each week */}
-      <Stage lit={litColor(topTeam)} photo={topP.photo} labelledby="cap-h">
-        <h1 className="sr-only">FPL Edge, gameweek {gw}</h1>
-        <p id="cap-h" className="text-base text-white/85 lg:text-lg">
-          Captain for GW{gw}. Deadline {kickoffLabel(deadline, { day: "numeric", month: "short" })}.
+      <Opening gw={gw} players={lineUp}>
+        <p className="max-w-[44ch] text-lg leading-snug font-medium text-pretty text-white lg:text-xl">
+          Who to captain, who to buy and how your <span className="whitespace-nowrap">mini-league</span> stands.
         </p>
+        <div className="mt-4 flex flex-wrap gap-2 lg:mt-5">
+          <Link href="#captain" className="btn">
+            Captain pick
+          </Link>
+          <Link href="/live" className="btn-2">
+            Follow my team
+          </Link>
+        </div>
+        <LineUpNames players={lineUp} label={`Projected points, gameweek ${gw}`} className="mt-2 lg:mt-3" />
+      </Opening>
+
+      {/* Captain call: the one decision every manager makes each week */}
+      <Stage id="captain" lit={litColor(topTeam)} photo={topP.photo} labelledby="cap-h" lead={false}>
+        <h2 id="cap-h" className="text-base text-white/85 lg:text-lg">
+          Captain for GW{gw}. Deadline {kickoffLabel(deadline, { day: "numeric", month: "short" })}.
+        </h2>
         <Link href={`/players/${topP.id}`} className="heading mt-2 block min-h-11 text-white decoration-4 underline-offset-8 hover:underline">
           <StageName>{topP.name}</StageName>
         </Link>
@@ -55,7 +75,7 @@ export default function Home() {
         <div className="mt-7 flex items-end gap-5 lg:gap-9">
           <div className="shrink-0">
             <div className="num -ml-[0.04em] text-7xl text-white lg:text-8xl">
-              <CountUp text={num(top.cap)} />
+              <CountUp text={num(top.cap)} whenSeen />
             </div>
             <p className="mt-3 text-sm text-white/85">
               projected points
@@ -63,7 +83,7 @@ export default function Home() {
               with the armband
             </p>
           </div>
-          <div className="min-w-0 flex-1 lg:max-w-88">
+          <div className="grow-bars min-w-0 flex-1 lg:max-w-88">
             <Histogram hist={top.hist} threshold={10} multiplier={2} height={76} label={`${topP.name} captain points`} />
             <p className="mt-1 text-sm text-white/85">
               {pct(top.p10plus)} of {meta.model.n_sims.toLocaleString("en-GB")} simulations reach 20
@@ -106,9 +126,29 @@ export default function Home() {
         })}
       </ul>
 
-      <FollowTeam />
+      {planner && <SquadScene plan={planner.wildcard} budget={planner.budget} players={players} teams={teams} />}
 
-      <Section title="Best picks this week" sub="Highest projected points by position, players likely to play" id="best">
+      <MatchdayScene gw={gw} fixtures={fixtures} teams={teams} />
+
+      <Scene id="fixtures">
+        <SceneHead
+          id="fixtures"
+          title={`Gameweek\u00a0${gw}, predicted`}
+          sub="Expected goals and outcome odds from our team model, blended with the bookmakers' odds once they are out. The big score is the likeliest score of the likeliest result."
+          actions={[{ href: "/fixtures", label: "Live scores and the next gameweeks" }]}
+          className="mb-10"
+        />
+        <FixtureBoard fixtures={fixtures} teams={teams} rail />
+      </Scene>
+
+      <Scene id="best">
+        <SceneHead
+          id="best"
+          title="Scout every player"
+          sub="The highest projected points of the week by position, among players likely to play. In Scout, sort and filter the whole league."
+          actions={[{ href: "/scout", label: "Open Scout" }]}
+          className="mb-8"
+        />
         <BestPicks
           picks={(["FWD", "MID", "DEF", "GKP"] as Pos[]).flatMap((pos) =>
             best[pos].map((p) => ({
@@ -122,31 +162,18 @@ export default function Home() {
             })),
           )}
         />
-        <Link href="/scout" className="btn-2 mt-5">
-          Scout every player
-        </Link>
-      </Section>
-
-      <Section
-        title={`Gameweek ${gw} predictions`}
-        sub="Expected goals and outcome odds from our team model, blended with the bookmakers' odds once they are out. The big score is the likeliest score of the likeliest result."
-        id="fixtures"
-      >
-        <FixtureBoard fixtures={fixtures} teams={teams} rail />
-        <Link href="/fixtures" className="btn-2 mt-5">
-          Live scores and the next gameweeks
-        </Link>
-      </Section>
-
-      <div className="mt-12 grid gap-x-14 gap-y-12 lg:mt-16 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
         {value.length > 0 && (
-          <Section title="Due a turn" sub="Getting into good positions, not yet rewarded in points" id="value">
-            <ul className="space-y-2">
+          <div className="mt-12">
+            <h3 id="value" className="heading text-2xl text-chalk lg:text-3xl">
+              Due a turn
+            </h3>
+            <p className="mt-2 text-base text-chalk-3">Getting into good positions, not yet rewarded in points</p>
+            <ul className="mt-5 grid gap-2 lg:grid-cols-3 lg:gap-4">
               {value.map((r) => {
                 const p = players.get(r.id)!;
                 return (
                   <li key={r.id}>
-                    <PlayerLine p={p} team={teams.get(p.team)} value={num(r.xp3)} valueLabel="next 3 GWs" sub={<Chips chips={r.chips.slice(0, 2)} className="mt-1" />} />
+                    <PlayerLine p={p} team={teams.get(p.team)} value={num(r.xp3)} valueLabel="next 3 GWs" sub={<Chips chips={r.chips.slice(0, 2)} className="mt-1" />} className="h-full" />
                   </li>
                 );
               })}
@@ -154,18 +181,13 @@ export default function Home() {
             <Link href="/scout#value" className="btn-2 mt-5">
               Hidden value list
             </Link>
-          </Section>
+          </div>
         )}
-        {bt && (
-          <Section title="Does it work?" sub={`Average miss per player on ${bt.gws} past gameweeks, predicting only from what was known before each deadline. Lower is better.`} id="trust" className="mt-0 lg:mt-0">
-            <Miss label="FPL Edge" value={bt.model.mae} of={Math.max(bt.model.mae, bt.fpl.mae)} ours />
-            <Miss label="FPL's own forecast" value={bt.fpl.mae} of={Math.max(bt.model.mae, bt.fpl.mae)} />
-            <Link href="/backtest" className="btn-2 mt-7">
-              See the full backtest
-            </Link>
-          </Section>
-        )}
-      </div>
+      </Scene>
+
+      <RunsScene teams={teams} gws={meta.horizon} />
+
+      {bt && <ProofScene headline={{ model: bt.model.mae, fpl: bt.fpl.mae, gws: bt.gws }} captains={getBacktest()?.captains ?? null} />}
     </>
   );
 }

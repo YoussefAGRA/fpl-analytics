@@ -87,6 +87,11 @@ Historique du lot 1.1 : fait le 2026-12-18 sur la branche `lot-1-calibration` (c
 - Le robot publiera `calendar` dans `meta.json` au premier passage après la fusion ; avant, la frise est masquée et le plan des chips voit des semaines sans double ni blank.
 - Détails et mesures : `docs/phase-2-plan.md`, lot 3.
 
+**Lot 13 (design « Grand écran ») : fait le 2026-12-22 sur la branche `lot-13-grand-ecran`, à la demande de l'utilisateur, qui trouvait le lot 12 trop discret (« changer totalement le font premium et tous ») ; direction choisie par lui parmi trois maquettes (« 1. Grand écran »). PAS ENCORE FUSIONNÉ : attendre son accord (« Fusionne-le »).** Interface seulement (`web/src`) ; moteur, données, API, workflows, calculs et tests non touchés, aucune dépendance ajoutée. « Floodlit » n'est plus la direction du site, même si des sections plus anciennes de ce fichier la citent.
+- Règles : `docs/step0-report.md`, section 3. Vérifications et limites : `docs/phase-3-plan.md`, lot 13.
+- Briques : `components/stage.tsx` (`Stage`, `LitPanel`, `StageName`), `cut-out.tsx`, `poster.tsx`, `best-picks.tsx`, `miss.tsx`, `shell/top-bar.tsx` (remplace `score-bug.tsx`) ; couleur d'un club : `litColor` dans `lib/color.ts` (remplace `kitColor`).
+- Contrôles : typegen, lint, tsc, build propres ; tests de l'interface 103 passés, 33 sautés, 0 échec, avant et après le passage du robot `36b9250`.
+
 **Lot 12 (refonte visuelle avec le skill « unslop ») : fait le 2026-12-22 sur la branche `lot-12-unslop`, à la demande de l'utilisateur ; audit et plan par page approuvés (« Oui, lance le plan »). FUSIONNÉ dans main le 2026-12-22 avec son accord (« Fusionne-le ») : avance rapide `f73469c..d7c70f0`, production vérifiée. Branche distante conservée.** Interface seulement (`web/src`), identité « Floodlit » gardée ; moteur, données, API, workflows et calculs de `web/src/lib/` non touchés, aucune dépendance ajoutée.
 - Neuf passes, un commit chacune : espacement (grille de 4 px, filtres à 44 px, classes `.seg` et `.data`), couleur (jaune réservé au chiffre clé, à l'action principale, à la page active et au capitaine ; choix sélectionnés en neutre), icônes (lucide, 16 px, trait 1,5), textes, typographie (dix tailles dans `globals.css`, 12 px minimum, SVG compris), mise en page, détails, graphiques dessinés à leur taille réelle (`charts/use-size.ts`), animations (une seule courbe, `--swift`). Un dernier commit corrige ce que la comparaison avant/après a montré.
 - Règles pour la suite : `docs/step0-report.md`, section 3. Mesures et limites : `docs/phase-3-plan.md`, lot 12.
@@ -142,6 +147,7 @@ Historique du lot 1.1 : fait le 2026-12-18 sur la branche `lot-1-calibration` (c
 9. ~~Lot 6 (documentation)~~ : fusionné le 2026-12-20. Avec lui, le plan de la phase 2 est terminé, hors lot 1.4 (matchups, facultatif) et les décisions qui attendent l'utilisateur.
 10. ~~Second passage quotidien (17:17 UTC)~~ : fusionné le 2026-12-21. Premier passage du soir vérifié (run `50926400446`, déclenché par `schedule`, parti à 23:34 UTC, réussi, publication `f73469c`) : étapes « Is a backtest due », « Backtest » et « Backtest guard » sautées, GW17 publiée, graphe de vulnérabilité en ligne sur `/scout` (lot 10). Reste à vérifier : que le passage du matin garde « Is a backtest due ».
 11. ~~Lot 12 (refonte visuelle)~~ : fusionné le 2026-12-22 (`d7c70f0`).
+12. Lot 13 (design « Grand écran ») : prêt sur `lot-13-grand-ecran`, fusion sur accord.
 
 ## 00. Lot 1.6 (builds reproductibles), du 2026-12-09 au 2026-12-17 — lire cette section en premier, puis la section 0
 

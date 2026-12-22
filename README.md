@@ -195,7 +195,7 @@ engine/                    Moteur Python
 └── tools/                 Contrôles : workflow, cache, reproductibilité, dépendances
 web/                       Application Next.js 16 (App Router, TypeScript, Tailwind)
 ├── src/app/               Pages et routes /api (équipe, points en direct, ligues, scores)
-├── src/components/        Interface « Floodlit »
+├── src/components/        Interface « Grand écran »
 ├── api/                   Fonction Python /api/optimize (Vercel)
 ├── tests/                 Tests de l'interface (Playwright, axe)
 └── data/                  Snapshots JSON, publiés par le workflow
@@ -223,7 +223,7 @@ Les tests de l'interface ([`ui.yml`](.github/workflows/ui.yml)) tournent sur Git
 
 | Document | Contenu |
 |---|---|
-| [`docs/step0-report.md`](docs/step0-report.md) | Audit des sources, architecture et direction artistique « Floodlit » |
+| [`docs/step0-report.md`](docs/step0-report.md) | Audit des sources, architecture et direction artistique « Grand écran » |
 | [`docs/methodology.md`](docs/methodology.md) | Modèles, protocole walk-forward, fuite du xP FPL, résultats et limites |
 | [`docs/phase-2-plan.md`](docs/phase-2-plan.md) | Feuille de route, méthodes et mesures de chaque lot |
 | [`docs/phase-3-plan.md`](docs/phase-3-plan.md) | Phase 3 : prédicteur de matchs, points en direct, mini-ligues, vulnérabilité par poste, simplification |

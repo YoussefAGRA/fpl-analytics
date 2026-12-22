@@ -50,23 +50,25 @@ web/     Next.js (App Router) + TS + Tailwind + shadcn/ui + Motion + Recharts + 
 
 Current GW, fixtures and deadlines are always read from the API.
 
-## 3. Design direction: "Floodlit"
+## 3. Design direction: "Grand écran"
 
-A night-match broadcast package.
+Chosen by the user on 2026-12-22 from three mockups, for the whole site. It replaces "Floodlit" (night navy, amber accent, slanted score bug), which the site wore until lot 12.
 
-- Colours: Night `#0B1626` (background), Stand `#13233A` (raised panels), Turf `#0E3B2B` with stripe `#124633` (pitch graphics), Chalk `#F1F3EA` (text, pitch lines), Armband amber `#FFB81C` (captain, key numerals, primary actions), Signal teal `#27E0BE` (good / undervalued), Flare `#FF4F5E` (bad / overvalued). Club colours appear as kit stripes and photo glows.
-- Type: Big Shoulders Display (condensed stadium signage) for numerals and headings; Archivo (variable width) for UI and data with tabular figures. Sentence case.
-- Signature: the score-bug slab, slant-cut panels with huge shirt-number numerals for the GW hero and captain podium. Everything else is quiet: list rows with a club kit stripe, not a wall of identical cards.
-- Motion: one orchestrated entrance per page (numerals count up, shot dots drop in by xG), plus press and expand feedback. Reduced motion gives a static page. Built in phase 2 (lot 5): the first page of a visit shows at once, pages opened from a link play the entrance.
-- Revision: the first instinct was PL purple + Barlow Condensed + Inter, the default sports-app look, and the brief rules out purple gradients. Replaced with floodlit navy/turf, an armband-amber accent and signage type.
-- Rules since lot 12 (`web/src/app/globals.css`):
-  - Amber marks the key figure, the main action, the active page, the captain, hauls in a histogram, goals on a shot map, a club's weak spots and the best week in the chip tables. A chosen item in a group, a warning and repeated bars are neutral.
-  - Ten text sizes, `text-xs` (12 px) to `text-6xl` (56 px), and nothing smaller, charts included. Keep Tailwind's names: `cn` drops a size it does not know.
-  - Spacing on a 4 px grid. `.seg` is the choice control (44 px), `.data` the table padding.
-  - Icons from lucide only: 16 px, 20 px in the phone's bar, stroke 1.5. Crests at 16, 20, 28 and 72 px.
-  - One motion curve, `--swift`: 150 ms for feedback, 200 for a panel, 400 for an entrance. Nothing pulses.
+A big-screen broadcast: a black stage, the player or the club standing in its own light, and very large figures.
+
+- Colours (`web/src/app/globals.css`): Night `#000000` (background), Stand `#141418` and `#232329` (panels), Chalk `#FFFFFF`, `#CBCBD2` and `#A3A3AD` (text), Turf `#0C3F29` with stripe `#0F4A31` (pitches). There is no accent colour: white marks the main action, the chosen option and our own model. Signal teal `#27E0BE` means good or live, Flare `#FF4F5E` bad.
+- The only other colour is the club's. `litColor` (`web/src/lib/color.ts`) takes its first colour that is neither white nor black, darkened until white text reaches 4.5:1 and raised if too dark to read as a light. Newcastle, black and white, gets a grey light.
+- Type: Mona Sans alone, one variable family; extra bold and slightly wide for names, figures and headings, narrow for labels on the pitch.
+- Photos: the 500 px cut-out of the player on stages, posters and panels, the small one in rows and on pitches; the large one falls back to the small one, then to nothing (initials on pitches).
+- Building blocks: `Stage` (top of the home, player and club pages), `LitPanel` (your team on Live and My team, your league), `Poster` (best picks), `.versus` (a match lit by both clubs), `.kit` (a row lit by its club), `.seg` (one choice among a few, white pill), `.btn` and `.btn-2`, `.data` (tables).
+- Rules:
+  - Twelve text sizes, `text-xs` (12 px) to `text-8xl` (112 px), and nothing smaller, charts included. Keep Tailwind's names: `cn` drops a size it does not know.
+  - Spacing on a 4 px grid, controls 44 px high.
+  - Icons from lucide only: 16 px, 20 px in the phone's bar, stroke 1.5.
+  - One motion curve, `--swift`: 150 ms for feedback, 200 for a panel, 400 for an entrance. Nothing pulses. The first page of a visit shows at once, pages opened from a link play the entrance; reduced motion gives a static page.
   - A one-sentence subheading or caption has no full stop.
-- Navigation: bottom tabs on mobile (Home, Captain, Scout, Planner, Teams, My team), sidebar on desktop (+ Backtest). My team was added as a sixth tab in phase 2 (lot 4). Since phase 3 (lot 11) the phone bar holds Live, My team, Leagues, Fixtures and a More menu, and the sidebar lists the same four first.
+  - No sideways scroll of the page from 320 px up; wide tables and rails scroll inside their own box.
+- Navigation: a top bar on desktop with the ten sections and the time left before the deadline; on the phone, a bottom bar with Live, My team, Leagues, Fixtures and a More menu.
 
 ## 4. Feature checklist
 

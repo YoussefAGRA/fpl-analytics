@@ -69,6 +69,7 @@ A big-screen broadcast: a black stage, the player or the club standing in its ow
   - A one-sentence subheading or caption has no full stop.
   - No sideways scroll of the page from 320 px up; wide tables and rails scroll inside their own box.
 - Home page (lot 14, `web/src/components/home/`): `Opening` (the name of the site behind the five best projections of the week, each in the light of their club), then one scene per feature, `SceneHead` and the week's own data. The Premier League and Fantasy logos (`web/src/assets/`, white versions) stand under the line "An unofficial companion to" and nowhere else: they are the league's trademarks, never used as the mark of this site.
+- Share card (lot 15, `web/src/app/opengraph-image.tsx`): the picture a chat app shows for any link to the site, 1200 x 630. The name of the site, the captain pick standing in front of it in the light of the club, his name and his projected points. No league or Fantasy logo on it. It uses two static cuts of the site's font (`web/src/assets/stage-*.ttf`), because the image generator reads neither WOFF2 nor variable fonts.
 - Navigation: a top bar on desktop with the ten sections and the time left before the deadline; on the phone, a bottom bar with Live, My team, Leagues, Fixtures and a More menu.
 
 ## 4. Feature checklist

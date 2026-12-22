@@ -87,6 +87,8 @@ Historique du lot 1.1 : fait le 2026-12-18 sur la branche `lot-1-calibration` (c
 - Le robot publiera `calendar` dans `meta.json` au premier passage après la fusion ; avant, la frise est masquée et le plan des chips voit des semaines sans double ni blank.
 - Détails et mesures : `docs/phase-2-plan.md`, lot 3.
 
+**Lot 15 (carte de partage) : fait le 2026-12-22 sur la branche `lot-15-carte-partage`, à la demande de l'utilisateur (« La carte de partage »). PAS ENCORE FUSIONNÉ : attendre son accord (« Fusionne-le »).** Contenu, choix et limites : `docs/phase-3-plan.md`, lot 15. Autres suggestions faites le même jour, non demandées : bilan de journée, dates limites dans le calendrier, changements de prix, ligues H2H.
+
 **Lot 14 (première page animée) : fait le 2026-12-22 sur la branche `lot-14-accueil`, à la demande de l'utilisateur (animations, logos Premier League et Fantasy, présentation de toutes les fonctionnalités). FUSIONNÉ dans main le 2026-12-22 avec son accord (« Fusionne-le ») : avance rapide `fb299ad..a0df026`, production vérifiée (12 pages en 200, accueil lu jusqu'en bas à 1440 et 390 px sans erreur, sans image cassée ni débordement). Branche distante conservée.** Contenu et limites : `docs/phase-3-plan.md`, lot 14 ; règles : `docs/step0-report.md`, section 3. Briques : `components/home/opening.tsx` et `scenes.tsx`, animations à la fin de `globals.css`, `CountUp` avec `whenSeen`. En local, le serveur de développement peut servir un `globals.css` périmé après une modification faite par script : modifier de nouveau le fichier suffit.
 
 **Passage de nuit du robot (01:17 UTC) : fusionné dans main le 2026-12-22 (`b0bc88e`), à la demande de l'utilisateur (« Oui, ajoute-le », puis « Fusionne-le »).** Reste à vérifier : l'heure de départ des premiers passages, surtout celui du samedi 26 décembre (deadline de la GW17 à 11:00 UTC). S'il part après 10:45, avancer le cron, avec la condition de « Is a backtest due » et `tests/test_workflow.py`. But : des projections du matin même avant une deadline de 11:00 UTC, le passage de 06:17 partant trop tard. Sans backtest, comme celui du soir. Contrôles : `workflow_check.py` valide, 241 tests du moteur (1 nouveau). Raisons, mesures et limites : `docs/data-operations.md`, section 4.
@@ -155,6 +157,7 @@ Historique du lot 1.1 : fait le 2026-12-18 sur la branche `lot-1-calibration` (c
 12. ~~Lot 13 (design « Grand écran »)~~ : fusionné le 2026-12-22 (`47f9670`).
 13. ~~Passage de nuit du robot (01:17 UTC)~~ : fusionné le 2026-12-22 (`b0bc88e`). Vérifier son heure de départ le samedi 26 décembre.
 14. ~~Lot 14 (première page animée)~~ : fusionné le 2026-12-22 (`a0df026`).
+15. Lot 15 (carte de partage) : prêt sur `lot-15-carte-partage`, fusion sur accord.
 
 ## 00. Lot 1.6 (builds reproductibles), du 2026-12-09 au 2026-12-17 — lire cette section en premier, puis la section 0
 

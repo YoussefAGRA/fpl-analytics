@@ -8,10 +8,14 @@ import "./globals.css";
 const mona = Mona_Sans({ variable: "--font-mona", subsets: ["latin"], axes: ["wdth"] });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://fpl-analytics-web.vercel.app"),
   title: { default: "FPL Edge", template: "%s | FPL Edge" },
   description: "Fantasy Premier League projections, captaincy, transfers and matchups from shot-level data.",
   applicationName: "FPL Edge",
   appleWebApp: { capable: true, title: "FPL Edge", statusBarStyle: "black-translucent" },
+  // links shared in a chat: each page's own title and description, with the week's card (opengraph-image.tsx)
+  openGraph: { type: "website", siteName: "FPL Edge", locale: "en_GB" },
+  twitter: { card: "summary_large_image" },
 };
 
 export const viewport: Viewport = {

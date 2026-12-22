@@ -186,6 +186,20 @@ Demandé par l'utilisateur : une première page avec des animations, les logos d
 - Mesuré en local sur la version de production : images du premier écran 198 Ko sur ordinateur et 141 Ko sur téléphone (655 et 232 Ko sur l'ancienne page en ligne), décalage de mise en page au chargement 0,0004 et 0.
 - Limite : entre 1024 et 1280 px de large, les cinq noms de l'ouverture passent sur deux lignes.
 
+### Lot 15 : carte de partage
+
+Choisi par l'utilisateur parmi cinq suggestions (« La carte de partage ») : quand il envoie le lien du site à ses amis, une image s'affiche au lieu d'un simple texte.
+
+**État (2026-12-22) : fait sur la branche `lot-15-carte-partage`, pas encore fusionné : attendre l'accord de l'utilisateur.**
+- L'image (1200 x 630, JPEG) montre « FPL Edge », le choix de capitaine de la semaine dans la lumière de son club, son nom et ses points projetés. Elle vaut pour toutes les pages ; chaque page garde son titre et sa description.
+- Dessinée à la construction du site (`web/src/app/opengraph-image.tsx`) : chaque publication du robot la renouvelle. Son adresse contient la journée et le joueur (`gw17-426`) : une application qui garde les images en mémoire demande donc la nouvelle.
+- Si la photo du joueur ne répond pas, la petite photo la remplace, sinon la carte se fait sans photo : la construction du site n'échoue jamais pour cela.
+- Poids : 73 Ko. WhatsApp demande moins de 600 Ko, et des sources conseillent moins de 300 Ko ; en PNG, sans la lumière, elle en faisait 427.
+- `sharp` (conversion en JPEG) est maintenant déclaré dans `web/package.json` : il était déjà installé par Next, à la même version. Aucun autre paquet.
+- Police : deux versions fixes de Mona Sans (largeur 125, graisse 850 ; largeur 105, graisse 550), latin seulement, tirées des fichiers déjà servis par le site. Licence OFL ; le nom « Mona » étant réservé, elles s'appellent « FPL Edge Stage ». Licence et origine sont écrites dans les fichiers.
+- Vérifié sur huit cas : noms les plus longs, accents, clubs clairs, sombres et sans couleur, gardien, joueur sans photo. Tous les noms de la saison tiennent sur une ligne. Tests ajoutés : `web/tests/share.spec.ts`. Tests de l'interface : 115 passés, 33 sautés (réservés à l'autre taille d'écran), 0 échec.
+- Limite : une application peut garder un ancien aperçu d'un lien déjà envoyé ; les nouveaux messages prennent l'image du moment.
+
 ## Hors du plan
 
 - Estimation du rang en direct : écartée par l'utilisateur le 2026-12-21.

@@ -87,7 +87,7 @@ Historique du lot 1.1 : fait le 2026-12-18 sur la branche `lot-1-calibration` (c
 - Le robot publiera `calendar` dans `meta.json` au premier passage après la fusion ; avant, la frise est masquée et le plan des chips voit des semaines sans double ni blank.
 - Détails et mesures : `docs/phase-2-plan.md`, lot 3.
 
-**Passage de nuit du robot (01:17 UTC) : préparé le 2026-12-22 sur la branche `lot-robot-night-run`, à la demande de l'utilisateur (« Oui, ajoute-le »). PAS ENCORE FUSIONNÉ : attendre son accord (« Fusionne-le »).** But : des projections du matin même avant une deadline de 11:00 UTC, le passage de 06:17 partant trop tard. Sans backtest, comme celui du soir. Contrôles : `workflow_check.py` valide, 241 tests du moteur (1 nouveau). Raisons, mesures et limites : `docs/data-operations.md`, section 4.
+**Passage de nuit du robot (01:17 UTC) : fusionné dans main le 2026-12-22 (`b0bc88e`), à la demande de l'utilisateur (« Oui, ajoute-le », puis « Fusionne-le »).** Reste à vérifier : l'heure de départ des premiers passages, surtout celui du samedi 26 décembre (deadline de la GW17 à 11:00 UTC). S'il part après 10:45, avancer le cron, avec la condition de « Is a backtest due » et `tests/test_workflow.py`. But : des projections du matin même avant une deadline de 11:00 UTC, le passage de 06:17 partant trop tard. Sans backtest, comme celui du soir. Contrôles : `workflow_check.py` valide, 241 tests du moteur (1 nouveau). Raisons, mesures et limites : `docs/data-operations.md`, section 4.
 - Après la fusion : regarder l'heure de départ des premiers passages de nuit, puis surtout celui du samedi 26 décembre (deadline de la GW17 à 11:00 UTC). S'il part après 10:45, avancer l'heure du cron, la condition de « Is a backtest due » et le test avec.
 
 **Lot 13 (design « Grand écran ») : fait le 2026-12-22 sur la branche `lot-13-grand-ecran`, à la demande de l'utilisateur, qui trouvait le lot 12 trop discret (« changer totalement le font premium et tous ») ; direction choisie par lui parmi trois maquettes (« 1. Grand écran »). FUSIONNÉ dans main le 2026-12-22 avec son accord (« Fusionne-le ») : avance rapide `36b9250..47f9670`, production vérifiée (pages 200, accueil sans image cassée ni erreur). Branche distante conservée.** Interface seulement (`web/src`) ; moteur, données, API, workflows, calculs et tests non touchés, aucune dépendance ajoutée. « Floodlit » n'est plus la direction du site, même si des sections plus anciennes de ce fichier la citent.
@@ -151,7 +151,7 @@ Historique du lot 1.1 : fait le 2026-12-18 sur la branche `lot-1-calibration` (c
 10. ~~Second passage quotidien (17:17 UTC)~~ : fusionné le 2026-12-21. Premier passage du soir vérifié (run `50926400446`, déclenché par `schedule`, parti à 23:34 UTC, réussi, publication `f73469c`) : étapes « Is a backtest due », « Backtest » et « Backtest guard » sautées, GW17 publiée, graphe de vulnérabilité en ligne sur `/scout` (lot 10). Passage du matin vérifié ensuite (run `51075752976`, 2026-12-22, réussi, publication `36b9250`) : « Is a backtest due » a bien tourné.
 11. ~~Lot 12 (refonte visuelle)~~ : fusionné le 2026-12-22 (`d7c70f0`).
 12. ~~Lot 13 (design « Grand écran »)~~ : fusionné le 2026-12-22 (`47f9670`).
-13. Passage de nuit du robot (01:17 UTC) : prêt sur `lot-robot-night-run`, fusion sur accord.
+13. ~~Passage de nuit du robot (01:17 UTC)~~ : fusionné le 2026-12-22 (`b0bc88e`). Vérifier son heure de départ le samedi 26 décembre.
 
 ## 00. Lot 1.6 (builds reproductibles), du 2026-12-09 au 2026-12-17 — lire cette section en premier, puis la section 0
 

@@ -4,7 +4,7 @@ import { checkShown, watchErrors } from "./helpers";
 // Lot 11: four daily pages one tap away, everything else behind "More" on a phone and under them in the sidebar.
 
 const DAILY = ["Live", "My team", "Leagues", "Fixtures"];
-const TOOLS = ["/", "/captain", "/planner", "/scout", "/teams", "/backtest"];
+const TOOLS = ["/", "/captain", "/planner", "/scout", "/teams", "/backtest", "/guide"];
 
 test.describe("on a phone", () => {
   test.skip(({ isMobile }) => !isMobile, "the bottom bar is for phones");
@@ -54,7 +54,7 @@ test.describe("on a desktop", () => {
     await page.goto("/planner");
     const side = page.locator("nav[aria-label=Main]:visible");
     await expect(side).toHaveCount(1);
-    expect(await side.getByRole("link").allInnerTexts()).toEqual([...DAILY, "Home", "Captain", "Planner", "Scout", "Teams", "Backtest"]);
+    expect(await side.getByRole("link").allInnerTexts()).toEqual([...DAILY, "Home", "Captain", "Planner", "Scout", "Teams", "Backtest", "Guide"]);
     await expect(side.locator('[aria-current="page"]')).toHaveText("Planner");
     await expect(page.getByRole("navigation", { name: "My team views" })).toBeHidden();
   });

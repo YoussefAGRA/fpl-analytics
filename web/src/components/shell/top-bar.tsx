@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CircleHelp } from "lucide-react";
 import { Countdown } from "@/components/countdown";
 import { TopNav } from "@/components/shell/nav";
 import { getMeta } from "@/lib/data";
@@ -25,6 +26,11 @@ export function TopBar() {
           <span className="xl:hidden">GW{gw} in</span>
           <Countdown to={deadline} className="font-semibold text-white" />
         </p>
+        {/* on a phone the guide would be lost in the More menu; a wide screen has it in the header */}
+        <Link href="/guide" className="-mr-2.5 grid size-11 shrink-0 place-items-center rounded-full text-white/85 hover:text-white max-[22rem]:hidden lg:hidden">
+          <CircleHelp className="size-5" aria-hidden />
+          <span className="sr-only">Guide</span>
+        </Link>
       </div>
     </header>
   );

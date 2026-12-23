@@ -87,6 +87,12 @@ Historique du lot 1.1 : fait le 2026-12-18 sur la branche `lot-1-calibration` (c
 - Le robot publiera `calendar` dans `meta.json` au premier passage après la fusion ; avant, la frise est masquée et le plan des chips voit des semaines sans double ni blank.
 - Détails et mesures : `docs/phase-2-plan.md`, lot 3.
 
+**Lot 17 (guide en 3D) : fait le 2026-12-23 sur la branche `lot-17-guide-3d`, à la demande de l'utilisateur (« je veux que le guide soit profesionnel et en 3D avec les pops ups et les animations »). En attente de son accord pour la fusion.**
+- Page `/guide` : la semaine en cinq étapes dans un stade en 3D (WebGL2, sans bibliothèque), quinze mots expliqués dans des fenêtres animées, le tout avec les données de la semaine. Détails : `docs/phase-3-plan.md`, lot 17, et `docs/step0-report.md` §3.
+- Tests de l'interface : 150 passés, 34 sautés (réservés à l'autre taille d'écran), 0 échec. `tsc`, `eslint` et `next build` propres.
+- Pour les tests, le film de Playwright est coupé sur cette page (`screenshots: false` dans `guide.spec.ts`) : une scène qui bouge sans arrêt le rendait très lourd, et chaque test durait une minute.
+- Reste à faire par l'utilisateur : l'essayer sur son vrai téléphone.
+
 **Lot 16 (date des prévisions) : fait le 2026-12-22 sur la branche `lot-16-date-previsions`, à la demande de l'utilisateur (« La date des prévisions »). FUSIONNÉ dans main le 2026-12-22 avec son accord (« Fusionne-le ») : avance rapide `1b5baf2..55cc03c`, production vérifiée (12 pages à 390 et 1440 px : la ligne et la bonne heure sur les neuf pages à projections, rien sur Live, Leagues et Backtest). Branche distante conservée.** Contenu, règle de l'avertissement et limite : `docs/phase-3-plan.md`, lot 16. Autres idées données le même jour, non demandées : page des blessures, bouton Partager, liste de joueurs à suivre. Passage du soir du 22 : parti à 21:57 UTC (4 h 40 de retard), publié `1b5baf2`.
 
 **Lot 15 (carte de partage) : fait le 2026-12-22 sur la branche `lot-15-carte-partage`, à la demande de l'utilisateur (« La carte de partage »). FUSIONNÉ dans main le 2026-12-22 avec son accord (« Fusionne-le ») : avance rapide `1f3aa63..f1808ec`, production vérifiée (12 pages en 200, chacune avec la carte ; image de 73 Ko lue sans connexion). Reste à voir dans WhatsApp même. Branche distante conservée.** Contenu, choix et limites : `docs/phase-3-plan.md`, lot 15. Autres suggestions faites le même jour, non demandées : bilan de journée, dates limites dans le calendrier, changements de prix, ligues H2H.
@@ -161,6 +167,7 @@ Historique du lot 1.1 : fait le 2026-12-18 sur la branche `lot-1-calibration` (c
 14. ~~Lot 14 (première page animée)~~ : fusionné le 2026-12-22 (`a0df026`).
 15. ~~Lot 15 (carte de partage)~~ : fusionné le 2026-12-22 (`f1808ec`).
 16. ~~Lot 16 (date des prévisions)~~ : fusionné le 2026-12-22 (`55cc03c`).
+17. Lot 17 (guide en 3D) : fait sur `lot-17-guide-3d`, fusion en attente de l'accord de l'utilisateur.
 
 ## 00. Lot 1.6 (builds reproductibles), du 2026-12-09 au 2026-12-17 — lire cette section en premier, puis la section 0
 

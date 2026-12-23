@@ -4,7 +4,7 @@ import { axeViolations, checkPage } from "./helpers";
 // Every section of the site, on a phone (375 px) and a desktop: it renders, nothing overflows sideways, every target
 // is at least 44 px, axe finds no WCAG 2.2 AA problem and the console stays clean.
 
-const SECTIONS = ["/", "/live", "/leagues", "/captain", "/planner", "/scout", "/teams", "/backtest", "/team"];
+const SECTIONS = ["/", "/live", "/leagues", "/captain", "/planner", "/scout", "/teams", "/backtest", "/team", "/guide"];
 
 for (const path of SECTIONS) {
   test(`section ${path}`, async ({ page }) => {

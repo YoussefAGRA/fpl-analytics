@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { Binoculars, CalendarDays, ClipboardList, Crown, Ellipsis, House, Radio, Shield, Shirt, Target, Trophy, X, type LucideIcon } from "lucide-react";
+import { Binoculars, CalendarDays, CircleHelp, ClipboardList, Crown, Ellipsis, House, Radio, Shield, Shirt, Target, Trophy, X, type LucideIcon } from "lucide-react";
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 
@@ -23,6 +23,7 @@ const TOOLS: Item[] = [
   { href: "/scout", label: "Scout", note: "Player projections", icon: Binoculars },
   { href: "/teams", label: "Teams", note: "Fixture difficulty", icon: Shield },
   { href: "/backtest", label: "Backtest", note: "How good are we?", icon: Target },
+  { href: "/guide", label: "Guide", note: "Your week in five steps", icon: CircleHelp },
 ];
 /** on a phone these open from a tab inside a daily page (SectionTabs), which stays lit */
 const INSIDE: Record<string, string> = { "/planner": "/team", "/teams": "/fixtures" };
@@ -45,7 +46,7 @@ export function TopNav() {
             href={href}
             aria-current={on ? "page" : undefined}
             className={cn(
-              "flex min-h-11 min-w-11 items-center justify-center rounded-full px-2 text-sm font-medium whitespace-nowrap text-white/80 transition-colors hover:text-white xl:px-3 xl:text-base",
+              "flex min-h-11 min-w-11 items-center justify-center rounded-full px-1.5 text-sm font-medium whitespace-nowrap text-white/80 transition-colors hover:text-white xl:px-3 xl:text-base",
               on && "font-semibold text-white underline decoration-2 underline-offset-8",
             )}
           >
@@ -114,7 +115,7 @@ export function BottomTabs() {
                 {TOOLS.map(({ href, label, note, icon: Icon }) => {
                   const on = active(path, href);
                   return (
-                    <li key={href}>
+                    <li key={href} className="last:col-span-2">
                       <Link
                         href={href}
                         aria-current={on ? "page" : undefined}

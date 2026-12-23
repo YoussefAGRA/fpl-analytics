@@ -23,6 +23,7 @@ FPL Edge prévoit les points de chaque joueur sur les six prochaines journées, 
 | **Teams** `/teams` | Difficulté du calendrier selon notre modèle, et points faibles de chaque défense |
 | **Fiches** `/players/[id]`, `/teams/[id]` | Historique, projections et profil de tir de chaque joueur et de chaque équipe |
 | **Backtest** `/backtest` | Performance des projections journée par journée sur cinq saisons, face au xP officiel de FPL |
+| **Guide** `/guide` | Pour une première visite : la semaine en cinq étapes, dans un stade en 3D que l'on traverse en faisant défiler la page, et quinze mots expliqués avec les chiffres de la semaine |
 
 Les quatre premières pages sont dans la barre du bas sur téléphone ; les autres s'ouvrent par « More », et sont toutes dans la barre latérale sur ordinateur. Votre ID FPL est demandé une seule fois : il reste sur votre appareil et sert à toutes les pages.
 

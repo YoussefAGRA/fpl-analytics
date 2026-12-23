@@ -211,6 +211,19 @@ Choisi par l'utilisateur (« La date des prévisions ») : le site ne disait nul
 - Limite : quand un passage du robot ne trouve rien de nouveau, il ne publie rien et `generated_at` ne bouge pas. L'âge affiché est donc celui du dernier changement, et peut dépasser celui de la dernière vérification.
 - Moteur, données, API et workflow non modifiés ; aucune dépendance ajoutée. Tests ajoutés : `web/tests/freshness.spec.ts` (règle, puis neuf pages avec des projections fraîches et vieilles). Tests de l'interface : 137 passés, 33 sautés (réservés à l'autre taille d'écran), 0 échec. Captures relues de 320 à 1440 px, sans débordement.
 
+### Lot 17 : guide en 3D
+
+Choisi par l'utilisateur après la suggestion d'un petit guide pour ses amis : « je veux que le guide soit profesionnel et en 3D avec les pops ups et les animations ».
+
+**État (2026-12-23) : fait sur la branche `lot-17-guide-3d`, en attente de l'accord de l'utilisateur pour la fusion.**
+- Page `/guide`, en anglais comme le reste du site : la semaine en cinq étapes (équipe, capitaine, transferts, deadline, direct), dans un stade de nuit en 3D que l'on traverse en faisant défiler la page. Les joueurs, points, tirs, adversaires et le compte à rebours sont ceux de la semaine et suivent les publications du robot.
+- Quinze mots (FPL ID, xG, chips, mini-league…) accrochés dans le stade : chacun ouvre une fenêtre animée avec une figure faite de vrais chiffres. La liste complète est sous le stade.
+- Le stade est dessiné par le navigateur (WebGL2), sans bibliothèque ni fichier téléchargé : `web/src/lib/stadium/`, chargé sur cette page seulement.
+- Accès : menu du haut, point d'interrogation dans l'en-tête du téléphone (caché sous 352 px de large, faute de place), menu More, et « New to FPL Edge? » sous le champ de l'ID.
+- Mouvement réduit : vues fixes. Sans WebGL2 ou sans JavaScript : page simple avec les mêmes textes et les mêmes mots.
+- Mesures sur l'ordinateur de l'utilisateur : 60 images par seconde, du téléphone (320 px) à l'ordinateur (1440 px). Pas encore essayé sur un vrai téléphone.
+- Moteur, données, API et workflow non modifiés ; aucune dépendance ajoutée. Tests ajoutés : `web/tests/guide.spec.ts`. Tests de l'interface : 150 passés, 34 sautés (réservés à l'autre taille d'écran), 0 échec ; ceux du guide passent aussi sans carte graphique, comme sur GitHub.
+
 ## Hors du plan
 
 - Estimation du rang en direct : écartée par l'utilisateur le 2026-12-21.

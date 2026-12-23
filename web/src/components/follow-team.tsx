@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Section } from "@/components/bits";
@@ -38,6 +39,12 @@ export function FollowTeam() {
           {error}
         </p>
       )}
+      <p className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 text-base text-chalk-2">
+        New to FPL Edge?
+        <Link href="/guide" className="btn-2">
+          Walk through the guide
+        </Link>
+      </p>
     </Section>
   );
 }

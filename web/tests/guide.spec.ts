@@ -70,6 +70,7 @@ test("five steps, each with its page, its way on and three words", async ({ page
 });
 
 test("every word opens a card with a figure, and leads to the next one", async ({ page, request }) => {
+  test.slow(); // fifteen cards, one after the other, on a machine without a graphics card
   const errors = watchErrors(page);
   await page.goto("/guide");
   const list = page.locator("#words").getByRole("button");

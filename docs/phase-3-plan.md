@@ -215,7 +215,7 @@ Choisi par l'utilisateur (« La date des prévisions ») : le site ne disait nul
 
 Choisi par l'utilisateur après la suggestion d'un petit guide pour ses amis : « je veux que le guide soit profesionnel et en 3D avec les pops ups et les animations ».
 
-**État (2026-12-23) : fait sur la branche `lot-17-guide-3d`, en attente de l'accord de l'utilisateur pour la fusion.**
+**État (2026-12-23) : fait sur la branche `lot-17-guide-3d`, fusionné dans main le même jour avec l'accord de l'utilisateur (`0869262`), production vérifiée.**
 - Page `/guide`, en anglais comme le reste du site : la semaine en cinq étapes (équipe, capitaine, transferts, deadline, direct), dans un stade de nuit en 3D que l'on traverse en faisant défiler la page. Les joueurs, points, tirs, adversaires et le compte à rebours sont ceux de la semaine et suivent les publications du robot.
 - Quinze mots (FPL ID, xG, chips, mini-league…) accrochés dans le stade : chacun ouvre une fenêtre animée avec une figure faite de vrais chiffres. La liste complète est sous le stade.
 - Le stade est dessiné par le navigateur (WebGL2), sans bibliothèque ni fichier téléchargé : `web/src/lib/stadium/`, chargé sur cette page seulement.

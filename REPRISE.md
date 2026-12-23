@@ -87,7 +87,7 @@ Historique du lot 1.1 : fait le 2026-12-18 sur la branche `lot-1-calibration` (c
 - Le robot publiera `calendar` dans `meta.json` au premier passage après la fusion ; avant, la frise est masquée et le plan des chips voit des semaines sans double ni blank.
 - Détails et mesures : `docs/phase-2-plan.md`, lot 3.
 
-**Lot 17 (guide en 3D) : fait le 2026-12-23 sur la branche `lot-17-guide-3d`, à la demande de l'utilisateur (« je veux que le guide soit profesionnel et en 3D avec les pops ups et les animations »). En attente de son accord pour la fusion.**
+**Lot 17 (guide en 3D) : fait le 2026-12-23 sur la branche `lot-17-guide-3d`, à la demande de l'utilisateur (« je veux que le guide soit profesionnel et en 3D avec les pops ups et les animations »). FUSIONNÉ dans main le 2026-12-23 avec son accord (« Fusionne-le ») : avance rapide `f8d77cf..0869262`. Production vérifiée : 13 pages à 390 et 1440 px, sans erreur ni débordement, et les cinq étapes du guide en 3D. La branche distante est gardée (la supprimer seulement avec accord).**
 - Page `/guide` : la semaine en cinq étapes dans un stade en 3D (WebGL2, sans bibliothèque), quinze mots expliqués dans des fenêtres animées, le tout avec les données de la semaine. Détails : `docs/phase-3-plan.md`, lot 17, et `docs/step0-report.md` §3.
 - Tests de l'interface : 150 passés, 34 sautés (réservés à l'autre taille d'écran), 0 échec. `tsc`, `eslint` et `next build` propres. Un essai a échoué une fois sur `/fixtures` parce que le serveur de FPL a répondu 502 ; refait, il passe.
 - Pour les tests, le film de Playwright est coupé sur cette page (`screenshots: false` dans `guide.spec.ts`) : une scène qui bouge sans arrêt le rendait très lourd, et chaque test durait une minute.
@@ -167,7 +167,7 @@ Historique du lot 1.1 : fait le 2026-12-18 sur la branche `lot-1-calibration` (c
 14. ~~Lot 14 (première page animée)~~ : fusionné le 2026-12-22 (`a0df026`).
 15. ~~Lot 15 (carte de partage)~~ : fusionné le 2026-12-22 (`f1808ec`).
 16. ~~Lot 16 (date des prévisions)~~ : fusionné le 2026-12-22 (`55cc03c`).
-17. Lot 17 (guide en 3D) : fait sur `lot-17-guide-3d`, fusion en attente de l'accord de l'utilisateur.
+17. ~~Lot 17 (guide en 3D)~~ : fusionné le 2026-12-23 (`0869262`).
 
 ## 00. Lot 1.6 (builds reproductibles), du 2026-12-09 au 2026-12-17 — lire cette section en premier, puis la section 0
 

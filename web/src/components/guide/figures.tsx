@@ -256,7 +256,7 @@ export function FreshFigure({ at, date, deadline }: { at: string; date: string; 
 
 export function PointsFigure({ rows }: { rows: [string, number][] }) {
   return (
-    <ul className="grid h-full content-end gap-1.5">
+    <ul className="mt-9 grid gap-1.5">
       {rows.map(([what, n], i) => (
         <li key={what} className="pop flex min-h-8 items-center rounded-md bg-black/45 px-4 text-base text-white" style={turn(i)}>
           {what}

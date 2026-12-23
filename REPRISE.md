@@ -89,7 +89,7 @@ Historique du lot 1.1 : fait le 2026-12-18 sur la branche `lot-1-calibration` (c
 
 **Lot 17 (guide en 3D) : fait le 2026-12-23 sur la branche `lot-17-guide-3d`, à la demande de l'utilisateur (« je veux que le guide soit profesionnel et en 3D avec les pops ups et les animations »). En attente de son accord pour la fusion.**
 - Page `/guide` : la semaine en cinq étapes dans un stade en 3D (WebGL2, sans bibliothèque), quinze mots expliqués dans des fenêtres animées, le tout avec les données de la semaine. Détails : `docs/phase-3-plan.md`, lot 17, et `docs/step0-report.md` §3.
-- Tests de l'interface : 150 passés, 34 sautés (réservés à l'autre taille d'écran), 0 échec. `tsc`, `eslint` et `next build` propres.
+- Tests de l'interface : 150 passés, 34 sautés (réservés à l'autre taille d'écran), 0 échec. `tsc`, `eslint` et `next build` propres. Un essai a échoué une fois sur `/fixtures` parce que le serveur de FPL a répondu 502 ; refait, il passe.
 - Pour les tests, le film de Playwright est coupé sur cette page (`screenshots: false` dans `guide.spec.ts`) : une scène qui bouge sans arrêt le rendait très lourd, et chaque test durait une minute.
 - Reste à faire par l'utilisateur : l'essayer sur son vrai téléphone.
 

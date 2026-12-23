@@ -614,6 +614,8 @@ export function createStadium(canvas: HTMLCanvasElement, scene: StadiumScene, { 
   let benchUp = 0;
   let tilesUp = 0;
   let costs: number[] = [];
+  let sharper: { quality: number; took: number } | null = null;
+  let tuned = false;
   const ratio = () => Math.min(window.devicePixelRatio || 1, small ? 2 : 1.75);
 
   return {
@@ -650,11 +652,18 @@ export function createStadium(canvas: HTMLCanvasElement, scene: StadiumScene, { 
       moveCamera(step);
       render();
       // a slow machine gets fewer pixels, never a slow page
-      if (!slow) costs.push(dt);
+      if (!slow && !tuned) costs.push(dt);
       if (costs.length === 45) {
         const typical = costs.toSorted((a, b) => a - b)[22];
         costs = [];
-        if (typical > 0.026 && quality > 0.4) quality = Math.max(0.4, quality * 0.8);
+        if (sharper && typical > sharper.took * 0.9) {
+          // fewer pixels changed nothing: the screen itself is held back, by a battery saver for one
+          quality = sharper.quality;
+          tuned = true;
+        } else if (typical > 0.026 && quality > 0.4) {
+          sharper = { quality, took: typical };
+          quality = Math.max(0.4, quality * 0.75);
+        } else sharper = null;
       }
     },
     /** where each label points, on the screen; empty while the camera is on its way */

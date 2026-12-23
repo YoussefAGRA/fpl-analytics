@@ -220,6 +220,7 @@ Choisi par l'utilisateur après la suggestion d'un petit guide pour ses amis : �
 - Quinze mots (FPL ID, xG, chips, mini-league…) accrochés dans le stade : chacun ouvre une fenêtre animée avec une figure faite de vrais chiffres. La liste complète est sous le stade.
 - Le stade est dessiné par le navigateur (WebGL2), sans bibliothèque ni fichier téléchargé : `web/src/lib/stadium/`, chargé sur cette page seulement.
 - Accès : menu du haut, point d'interrogation dans l'en-tête du téléphone (caché sous 352 px de large, faute de place), menu More, et « New to FPL Edge? » sous le champ de l'ID.
+- Trouvé par les tests de GitHub et par l'aperçu, puis corrigé : la 3D ne démarrait pas sans la police Arial (Android, Linux) ; l'image restait floue sur un écran limité à 30 images par seconde ; le menu du haut, avec une onzième entrée, débordait de quelques pixels à 1280 px sous Linux (le compte à rebours y est maintenant abrégé jusqu'à 1440 px).
 - Mouvement réduit : vues fixes. Sans WebGL2 ou sans JavaScript : page simple avec les mêmes textes et les mêmes mots.
 - Mesures sur l'ordinateur de l'utilisateur : 60 images par seconde, du téléphone (320 px) à l'ordinateur (1440 px). Pas encore essayé sur un vrai téléphone.
 - Moteur, données, API et workflow non modifiés ; aucune dépendance ajoutée. Tests ajoutés : `web/tests/guide.spec.ts`. Tests de l'interface : 150 passés, 34 sautés (réservés à l'autre taille d'écran), 0 échec ; ceux du guide passent aussi sans carte graphique, comme sur GitHub.

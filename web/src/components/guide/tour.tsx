@@ -62,7 +62,9 @@ export function Tour({ scene, stops, words, lit, children }: { scene: StadiumSce
     }
 
     /** the text stands beside the scene on a computer and on a phone on its side, below it on an upright one */
-    const beside = (w: number, h: number) => w > h * 1.05 && (w >= 1024 || h < 512);
+    const large = window.matchMedia("(width >= 64rem)");
+    const short = window.matchMedia("(orientation: landscape) and (width < 64rem) and (height < 32rem)");
+    const beside = (w: number, h: number) => (large.matches && w > h * 1.05) || short.matches;
     /** what the bar at the bottom of a phone takes */
     const foot = (part: HTMLElement) => parseFloat(getComputedStyle(part.firstElementChild!).paddingBottom);
 
@@ -75,7 +77,7 @@ export function Tour({ scene, stops, words, lit, children }: { scene: StadiumSce
           const text = p.querySelector<HTMLElement>("[data-text]")!;
           const labels = i ? 46 : 0;
           if (!wide) return { l: 10, r: w - 10, t: (i ? 56 : 76) + labels, b: text.offsetTop - 14 };
-          return { l: text.offsetLeft + (p.firstElementChild as HTMLElement).offsetLeft + text.offsetWidth + 24, r: w - 28, t: (w >= 1024 ? 84 : 48) + labels, b: h - (w >= 1024 ? 92 : foot(p)) };
+          return { l: text.offsetLeft + (p.firstElementChild as HTMLElement).offsetLeft + text.offsetWidth + 24, r: w - 28, t: (large.matches ? 84 : 48) + labels, b: h - (large.matches ? 92 : foot(p)) };
         }),
       );
     }
@@ -98,7 +100,7 @@ export function Tour({ scene, stops, words, lit, children }: { scene: StadiumSce
       const base = pinned.getBoundingClientRect();
       const text = pinned.querySelector("[data-text]")!.getBoundingClientRect();
       const wide = beside(base.width, base.height);
-      const lg = base.width >= 1024;
+      const lg = large.matches;
       const floor = !wide ? text.top - base.top - 10 : base.height - (lg ? 96 : foot(parts[stop]));
       const taken: { l: number; r: number; t: number; b: number }[] = [];
       for (const li of pinned.querySelectorAll<HTMLElement>("[data-word]")) {
@@ -184,8 +186,10 @@ export function Tour({ scene, stops, words, lit, children }: { scene: StadiumSce
 
     async function build() {
       const { createStadium } = await import("@/lib/stadium/stadium");
-      const family = getComputedStyle(document.body).fontFamily;
-      await Promise.all([document.fonts.load(`800 40px ${family}`), document.fonts.ready]);
+      // the site's own font, for what is written in the stadium. Not the whole list: the spare one stands on Arial, and
+      // asking for it fails where there is none, as on Android
+      const [family] = getComputedStyle(document.body).fontFamily.split(",");
+      await document.fonts.load(`800 40px ${family}`).catch(() => {});
       if (off) return;
       try {
         engine = createStadium(canvas, scene, { still, onChange: touch });

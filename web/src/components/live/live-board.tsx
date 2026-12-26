@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Section, Stat } from "@/components/bits";
+import { RankStat, rememberRanks, useOfficialRanks } from "@/components/official-ranks";
 import { EntryBar, saveEntry, useEntry } from "@/components/entry";
 import { CHIPS, fmt, LivePitch, opponents, scoring, status, UpdatedBar, useRefresh, type Club } from "@/components/live/parts";
 import { LitPanel } from "@/components/stage";
@@ -113,6 +114,7 @@ export function LiveBoard({ clubs }: { clubs: Record<number, Club> }) {
       const r = await fetch(`/api/live/${entryId}`, { cache: "no-store" });
       const data = await r.json().catch(() => ({ error: "The FPL website did not answer. Try again shortly." }));
       if (!r.ok) throw new Error(data.error ?? "Could not load that team.");
+      rememberRanks(data.id, data);
       setView(data as LiveView);
       setError(null);
       return true;
@@ -138,6 +140,7 @@ export function LiveBoard({ clubs }: { clubs: Record<number, Club> }) {
   }, [saved, fetchLive]);
 
   const viewId = view?.id;
+  const ranks = useOfficialRanks(viewId, view);
   const refresh = useCallback(() => {
     if (viewId != null) void fetchLive(String(viewId));
   }, [viewId, fetchLive]);
@@ -185,8 +188,8 @@ export function LiveBoard({ clubs }: { clubs: Record<number, Club> }) {
             </p>
             <div className="mt-7 grid grid-cols-2 gap-4 sm:grid-cols-4">
               <Stat label="Season total" value={fmt(view.total)} sub="as it stands" />
-              <Stat label="Overall rank" value={fmt(view.rank)} sub="official, updated by FPL" />
-              <Stat label="Gameweek rank" value={fmt(view.gwRank)} sub="official, updated by FPL" />
+              <RankStat ranks={ranks} />
+              <RankStat ranks={ranks} gw={view.gw} />
               <Stat label="Bench" value={String(view.benchPoints)} sub={view.chip === "bboost" ? "boosted: counted above" : "points not counting"} />
             </div>
             <p className="mt-5 flex flex-wrap gap-x-4 gap-y-1 text-base text-chalk-2" aria-label="Players">

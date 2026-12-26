@@ -5,7 +5,7 @@ import { Histogram } from "@/components/charts/histogram";
 import { Pitch, type PitchPlayer } from "@/components/planner/pitch";
 import type { TeamLook } from "@/components/planner/plan-view";
 import { bestXI, lineupPoints, type Lineup, type Lines, type Lite } from "@/components/team/squad";
-import { pct } from "@/lib/format";
+import { CAPTAIN_BLANK_LABEL, pct } from "@/lib/format";
 import type { EntryData } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { CountUp } from "@/components/count-up";
@@ -108,7 +108,7 @@ export function NextGameweek({
 
           <div className="rounded-lg bg-stand p-4 lg:p-6">
             <h3 className="text-lg font-semibold text-chalk">Captain</h3>
-            <p className="mt-1 text-sm text-chalk-2">Your four best-projected starters. Pick one to see his range of outcomes.</p>
+            <p className="mt-1 text-sm text-chalk-2">Points are doubled for the captain. Pick a starter to see his range of outcomes.</p>
             <div role="radiogroup" aria-label="Captain" className="mt-3 space-y-2">
               {options.map((p, i) => {
                 const w = week(p);
@@ -132,7 +132,7 @@ export function NextGameweek({
                       </span>
                       {w && (
                         <span className="block text-xs text-chalk-3">
-                          20+ points {pct(w.p10plus)} · 2 or fewer {pct(w.pblank)}
+                          20+ pts {pct(w.p10plus)} · {CAPTAIN_BLANK_LABEL} {pct(w.pblank)}
                         </span>
                       )}
                     </span>

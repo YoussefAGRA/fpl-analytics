@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { captainSnapshot, fixtureSnapshot, snapshot } from "./team";
 import { axeViolations, checkPage } from "./helpers";
 
 // Every section of the site, on a phone (375 px) and a desktop: it renders, nothing overflows sideways, every target
@@ -29,22 +30,42 @@ test("an unknown address gives the 404 page", async ({ page }) => {
   expect(await axeViolations(page)).toEqual([]);
 });
 
-test("each match shows a predicted score, and it belongs to the picked result", async ({ page }) => {
+test("each match shows the projected goals for the right teams", async ({ page }) => {
+  const { state, teams } = snapshot();
+  const names = new Map(teams.map((t) => [t.code, t.name]));
+  const fixtures = fixtureSnapshot().filter((f) => f.gw === state.next);
   await page.goto("/", { waitUntil: "networkidle" });
-  const cards = await page.locator("#fixtures li").evaluateAll((lis) =>
-    lis.map((li) => {
-      const m = (li.textContent ?? "").match(/Predicted score\s*(\d+)\s*–\s*(\d+)/);
-      return { pick: li.getAttribute("data-pick"), score: m ? [Number(m[1]), Number(m[2])] : null, top: (li.textContent ?? "").includes("Likeliest scores") };
-    }),
-  );
-  expect(cards.length).toBeGreaterThan(0);
-  for (const c of cards) {
-    expect(c.score, "a predicted score on every match").not.toBeNull();
-    // snapshots from before lot 7 have no pick: then only the score is shown
-    if (c.pick) {
-      const [h, a] = c.score!;
-      expect(h > a ? "home" : h === a ? "draw" : "away", "the score belongs to the picked result").toBe(c.pick);
-      expect(c.top, "the likeliest exact scores are listed").toBe(true);
-    }
+  const board = page.locator("#fixtures");
+  await expect(board.locator("li")).toHaveCount(fixtures.length);
+  await expect(board).not.toContainText(/Predicted score|Likeliest scores|\b\d+\s*–\s*\d+\b/);
+  for (const f of fixtures) {
+    const card = board.locator(`li[data-fixture="${f.id}"]`);
+    const goals = card.locator("dl").filter({ hasText: "Projected goals" });
+    await expect(goals.locator("dt")).toBeVisible();
+    await expect(goals.locator("dd")).toHaveText([
+      `${names.get(f.home)} ${f.xg_home.toFixed(2)}`,
+      `${names.get(f.away)} ${f.xg_away.toFixed(2)}`,
+    ]);
   }
+});
+
+test("blank risk uses doubled points for captains and single points for players", async ({ page }) => {
+  const { candidates } = captainSnapshot();
+  await page.goto("/captain");
+  for (const c of candidates.slice(0, 3)) {
+    const card = page.locator("main ol > li").filter({ has: page.locator(`a[href="/players/${c.id}"]`) });
+    const risk = card.getByText("Blank risk", { exact: true }).locator("..");
+    await expect(risk).toContainText("4 pts or fewer");
+    await expect(risk).toContainText(`${(c.pblank * 100).toFixed(0)}%`);
+    // The rounded histogram buckets 0, 1 and 2 become 0, 2 and 4 with the armband.
+    const blank = c.hist.slice(0, 3).reduce((sum, p) => sum + p, 0);
+    // Each of the three buckets and the published probability is rounded to 0.001.
+    expect(Math.abs(c.pblank - blank)).toBeLessThanOrEqual(4 * 0.0005 + Number.EPSILON);
+  }
+  const chart = page.locator("main ol figure").first();
+  await chart.locator("svg g").first().click();
+  await expect(chart).toContainText("≤0 pts");
+  await expect(page.locator("#all").getByRole("columnheader", { name: "4 pts or fewer" })).toBeVisible();
+  await page.goto(`/players/${candidates[0].id}`);
+  await expect(page.getByText("Blank (≤2)", { exact: true })).toBeVisible();
 });

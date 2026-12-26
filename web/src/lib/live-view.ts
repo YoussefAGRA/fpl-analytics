@@ -139,8 +139,9 @@ export async function buildLive(id: number): Promise<LiveView> {
     net: t.points - hits,
     benchPoints: t.benchPoints,
     total: liveTotal(eh.total_points, eh.points, t.points),
-    rank: eh.overall_rank,
-    gwRank: eh.rank,
+    ...who.ranks,
+    // The bootstrap and the team summary can roll over at different times.
+    gwRank: who.ranks.rankGw === gw ? who.ranks.gwRank : null,
     counts: t.counts,
     pending: t.pending,
     players: rows,

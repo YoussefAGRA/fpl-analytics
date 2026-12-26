@@ -19,12 +19,10 @@ export function TopBar() {
         </Link>
         <TopNav />
         <p
-          className="ml-auto flex min-h-9 items-center gap-1 rounded-full bg-black/45 px-4 text-sm lg:max-xl:bg-transparent lg:max-xl:px-0 whitespace-nowrap text-white/85"
+          className="ml-auto flex min-h-9 items-center gap-1 rounded-full bg-black/45 px-2 text-sm sm:px-4 lg:max-xl:bg-transparent lg:max-xl:px-0 whitespace-nowrap text-white/85"
           title={`Gameweek ${gw} deadline: ${kickoffLabel(deadline, { day: "numeric", month: "short" })}`}
         >
-          <span className="max-[90rem]:hidden">Gameweek {gw} locks in</span>
-          <span className="min-[90rem]:hidden">GW{gw} in</span>
-          <Countdown to={deadline} className="font-semibold text-white" />
+          <Countdown gw={gw} to={deadline} className="font-semibold text-white" />
         </p>
         {/* on a phone the guide would be lost in the More menu; a wide screen has it in the header */}
         <Link href="/guide" className="-mr-2.5 grid size-11 shrink-0 place-items-center rounded-full text-white/85 hover:text-white max-[22rem]:hidden lg:hidden">

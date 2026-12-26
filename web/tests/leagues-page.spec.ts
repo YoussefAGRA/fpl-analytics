@@ -45,7 +45,7 @@ const list: LeagueList = { id: ME, team: "Test XI", manager: "Manager 1", league
 function squad(id: number, name: string, net: number, own: Partial<LivePlayer>[]): LiveView {
   const players = own.map((o, i): LivePlayer => ({ id: 100 + i, name: `Player ${i}`, pos: "MID", team: ARS, photo: "", position: i + 1, counting: true, mult: 1, captain: false, vice: false,
     points: 2, bonus: 0, minutes: 90, state: "done", sub: null, breakdown: [{ stat: "minutes", value: 90, points: 2 }], matches: [1], ...o }));
-  return { gw: 16, id, team: name, manager: "", chip: null, hits: 0, points: net, net, benchPoints: 0, total: 1000, rank: 1, gwRank: 1, counts: { done: 8, live: 2, upcoming: 1 }, pending: false, players,
+  return { gw: 16, id, team: name, manager: "", chip: null, hits: 0, points: net, net, benchPoints: 0, total: 1000, rank: 1, gwRank: 1, rankGw: 16, rankCheckedAt: "2026-12-21T21:04:00Z", counts: { done: 8, live: 2, upcoming: 1 }, pending: false, players,
     matches, anyLive: true, nextKickoff: null, finished: false, updated: "2026-12-21T21:05:00Z" };
 }
 const striker = { id: 13, name: "Striker", pos: "FWD" as const, team: MCI, points: 9, matches: [2], state: "live" as const, minutes: 63, breakdown: [{ stat: "goals_scored", value: 1, points: 4 }], bonus: 3 };

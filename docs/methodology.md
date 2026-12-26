@@ -70,22 +70,28 @@ La vraisemblance est une Poisson pondérée, minimisée par L-BFGS avec gradient
 
 Ce réglage (0,35, 240 jours, 0,5) a été réévalué au lot 1.1 : aucune autre combinaison testée ne faisait mieux.
 
-### Score affiché (lot 7, 2026-12-21)
+### Buts projetés par équipe
+
+Avant le match, la page d'accueil et la page des rencontres affichent **les buts projetés par équipe** à deux décimales. Les champs `xg_home` et `xg_away` correspondent aux moyennes λ à domicile et à l'extérieur, après prise en compte des cotes lorsqu'elles sont disponibles. La carte conserve les probabilités de victoire, de nul et de clean sheet. Les scores en direct et les résultats finaux proviennent de FPL.
+
+### Ancien affichage du score exact (lot 7, 2026-12-21)
+
+Le moteur conserve les champs `score`, `p_score`, `pick` et `top` dans les données publiées. Seul `pick` sert encore à mettre en avant l'issue la plus probable sur la carte.
 
 Fonction : `dixon_coles.score_pick`.
 
 - Le score exact le plus probable de toute la matrice est presque toujours 1–1, même quand une équipe est nettement favorite. Le 1–1 est le score le plus fréquent, et ρ négatif (−0,115 au 2026-12-20) le renforce encore. Le 2026-12-20, il était affiché pour 54 des 60 matchs des six journées suivantes.
-- Le score affiché est donc **le score le plus probable du résultat le plus probable** :
+- Le score retenu dans le champ `score` est **le score le plus probable du résultat le plus probable** :
   - on prend l'issue la plus probable (victoire à domicile, nul, victoire à l'extérieur) ;
   - puis le score le plus probable parmi ceux de cette issue.
-- Les trois scores exacts les plus probables de toute la matrice sont publiés avec leur probabilité (`top`), et affichés sous chaque match.
+- Les trois scores exacts les plus probables de toute la matrice sont publiés avec leur probabilité (`top`).
 - Mesure sur les 1 560 matchs du walk-forward local (2022-23 à 2026-27, backtest du 2026-12-07) :
   - les buts attendus de chaque match sont retrouvés à partir des probabilités qu'il a publiées (victoire, nul, défaite, clean sheets), avec un écart nul ;
   - le score présenté jusque-là donnait le bon résultat dans 39,6 % des matchs, le score exact dans 11,6 %, et il affichait 1–1 dans 63 % des matchs (24 % de nuls en réalité) ;
   - la nouvelle règle donne le bon résultat dans 53,2 % des matchs et le score exact dans 9,0 % ;
   - avec les xG arrondis, on obtient 47,7 % et 10,2 % ;
   - avec un barème courant de pronostics (3 points pour le score exact, 1 point pour le bon résultat seulement), 0,71 point par match contre 0,63 jusque-là.
-- Revers : un nul n'est presque jamais affiché, parce que le nul est rarement l'issue la plus probable. Afficher un nul quand les deux victoires sont à moins de 3 points de pourcentage l'une de l'autre ferait tomber le bon résultat à 52,2 %. La règle reste donc simple, et le 1–1 reste visible dans la liste des scores probables.
+- Revers : cette règle choisit rarement un nul, parce que le nul est rarement l'issue la plus probable. Afficher un nul quand les deux victoires sont à moins de 3 points de pourcentage l'une de l'autre ferait tomber le bon résultat à 52,2 %.
 - Les probabilités publiées (victoire, nul, défaite, clean sheet, plus de 2,5 buts) ne changent pas.
 
 ### Cotes des bookmakers
@@ -190,10 +196,10 @@ Chaque journée est simulée 20 000 fois en production (2 500 au backtest). Dans
 
 1. **Score du match**, tiré dans la matrice de Dixon-Coles mélangée aux cotes.
 2. **Temps de jeu de chaque joueur** : titulaire 60 minutes ou plus, titulaire sorti avant, remplaçant entré, ou absent, avec les probabilités de la section 4. Il en sort la fraction f du match jouée.
-3. **Buts et passes**, tirés dans les buts de son équipe, pour que les gros scores restent cohérents avec le match :
-   - taux de buts du joueur pour ce match = npxG90 × facteur du poste × (λ du match / base de l'équipe) + buts sur penalty attendus ;
-   - buts du joueur ~ Binomiale(buts de l'équipe, part × f), où part = taux / λ, plafonnée à 0,9 ;
-   - passes ~ Binomiale(buts restants de l'équipe, part des passes × f), la part rapportant le xA ajusté aux buts que le joueur ne marque pas.
+3. **Buts et passes**. Chaque but du score simulé est traité séparément.
+   - Poids du buteur = f × (npxG90 × facteur du poste × λ du match / base de l'équipe + buts sur penalty attendus). On tire un seul buteur, proportionnellement aux poids des joueurs présents. Si tous les poids sont nuls, le but reste sans attribution.
+   - Pour chaque joueur, p est sa probabilité de marquer ce but. Sa part visée des passes est f × xA90 ajusté / λ du match. On la divise par (1 − p) pour tenir compte des seuls buts marqués par un coéquipier. Le buteur est exclu.
+   - On tire au plus un passeur. Si la somme des parts restantes dépasse 1, on les ramène proportionnellement à 1. Si elle est inférieure à 1, le reste donne la probabilité d'un but sans passe décisive. Les fractions de match pondèrent les joueurs sans simuler les minutes exactes de leurs entrées et sorties.
 4. **Défense** :
    - clean sheet si le joueur a joué au moins 60 minutes et que son équipe n'a encaissé aucun but pendant sa présence sur le terrain ;
    - buts encaissés pendant sa présence ~ Binomiale(buts adverses, f), un point de moins par tranche de 2 pour les gardiens et défenseurs ;
@@ -422,7 +428,8 @@ Sources, toutes publiques et lues au moment de la demande : `event/{gw}/live/` (
   - Bench Boost : les quinze comptent, sans remplacement.
 - **Capitaine** : ses points comptent double, triple avec Triple Captain. S'il est certain de ne pas jouer, le vice-capitaine prend le brassard, sauf s'il est lui aussi certain de ne pas jouer.
 - **Total de la journée** : la somme des joueurs qui comptent, multiplicateurs compris ; le net retire les hits. **Total de la saison** : le total de FPL, dont on remplace la journée de FPL par la nôtre (la journée de FPL est brute, son total est net des hits). Vérifié sur l'historique de trois équipes avec hits.
-- **Rangs** : ceux de FPL, mis à jour par FPL pendant la journée. Aucune estimation du rang en direct (décision de l'utilisateur, 2026-12-21).
+- **Rangs officiels**. Live et My Team lisent `summary_overall_rank` et `summary_event_rank` dans le résumé FPL de l'équipe (`entry/{id}/`). Les rangs de la composition peuvent dater de plusieurs jours. L'heure affichée indique quand le serveur a lu le résumé. FPL décide du moment du recalcul. Les points provisoires ne servent pas à estimer un rang.
+- Lors d'un changement de journée, Live attend que la journée du résumé corresponde à celle des matchs avant d'afficher le rang de la journée. Un rang absent reste en attente. Dans un même onglet, les deux pages conservent le dernier relevé reçu pour cette équipe. Les anciennes journées gardent leurs rangs historiques.
 - Contrôle sur la GW16 (équipe en tête du classement général, 2026-12-21) : 80 points. C'est le chiffre actuel du résumé de l'équipe sur FPL ; la composition renvoyée par FPL affichait encore 81, avec un point de retard.
 
 ### Scores de la journée (page Fixtures, lot 11)

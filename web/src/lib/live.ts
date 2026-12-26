@@ -2,6 +2,8 @@
 // substitutions, captaincy and chips. Pure functions over the shapes of the public FPL API, shared by the live
 // route and the mini-leagues (lib/league.ts), and tested in tests/live-logic.spec.ts. No framework imports here.
 
+import type { OfficialRanks } from "./types";
+
 export type Pos = "GKP" | "DEF" | "MID" | "FWD";
 export const POS_OF_TYPE: Record<number, Pos> = { 1: "GKP", 2: "DEF", 3: "MID", 4: "FWD" };
 
@@ -226,7 +228,7 @@ export type LivePlayer = {
   matches: number[];
 };
 
-export type LiveView = {
+export type LiveView = OfficialRanks & {
   gw: number;
   id: number;
   team: string;
@@ -238,8 +240,6 @@ export type LiveView = {
   net: number;
   benchPoints: number;
   total: number;
-  rank: number | null;
-  gwRank: number | null;
   counts: { done: number; live: number; upcoming: number };
   pending: boolean;
   players: LivePlayer[];

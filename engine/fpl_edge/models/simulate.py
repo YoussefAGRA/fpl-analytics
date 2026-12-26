@@ -1,9 +1,8 @@
 """Monte Carlo FPL points, correlated with the simulated scoreline.
 
-For every fixture we draw N scorelines from the Dixon-Coles matrix. Each player's goals are a
-binomial thinning of his team's goals (share = his expected goals / team lambda), assists thin
-the remaining team goals, clean sheets and goals conceded come from the same draw, so haul
-probabilities respect the match context. Minutes, saves, defensive contributions, cards and
+For every fixture we draw N scorelines from the Dixon-Coles matrix. Each team goal has
+one scorer among eligible players and at most one different assister. Clean sheets and
+goals conceded come from the same draw. Minutes, saves, defensive contributions, cards and
 bonus are sampled per player. Expected points are the simulation means.
 
 Random streams: the build passes MatchSeeds, so every match scoreline and every side's players get their own
@@ -86,6 +85,44 @@ def _fixture_draws(dc: DCModel, h: int, a: int, n: int, rng: np.random.Generator
     return idx // (MAX_GOALS + 1), idx % (MAX_GOALS + 1)
 
 
+def _allocate_returns(team_goals: np.ndarray, fractions: np.ndarray, g90: np.ndarray, a90: np.ndarray,
+                      lam: float, rng: np.random.Generator) -> tuple[np.ndarray, np.ndarray]:
+    """Allocate individual goal events, returning counts indexed by player and draw."""
+    goals = np.zeros(fractions.shape, dtype=np.int16)
+    assists = np.zeros_like(goals)
+    # One row per goal, including repeated draw indices for multi-goal scorelines.
+    draws = np.repeat(np.arange(team_goals.size), team_goals)
+    if not draws.size:
+        return goals, assists
+    minutes = fractions.T[draws]
+    weights = minutes * g90
+    cumulative = weights.cumsum(axis=1)
+    mass = cumulative[:, -1]
+    # An empty or zero-threat lineup has no modelled scorer. Leave those events uncredited.
+    valid = mass > 0
+    if not valid.all():
+        draws, minutes, weights = draws[valid], minutes[valid], weights[valid]
+        cumulative = cumulative[valid]
+        mass = cumulative[:, -1]
+    threshold = rng.random(draws.size) * mass
+    scorer = (cumulative <= threshold[:, None]).sum(axis=1)
+    np.add.at(goals, (scorer, draws), 1)
+
+    # The target assist share a90*f/lambda applies across ALL goals. Condition it
+    # on someone else scoring, then exclude the actual scorer of this event.
+    other = 1 - weights / mass[:, None]
+    target = minutes * a90 / max(lam, 1e-6)
+    conditional = np.divide(target, other, out=np.zeros_like(target), where=other > 0)
+    conditional[np.arange(draws.size), scorer] = 0
+    cumulative = conditional.cumsum(axis=1, out=conditional)
+    # Spare probability means no assist. Oversubscribed events share a single assist.
+    threshold = rng.random(draws.size) * np.maximum(1.0, cumulative[:, -1])
+    assister = (cumulative <= threshold[:, None]).sum(axis=1)
+    credited = assister < fractions.shape[0]
+    np.add.at(assists, (assister[credited], draws[credited]), 1)
+    return goals, assists
+
+
 def simulate_gw(states: pd.DataFrame, fixtures: list[tuple[int, int]], dc: DCModel, lf: LeagueFactors,
                 rules: Rules, n: int, rng: np.random.Generator | MatchSeeds, avail: np.ndarray | None = None,
                 matchup: dict | None = None, keep_draws: bool = False) -> dict:
@@ -155,10 +192,7 @@ def simulate_gw(states: pd.DataFrame, fixtures: list[tuple[int, int]], dc: DCMod
             g90 = (s["npxg90"].to_numpy() * gf[idx] * scale * mult
                    + s["pen_share"].to_numpy() * lf.pen_rate * (lam / lf.league_lambda) * lf.pen_conv)
             a90 = s["xa90"].to_numpy() * af[idx] * scale * np.sqrt(mult)
-            share_g = np.clip(g90 / max(lam, 1e-6), 0, 0.9)[:, None]
-            share_a = np.clip(a90 / np.maximum(lam - g90, 0.05), 0, 0.9)[:, None]
-            G = rs.binomial(np.broadcast_to(T, (m, n)), np.clip(share_g * f, 0, 1))
-            A = rs.binomial(np.broadcast_to(T, (m, n)) - G, np.clip(share_a * f, 0, 1))
+            G, A = _allocate_returns(T, f, g90, a90, lam, rs)
             # ---- defence
             conceded = rs.binomial(np.broadcast_to(C, (m, n)), np.clip(f, 0, 1))
             # A goal after substitution cannot erase a player's clean sheet.

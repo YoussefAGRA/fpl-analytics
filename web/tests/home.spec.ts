@@ -33,6 +33,8 @@ test("the captain button leads to the captain pick, clear of the header", async 
   await page.goto("/", { waitUntil: "networkidle" });
   await page.locator("main").getByRole("link", { name: "Captain pick" }).click();
   await expect(page.locator("#captain h2")).toBeInViewport();
+  await page.locator("#captain").getByRole("button", { name: /^Why / }).click();
+  await expect(page.getByRole("dialog")).toContainText("2 points or fewer, or 4 or fewer as captain");
 });
 
 test.describe("with motion", () => {

@@ -304,6 +304,10 @@ Pour chaque journée de 2022-23 à 2026-27 (à partir de la GW8 pour la premièr
 3. l'univers évalué est celui des joueurs qui ont joué au moins une minute sur leurs 5 derniers matchs avant la deadline ;
 4. la journée est simulée (2 500 tirages, graine fixe), puis comparée aux points réels.
 
+**Temps de jeu.** Jusqu’à 2024-25 inclus, chaque journée réajuste la régression logistique sur les journées antérieures terminées avant sa deadline. Chaque exemple correspond à un joueur actif avec un seul match et une titularisation renseignée. Ses variables sont calculées à la deadline de cet exemple. Les taux de 60 minutes ou plus chez les titulaires et d’entrée en jeu chez les remplaçants sont estimés sur le même historique, avec un lissage de Jeffreys et un poids d’un match. Avant les premières données de titularisation, le modèle utilise le taux lent de la section 4 avec le seuil de 60 minutes comme approximation et deux taux initiaux de 50 %. À partir de 2025-26, le backtest utilise les paramètres publiés du modèle de production. Les résultats publiés avant ce changement incluent des saisons ayant servi à ajuster ces paramètres.
+
+Une journée dont un match est encore à jouer est exclue des exemples d’entraînement et de la référence xP archivée. Les saisons sont rejouées en ordre chronologique pour le choix du poids des cotes. Un résultat intermédiaire est recalculé si ce poids change.
+
 Les statuts FPL de chaque journée passée ne sont pas archivés. Le backtest ne connaît donc ni les blessures annoncées, ni la disponibilité, ni la correction des retours : il mesure le modèle sans les nouvelles d'avant-match.
 
 ### Méthodes comparées

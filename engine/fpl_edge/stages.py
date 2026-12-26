@@ -536,7 +536,7 @@ def backtest(store, n_sims: int = 2500, seasons: list[str] | None = None, max_gw
     t0 = time.time()
     REF.load_fpl_ep(store)
     d = D.load(store)
-    seasons = seasons or d.season_order()
+    seasons = sorted(set(seasons or d.season_order()))  # market calibration must always run chronologically
     eps = {}
     for key, s, obj in store.iter_raw("fpl_ep"):
         if s == d.season:
@@ -550,18 +550,18 @@ def backtest(store, n_sims: int = 2500, seasons: list[str] | None = None, max_gw
         log.info("backtest %s: weight of the odds %.1f", season, weights[season])
         key = f"part:{season}:{n_sims}"
         cached = None if (force or max_gw or season == d.season) else store.get_raw("backtest", key)
-        if cached and cached.get("_engine") != code:
-            log.info("backtest %s: checkpoint written by other engine code, recomputing", season)
+        if cached and (cached.get("_engine") != code or cached.get("_weight") != weights[season]):
+            log.info("backtest %s: engine or historical market weight changed, recomputing", season)
             cached = None
         if cached:
             log.info("backtest %s: reusing checkpoint", season)
-            part = {k: pd.DataFrame(v) for k, v in cached.items() if k != "_engine"}
+            part = {k: pd.DataFrame(v) for k, v in cached.items() if not k.startswith("_")}
         else:
             part = W.run(d, [season], n_sims=n_sims, max_gw=max_gw, ep_snapshots=eps,
                          market_weight=weights[season])
             if not max_gw:
                 store.put_raw("backtest", key,
-                              {"_engine": code, **{k: jsonio.records(v) for k, v in part.items()}}, season)
+                              {"_engine": code, "_weight": weights[season], **{k: jsonio.records(v) for k, v in part.items()}}, season)
         parts.append(part)
     r = {k: pd.concat([p[k] for p in parts if k in p and len(p[k])], ignore_index=True)
          if any(k in p and len(p[k]) for p in parts) else pd.DataFrame() for k in parts[0]}

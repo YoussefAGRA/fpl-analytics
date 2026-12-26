@@ -4,7 +4,7 @@ Minutes: P(start) comes from a logistic model on the latest team matches (START_
 P(sub appearance) and the minutes fractions from decayed, shrunk averages of the same matches. Live, a run of
 matches missed through an injury or a ban that FPL flags leaves those matches (explained_absences).
 
-Everything is computed from rows strictly before ``cutoff`` (no leakage in backtests).
+History is cut at the deadline. The backtest supplies its own fit for seasons used to train the live model.
 """
 from __future__ import annotations
 
@@ -27,6 +27,7 @@ POSITIONS = ["GKP", "DEF", "MID", "FWD"]
 #   zero_streak : latest matches in a row without a minute (up to 5): injury, suspension or out of the squad
 #   price       : (price - 4) / 5, clipped to [0, 1.5]
 #   history     : share of the START_ROWS matches the player has in the window (new signings have few)
+MINUTES_TRAINED_THROUGH = "2024-25"
 START_ROWS = 15
 START_COEF = {"const": -0.168, "fast": 0.196, "slow": 0.45, "last_start": 0.856, "zero_streak": -0.636,
               "price": 0.194, "history": 0.11, "gkp": 0.497}
@@ -65,6 +66,7 @@ class PlayerParams:
     k_saves: float = 6.0
     k_defcon: float = 5.0
     k_pen: float = 1.0
+    start_coef: dict[str, float] | None = None  # None selects the published fit
 
 
 @dataclass
@@ -171,8 +173,8 @@ def _price_prior(df: pd.DataFrame, rate: str, n90: str, floor: float) -> pd.Seri
     return out
 
 
-def start_probability(hist: pd.DataFrame, u: pd.DataFrame) -> pd.Series:
-    """P(start) of the next match from the latest START_ROWS team matches in `hist` (START_COEF).
+def start_features(hist: pd.DataFrame, u: pd.DataFrame) -> dict[str, np.ndarray]:
+    """Shared by historical fitting and prediction.
     hist: player-match rows before the cutoff; u: players indexed by code, with their price in `value`."""
     h = hist.sort_values("kickoff", ascending=False)
     h = h[h.groupby("code").cumcount() < START_ROWS].copy()
@@ -194,11 +196,17 @@ def start_probability(hist: pd.DataFrame, u: pd.DataFrame) -> pd.Series:
         return np.log(r / (1 - r))
 
     streak = np.cumprod(Z[:, :5], axis=1).sum(1)
-    c = START_COEF
     price = np.clip((u["value"].astype(float).to_numpy() - 4.0) / 5.0, 0.0, 1.5)
-    eta = (c["const"] + c["fast"] * rate(0.5) + c["slow"] * rate(0.9) + c["last_start"] * S[:, 0]
-           + c["zero_streak"] * streak + c["price"] * price + c["history"] * H.sum(1) / START_ROWS
-           + c["gkp"] * (u["pos"].to_numpy() == "GKP"))
+    return {"fast": rate(0.5), "slow": rate(0.9), "last_start": S[:, 0], "zero_streak": streak,
+            "price": price, "history": H.sum(1) / START_ROWS, "gkp": u["pos"].to_numpy() == "GKP"}
+
+
+def start_probability(hist: pd.DataFrame, u: pd.DataFrame, coef: dict[str, float] | None = None) -> pd.Series:
+    """P(start) from the latest START_ROWS team matches."""
+    c = START_COEF if coef is None else coef
+    eta = c["const"]
+    for name, values in start_features(hist, u).items():
+        eta = eta + c[name] * values
     return pd.Series(1.0 / (1.0 + np.exp(-eta)), index=u.index)
 
 
@@ -260,7 +268,7 @@ def build_states(pm: pd.DataFrame, shots: pd.DataFrame, cutoff: pd.Timestamp, un
         w_subm=h["w"] * h["subapp"] * h["minutes"],
     ).groupby("code")[["w", "w_st", "w_nst", "w_sub", "w_60", "w_60m", "w_early", "w_earlym", "w_subm"]].sum()
     g = g.reindex(u.index).fillna(0.0)
-    u["p_start"] = start_probability(mhist, u) * back.map(return_factor).to_numpy()
+    u["p_start"] = start_probability(mhist, u, p.start_coef) * back.map(return_factor).to_numpy()
     u["back_after"] = back
     (b60, p60_0), (bsub, sub_0) = p.p60_prior, p.sub_prior
     u["p60"] = (g["w_60"] + b60 * p60_0) / (g["w_st"] + b60)

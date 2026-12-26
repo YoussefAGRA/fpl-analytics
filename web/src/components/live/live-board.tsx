@@ -4,9 +4,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Section, PageTitle } from "@/components/bits";
 import { checkedAt, rememberRanks, useOfficialRanks } from "@/components/official-ranks";
 import { EntryBar, saveEntry, useEntry } from "@/components/entry";
-import { CHIPS, fmt, LivePitch, UpdatedBar, useRefresh, type Club } from "@/components/live/parts";
+import { CHIPS, fmt, UpdatedBar, useRefresh, type Club } from "@/components/live/parts";
 import { Standings } from "./standings";
-import { GameweekStats } from "./gameweek-stats";
+import { LiveSquad } from "./live-squad";
 import { TeamBadge } from "@/components/team-badge";
 import { kickoffLabel } from "@/lib/format";
 import type { LiveView } from "@/lib/live";
@@ -97,12 +97,7 @@ export function LiveBoard({ clubs }: { clubs: Record<number, Club> }) {
     return ok;
   }
 
-  const matches = new Map((view?.matches ?? []).map((m) => [m.id, m]));
   const c = view?.counts;
-  const weeks = view && [...(view.history ?? []), {
-    gw: view.gw, points: view.points, cost: view.hits, transfers: view.transfers, chip: view.chip,
-    rank: ranks?.rank ?? null, gw_rank: ranks?.rankGw === view.gw ? ranks.gwRank : null,
-  }];
   const entry = <EntryBar onSubmit={follow} busy={busy} label="Show live points" onReload={view || !saved ? undefined : () => void fetchLive(saved)} />;
 
   return (
@@ -112,7 +107,7 @@ export function LiveBoard({ clubs }: { clubs: Record<number, Club> }) {
         {entry}
       </>}
       {error && <p role="alert" className="mb-4 rounded-lg bg-flare/16 px-4 py-3 text-base text-chalk">{error}</p>}
-      {view && c && weeks && <>
+      {view && c && <>
         <div className="-mt-3 grid items-start gap-6 lg:mt-0 lg:grid-cols-[1.05fr_1fr] lg:gap-8">
           <section aria-labelledby="live-team" className="min-w-0">
             <div className="mb-2 flex items-center justify-between gap-2 lg:min-h-11">
@@ -123,10 +118,7 @@ export function LiveBoard({ clubs }: { clubs: Record<number, Club> }) {
                 GW {view.gw}
               </span>
             </div>
-            <div className="rounded-[20px] bg-stand">
-              <GameweekStats key={view.id} id={view.id} weeks={weeks} updated={view.updated} incomplete={!view.history} />
-              <LivePitch view={view} clubs={clubs} matches={matches} />
-            </div>
+            <LiveSquad key={view.id} view={view} clubs={clubs} />
             <div className="mt-3 flex flex-wrap justify-evenly gap-2 text-sm text-chalk-2" aria-label="Players">
               <span><strong className="text-chalk">{c.done}</strong> played</span>
               <span><strong className="text-signal">{c.live}</strong> playing now</span>
@@ -144,7 +136,7 @@ export function LiveBoard({ clubs }: { clubs: Record<number, Club> }) {
             </details>
             <UpdatedBar view={view} busy={busy} onRefresh={refresh} />
           </section>
-          <Standings key={view.id} view={view} />
+          <Standings key={view.id} view={view} clubs={clubs} />
         </div>
         <Section title={`Gameweek ${view.gw} matches`} id="live-matches">
           <Matches view={view} clubs={clubs} />

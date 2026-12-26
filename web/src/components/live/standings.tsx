@@ -5,10 +5,12 @@ import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { LEAGUE_KEY, type LeagueTeam, type LeagueView } from "@/lib/league";
 import type { LiveView } from "@/lib/live";
-import { CHIP_SHORT, CHIPS, fmt } from "./parts";
+import { SquadDialog } from "./live-squad";
+import { CHIP_SHORT, CHIPS, fmt, type Club } from "./parts";
 import styles from "./score.module.css";
 
-export function Standings({ view }: { view: LiveView }) {
+export function Standings({ view, clubs }: { view: LiveView; clubs: Record<number, Club> }) {
+  const [selected, setSelected] = useState<LeagueTeam | null>(null);
   const [preferred, setPreferred] = useState(() => {
     try { return Number(window.localStorage.getItem(LEAGUE_KEY)); }
     catch { return 0; }
@@ -34,13 +36,16 @@ export function Standings({ view }: { view: LiveView }) {
           ) : <h3 className="min-w-0 truncate py-2 font-semibold">{league.name}</h3>}
           <span className="shrink-0 text-xs font-semibold text-chalk-2">GW {view.gw}</span>
         </div>
-        <Table key={`${league.id}-${view.gw}`} league={league.id} entry={view.id} gw={view.gw} updated={view.updated} />
+        <Table key={`${league.id}-${view.gw}`} league={league.id} entry={view.id} gw={view.gw} updated={view.updated} open={setSelected} />
       </div> : <p className="rounded-xl bg-stand p-5 text-sm text-chalk-2">No classic mini-leagues found for this team.</p>}
+      {selected && <SquadDialog key={selected.id} team={selected} own={view} clubs={clubs} close={() => setSelected(null)} />}
     </section>
   );
 }
 
-function Table({ league, entry, gw, updated }: { league: number; entry: number; gw: number; updated: string }) {
+type OpenTeam = (team: LeagueTeam) => void;
+
+function Table({ league, entry, gw, updated, open }: { league: number; entry: number; gw: number; updated: string; open: OpenTeam }) {
   const [data, setData] = useState<LeagueView | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [retry, setRetry] = useState(0);
@@ -76,13 +81,14 @@ function Table({ league, entry, gw, updated }: { league: number; entry: number; 
               <th>{data.month?.slice(0, 3) ?? "Month"}</th><th>Total</th>
             </tr></thead>
             <tbody>
-              {data.teams.map((t) => <Row key={t.id} team={t} mine={t.id === entry} />)}
-              {data.outside && <Row team={data.outside} mine />}
+              {data.teams.map((t) => <Row key={t.id} team={t} mine={t.id === entry} open={open} />)}
+              {data.outside && <Row team={data.outside} mine open={open} />}
             </tbody>
           </table>
         </div>
         {data.teams.length === 0 && <p className="p-4 text-sm text-chalk-2">No teams ranked yet.</p>}
         <div className="space-y-1 border-t border-line px-4 py-3 text-xs text-chalk-3">
+          <p>Tap a team to view its squad, transfers and history.</p>
           <p><span className={styles.band}>C</span> Captain still to start · GW net includes hits</p>
           {data.more && <p>Live positions cover the first 50 teams.{data.outside && " Your position below them is FPL’s official rank."}</p>}
           {data.start > 1 && <p>League totals start in GW{data.start}.</p>}
@@ -93,7 +99,7 @@ function Table({ league, entry, gw, updated }: { league: number; entry: number; 
   );
 }
 
-function Row({ team: t, mine }: { team: LeagueTeam; mine: boolean }) {
+function Row({ team: t, mine, open }: { team: LeagueTeam; mine: boolean; open: OpenTeam }) {
   const rank = t.liveRank ?? t.rank;
   const delta = rank && t.lastRank ? t.lastRank - rank : 0;
   return (
@@ -102,19 +108,23 @@ function Row({ team: t, mine }: { team: LeagueTeam; mine: boolean }) {
         {delta !== 0 && <small className={delta > 0 ? "text-signal" : "text-[#ff818a]"}>{delta > 0 ? "↑" : "↓"}{Math.abs(delta)}</small>}
       </td>
       <th scope="row">
-        <div className={styles.identity}>
-          {mine && <span className="sr-only">Your team, </span>}
-          <bdi>{t.team}</bdi> <span>· <bdi>{t.manager}</bdi></span>
-        </div>
-        <div className={styles.captain}>
-          {t.chip && <strong title={CHIPS[t.chip]}>{CHIP_SHORT[t.chip] ?? t.chip}</strong>}
-          {t.captain?.upcoming && <span className={styles.band} aria-label="Captain still to start" role="img">C</span>}
-          {t.read ? t.captain?.name ?? "–" : "Picks unavailable"}
-        </div>
+        <button type="button" className={styles.openTeam} aria-haspopup="dialog" onClick={() => open(t)}>
+          <span className={styles.identity}>
+            {mine && <span className="sr-only">Your team, </span>}
+            <bdi>{t.team}</bdi> <span>· <bdi>{t.manager}</bdi></span>
+          </span>
+          <span className={styles.captain}>
+            {t.captain?.upcoming && <span className={styles.band} aria-label="Captain still to start" role="img">C</span>}
+            {t.read ? t.captain?.name ?? "–" : "Picks unavailable"}
+          </span>
+        </button>
       </th>
       <td>{t.read ? t.counts.live : "–"}</td>
       <td>{t.read ? t.counts.upcoming : "–"}</td>
-      <td>{t.read ? t.net : "–"}</td>
+      <td className={styles.net}>
+        {t.read ? t.net : "–"}
+        {t.chip && <strong title={CHIPS[t.chip]}>{CHIP_SHORT[t.chip] ?? t.chip}</strong>}
+      </td>
       <td>{fmt(t.monthTotal)}</td>
       <td>{fmt(t.total)}</td>
     </tr>

@@ -210,3 +210,78 @@ test("unlimited transfers use the transfer log even if the official count is zer
   await page.getByRole("button", { name: /^Transfers/ }).click();
   await expect(page.getByRole("dialog")).toContainText("+6 pts");
 });
+
+test("chips stay under GW net and a league squad opens without switching the saved team", async ({ page }) => {
+  const errors = watchErrors(page);
+  const own = { ...view, leagues: [{ id: 7, name: "Friends" }] };
+  const rival = {
+    ...view, id: 456, team: "Away XI", manager: "Away Manager", chip: "wildcard",
+    transfers: 0, hits: 0, rank: 43210, total: 1054,
+    players: players.map((p) => p.captain ? { ...p, name: "Away Forward" } : p),
+  };
+  const row = { read: true, lastRank: 2, liveRank: 1, monthTotal: 230, captain: { name: "Fwd A", upcoming: true } };
+  let reads = 0;
+  await page.route("**/api/live/123", (r) => r.fulfill({ json: own }));
+  await page.route("**/api/league/*", (r) => r.fulfill({ json: {
+    gw: view.gw, name: "Friends", teams: [
+      { ...own, ...row },
+      { ...rival, ...row, liveRank: 2, captain: { name: "Away Forward", upcoming: true } },
+    ],
+  } }));
+  await page.route("**/api/live/456", (r) => { reads++; return r.fulfill({ json: rival }); });
+  await page.route("**/api/live/456/transfers?gw=16", (r) => r.fulfill({ json: [{
+    out: { name: "Sold", points: 2, photo: "" }, in: { name: "Bought", points: 7, photo: "" },
+  }] }));
+  await page.addInitScript(() => window.localStorage.setItem("fpl-edge:entry", "123"));
+  await page.goto("/live");
+  const table = page.getByRole("table", { name: /Friends live standings/ });
+  const button = table.getByRole("button", { name: /Away XI/ });
+  await expect(button).toBeVisible();
+  await expect(table.locator("tbody tr").last().locator("td").nth(3)).toContainText("WC");
+  const bands = await table.getByLabel("Captain still to start").evaluateAll((els) => els.map((e) => e.getBoundingClientRect().left));
+  expect(bands).toHaveLength(2);
+  expect(bands[0]).toBe(bands[1]);
+  expect(reads).toBe(0);
+  await button.scrollIntoViewIfNeeded();
+  await button.click();
+  const squad = page.getByRole("dialog", { name: "Away XI" });
+  await expect(squad.locator("[data-pitch-card]")).toHaveCount(15);
+  await expect(squad.getByRole("img", { name: /Away Forward.*18 points/ })).toBeVisible();
+  await expect(squad).toContainText("1,054");
+  await checkShown(page, "mini-league squad", errors);
+  await squad.getByRole("button", { name: /Overall rank/ }).click();
+  await expect(page.getByRole("dialog", { name: "Season history" })).toContainText("43,210");
+  await page.keyboard.press("Escape");
+  await squad.getByRole("button", { name: /^Transfers/ }).click();
+  await expect(page.getByRole("dialog", { name: /GW16 transfers/ })).toContainText("+5 pts");
+  await page.getByRole("button", { name: "Close", exact: true }).click();
+  await squad.getByRole("button", { name: "Close squad" }).click();
+  await expect(button).toBeFocused();
+  await expect(button).toBeInViewport();
+  expect(await page.evaluate(() => localStorage.getItem("fpl-edge:entry"))).toBe("123");
+  await expect(page.locator("#live-team")).toHaveText("Test XI");
+  // The whole row is a target, even the total. Own squad reuses the current data.
+  const ownRow = table.locator("tr[data-mine]");
+  const { width, height } = (await ownRow.boundingBox())!;
+  await ownRow.click({ position: { x: width - 15, y: height / 2 } });
+  await expect(page.getByRole("dialog", { name: "Test XI" })).toContainText("1,046");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  expect(reads).toBe(1);
+});
+
+test("a failed squad load can be retried without losing the standings", async ({ page }) => {
+  await page.addInitScript(() => window.localStorage.setItem("fpl-edge:entry", "123"));
+  await page.route("**/api/live/123", (r) => r.fulfill({ json: { ...view, leagues: [{ id: 7, name: "Friends" }] } }));
+  const rival = { ...view, id: 456, team: "Visitors", chip: "freehit" };
+  await page.route("**/api/league/*", (r) => r.fulfill({ json: { gw: view.gw, teams: [{ ...rival, read: true }] } }));
+  await page.route("**/api/live/456", (r) => r.fulfill({ json: rival }));
+  await page.route("**/api/live/456", (r) => r.fulfill({ status: 502, json: {} }), { times: 1 });
+  await page.goto("/live");
+  await page.getByRole("button", { name: /Visitors/ }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "Retry" }).click();
+  await expect(dialog).toContainText("Free Hit");
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#live-team")).toHaveText("Test XI");
+});

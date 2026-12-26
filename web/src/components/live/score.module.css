@@ -60,7 +60,7 @@
   border-bottom: 1px solid var(--color-line);
 }
 .dialog header h2 { flex: 1; padding-left: 4px; }
-.dialog button {
+.dialog header button, .history button {
   cursor: pointer;
   min-width: 44px;
   min-height: 44px;
@@ -126,11 +126,45 @@
 .league tr[data-outside] { border-top: 2px dashed #ffffff40; }
 .league td { font-weight: 560; }
 .league td small { display: block; font-size: .8em; }
-.league tbody th { padding: 10px 0; font-weight: 730; }
+.league tbody th { font-weight: 730; }
 .identity { overflow-wrap: anywhere; }
 .identity span, .captain { font-size: .9em; color: var(--color-chalk-2); font-weight: 500; }
-.captain { margin-top: 3px; }
-.captain strong { padding: 1px 4px; margin-right: 4px; border-radius: 4px; background: #ffffff1c; color: white; }
+.captain { display: block; margin-top: 3px; overflow-wrap: anywhere; }
+
+/* Keep the captain and scores aligned. The badge occupies the space under the gameweek score. */
+.net { position: relative; }
+.net strong {
+  position: absolute;
+  top: calc(50% + 1em);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 2px 4px;
+  border-radius: 4px;
+  background: #ffffff1c;
+  color: white;
+  font-size: .78em;
+  line-height: 1;
+}
+.league tbody tr { position: relative; }
+.openTeam {
+  /* Scaling on press would shrink the stretched hit area back to the name cell. */
+  scale: none;
+  width: 100%;
+  min-height: 58px;
+  padding: 10px 0;
+  text-align: left;
+  cursor: pointer;
+}
+.openTeam::after { content: ""; position: absolute; inset: 0; z-index: 1; }
+.openTeam:focus-visible { outline: none; }
+.openTeam:focus-visible::after { outline: 2px solid white; outline-offset: -2px; }
+.openTeam:active::after { background: #ffffff12; }
+@media (hover: hover) {
+  .openTeam:hover::after { background: #ffffff09; }
+  .openTeam:hover .identity > bdi { text-decoration: underline; }
+}
+.squad > div { max-height: min(96dvh, calc(100dvh - env(safe-area-inset-top))); }
+.squad > div > .content { padding-top: 0; }
 
 .band {
   display: inline-grid;

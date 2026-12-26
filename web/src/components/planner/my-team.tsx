@@ -24,6 +24,13 @@ type Opts = {
   exclude: number[];
 };
 
+function settingsFor(entry?: Entry, previous?: Opts): Opts {
+  return {
+    horizon: 6, hits: 2, compare: false, minBank: 0, steady: false, ...previous,
+    ft: entry?.ft ?? 1, bank: entry?.bank ?? 0, chip: "none", keep: [], toSell: [], exclude: [],
+  };
+}
+
 const CHIP_NAME: Record<string, string> = { wildcard: "Wildcard", freehit: "Free Hit", bboost: "Bench Boost", "3xc": "Triple Captain" };
 const POS_ORDER = { GKP: 0, DEF: 1, MID: 2, FWD: 3 } as const;
 
@@ -55,27 +62,46 @@ export function MyTeam({ teams, riskReady, preset }: { teams: TeamLook; riskRead
   const minBankId = useId();
   const [entry, setEntry] = useState<Entry | null>(preset ?? null);
   const [plan, setPlan] = useState<Plan | null>(null);
+  // Keep the player controls usable while the recommendations are hidden or a retry fails.
+  const [people, setPeople] = useState<Plan["people"] | null>(null);
+  const [changed, setChanged] = useState(false);
   const [busy, setBusy] = useState<"entry" | "plan" | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [ft, setFt] = useState(preset?.ft ?? 1);
-  const [bank, setBank] = useState(preset?.bank ?? 0);
-  const [horizon, setHorizon] = useState(6);
-  const [hits, setHits] = useState(2);
-  const [chip, setChip] = useState("none");
-  const [compare, setCompare] = useState(false);
-  const [minBank, setMinBank] = useState(0);
-  const [steady, setSteady] = useState(false);
-  const [keep, setKeep] = useState<number[]>([]);
-  const [toSell, setToSell] = useState<number[]>([]);
-  const [exclude, setExclude] = useState<number[]>([]);
-  const current: Opts = { ft, bank, horizon, hits, chip, compare, minBank, steady, keep, toSell, exclude };
+  const [current, setCurrent] = useState(() => settingsFor(preset));
+  const { ft, bank, horizon, hits, chip, compare, minBank, steady, keep, toSell, exclude } = current;
+  const request = useRef<AbortController | null>(null);
+  useEffect(() => () => request.current?.abort(), []);
+
+  function change(patch: Partial<Opts>) {
+    if ((Object.keys(patch) as (keyof Opts)[]).every((key) => current[key] === patch[key])) return;
+    setCurrent({ ...current, ...patch });
+    if (people || busy === "plan") {
+      request.current?.abort();
+      setBusy(null);
+      setPlan(null);
+      setChanged(true);
+    }
+    setError(null);
+  }
+
+  // Starting a new solve or loading another team supersedes the previous request.
+  const begin = useCallback((kind: "entry" | "plan") => {
+    request.current?.abort();
+    const controller = new AbortController();
+    request.current = controller;
+    setBusy(kind);
+    setPlan(null);
+    setChanged(false);
+    setError(null);
+    return controller;
+  }, []);
 
   async function runPlan(e: Entry, opts: Opts) {
-    setBusy("plan");
-    setError(null);
+    const controller = begin("plan");
     try {
       const r = await fetch("/api/optimize", {
         method: "POST",
+        signal: controller.signal,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           squad: e.squad,
@@ -96,47 +122,44 @@ export function MyTeam({ teams, riskReady, preset }: { teams: TeamLook; riskRead
         }),
       });
       const data = await r.json().catch(() => ({ error: "The optimiser is not reachable." }));
-      if (!r.ok) throw new Error(data.error ?? "The optimiser failed.");
+      if (controller.signal.aborted) return;
+      if (!r.ok || data.error) throw new Error(data.error ?? "The optimiser failed.");
+      setPeople(data.people);
       setPlan(data);
     } catch (err) {
-      setError((err as Error).message);
+      if (!controller.signal.aborted) setError((err as Error).message);
     } finally {
-      setBusy(null);
+      if (request.current === controller) setBusy(null);
     }
   }
 
   /** the ID whose squad is on screen: coming back to the page must not undo the settings */
   const loaded = useRef<string | null>(null);
   const load = useCallback(async (id: string): Promise<Entry | null> => {
-    setBusy("entry");
-    setError(null);
-    setPlan(null);
+    const controller = begin("entry");
     try {
-      const r = await fetch(`/api/entry/${id}`);
+      const r = await fetch(`/api/entry/${id}`, { signal: controller.signal });
       const data = await r.json().catch(() => ({ error: "The FPL website did not answer. Try again shortly." }));
+      if (controller.signal.aborted) return null;
       if (!r.ok) throw new Error(data.error ?? "Could not load that team.");
       loaded.current = id;
       saveEntry(id);
+      setPeople(null);
       setEntry(data);
-      setFt(data.ft);
-      setBank(data.bank);
-      setChip("none");
-      setKeep([]);
-      setToSell([]);
-      setExclude([]);
+      setCurrent((prev) => settingsFor(data, prev));
       return data;
     } catch (err) {
-      setError((err as Error).message);
+      if (!controller.signal.aborted) setError((err as Error).message);
       return null;
     } finally {
-      setBusy(null);
+      if (request.current === controller) setBusy(null);
     }
-  }, []);
+  }, [begin]);
 
   /** the ID typed in the form: load the team and plan straight away */
   async function follow(id: string) {
     const e = await load(id);
-    if (e) void runPlan(e, { ...current, ft: e.ft, bank: e.bank, chip: "none", keep: [], toSell: [], exclude: [] });
+    if (e) void runPlan(e, settingsFor(e, current));
     return e != null;
   }
 
@@ -152,18 +175,19 @@ export function MyTeam({ teams, riskReady, preset }: { teams: TeamLook; riskRead
   const stateOf = (id: number) => (keep.includes(id) ? "keep" : toSell.includes(id) ? "sell" : null);
   function cycle(id: number) {
     const s = stateOf(id);
-    setKeep((k) => (s === null ? [...k, id] : k.filter((x) => x !== id)));
-    setToSell((t) => (s === "keep" ? [...t, id] : t.filter((x) => x !== id)));
+    change({
+      keep: s === null ? [...keep, id] : keep.filter((x) => x !== id),
+      toSell: s === "keep" ? [...toSell, id] : toSell.filter((x) => x !== id),
+    });
   }
   function excludeAndPlan(id: number) {
     if (!entry || exclude.includes(id)) return;
-    const next = [...exclude, id];
-    setExclude(next);
-    runPlan(entry, { ...current, exclude: next });
+    const next = { ...current, exclude: [...exclude, id] };
+    setCurrent(next);
+    void runPlan(entry, next);
   }
-  const people = plan?.people ?? {};
-  const named = (id: number) => people[id]?.name ?? `#${id}`;
-  const squadByLine = entry ? [...entry.squad].sort((a, b) => (POS_ORDER[people[a]?.pos ?? "FWD"] - POS_ORDER[people[b]?.pos ?? "FWD"]) || (people[b]?.price ?? 0) - (people[a]?.price ?? 0)) : [];
+  const named = (id: number) => people?.[id]?.name ?? `#${id}`;
+  const squadByLine = entry && people ? [...entry.squad].sort((a, b) => (POS_ORDER[people[a]?.pos ?? "FWD"] - POS_ORDER[people[b]?.pos ?? "FWD"]) || (people[b]?.price ?? 0) - (people[a]?.price ?? 0)) : [];
 
   return (
     <div className="space-y-4">
@@ -178,7 +202,7 @@ export function MyTeam({ teams, riskReady, preset }: { teams: TeamLook; riskRead
       {/* the room the settings will take, so that the drafts below do not jump when the saved team arrives */}
       {!entry && !error && saved !== "" && <div className="min-h-[51rem] rounded-lg bg-stand/50 sm:min-h-[38rem] lg:min-h-[25.5rem]" aria-hidden />}
 
-      {entry && (
+      {entry && busy !== "entry" && (
         <div className="rounded-lg bg-stand p-4">
           {preset ? (
             <p className="text-base text-chalk-2">
@@ -196,7 +220,7 @@ export function MyTeam({ teams, riskReady, preset }: { teams: TeamLook; riskRead
             </div>
           )}
           <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_0.8fr_1fr]">
-            <Segmented label="Free transfers (estimated)" value={ft} options={[0, 1, 2, 3, 4, 5].map((v) => ({ v, l: String(v) }))} onChange={setFt} />
+            <Segmented label="Free transfers (estimated)" value={ft} options={[0, 1, 2, 3, 4, 5].map((v) => ({ v, l: String(v) }))} onChange={(ft) => change({ ft })} />
             <label className="block">
               <span className="mb-1 block text-xs text-chalk-3">In the bank (£m)</span>
               <input
@@ -204,12 +228,12 @@ export function MyTeam({ teams, riskReady, preset }: { teams: TeamLook; riskRead
                 step={0.1}
                 min={0}
                 value={bank}
-                onChange={(e) => setBank(Number(e.target.value))}
+                onChange={(e) => change({ bank: Number(e.target.value) })}
                 className="min-h-11 w-full rounded-md bg-stand-2 px-3 tab text-chalk focus:outline-none focus:ring-2 focus:ring-armband"
               />
             </label>
-            <Segmented label="Gameweeks ahead" value={horizon} options={[{ v: 3, l: "3" }, { v: 6, l: "6" }]} onChange={setHorizon} />
-            <Segmented label="Hits allowed in the plan" value={hits} options={[{ v: 0, l: "None" }, { v: 1, l: "1" }, { v: 2, l: "2" }, { v: 4, l: "4" }]} onChange={setHits} />
+            <Segmented label="Gameweeks ahead" value={horizon} options={[{ v: 3, l: "3" }, { v: 6, l: "6" }]} onChange={(horizon) => change({ horizon })} />
+            <Segmented label="Hits allowed in the plan" value={hits} options={[{ v: 0, l: "None" }, { v: 1, l: "1" }, { v: 2, l: "2" }, { v: 4, l: "4" }]} onChange={(hits) => change({ hits })} />
           </div>
           <div className={cn("mt-3 grid gap-3", riskReady && "sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)]")}>
             <div>
@@ -222,7 +246,7 @@ export function MyTeam({ teams, riskReady, preset }: { teams: TeamLook; riskRead
                 step={0.5}
                 min={0}
                 value={minBank}
-                onChange={(e) => setMinBank(Math.max(0, Number(e.target.value)))}
+                onChange={(e) => change({ minBank: Math.max(0, Number(e.target.value)) })}
                 aria-describedby="min-bank-note"
                 className="min-h-11 w-full rounded-md bg-stand-2 px-3 tab text-chalk focus:outline-none focus:ring-2 focus:ring-armband"
               />
@@ -233,7 +257,7 @@ export function MyTeam({ teams, riskReady, preset }: { teams: TeamLook; riskRead
             {riskReady && (
               <div className="sm:pt-5">
                 <label className="flex min-h-11 cursor-pointer items-center gap-2 text-base text-chalk-2">
-                  <input type="checkbox" checked={steady} onChange={(e) => setSteady(e.target.checked)} aria-describedby="steady-note" className="size-4 accent-chalk" />
+                  <input type="checkbox" checked={steady} onChange={(e) => change({ steady: e.target.checked })} aria-describedby="steady-note" className="size-4 accent-chalk" />
                   Prefer steady scorers
                 </label>
                 <p id="steady-note" className="text-xs text-chalk-3">
@@ -243,13 +267,13 @@ export function MyTeam({ teams, riskReady, preset }: { teams: TeamLook; riskRead
             )}
           </div>
           <div className="mt-3 grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
-            <Segmented label={`Chip in gameweek ${entry.gw}`} value={chip} options={chipOptions} onChange={setChip} />
+            <Segmented label={`Chip in gameweek ${entry.gw}`} value={chip} options={chipOptions} onChange={(chip) => change({ chip })} />
             <label className="flex min-h-11 cursor-pointer items-center gap-2 text-base text-chalk-2">
-              <input type="checkbox" checked={compare} onChange={(e) => setCompare(e.target.checked)} className="size-4 accent-chalk" />
+              <input type="checkbox" checked={compare} onChange={(e) => change({ compare: e.target.checked })} className="size-4 accent-chalk" />
               Plan my chips (about 30 s)
             </label>
           </div>
-          {plan && (
+          {people && (
             <div className="mt-4 border-t border-line pt-3">
               <div className="text-xs text-chalk-3">Your players</div>
               <p className="mt-1 text-sm text-chalk-2">Tap a player to keep him every week, again to sell him now, a third time to leave him to the plan.</p>
@@ -283,7 +307,7 @@ export function MyTeam({ teams, riskReady, preset }: { teams: TeamLook; riskRead
                       <li key={id}>
                         <button
                           type="button"
-                          onClick={() => setExclude((x) => x.filter((i) => i !== id))}
+                          onClick={() => change({ exclude: exclude.filter((i) => i !== id) })}
                           aria-label={`Allow ${named(id)} again`}
                           className="btn-2"
                         >
@@ -296,6 +320,11 @@ export function MyTeam({ teams, riskReady, preset }: { teams: TeamLook; riskRead
                 </div>
               )}
             </div>
+          )}
+          {changed && (
+            <p role="status" className="mt-4 text-sm text-chalk-2">
+              Settings changed. Select Plan transfers to update your recommendations.
+            </p>
           )}
           <button
             onClick={() => runPlan(entry, current)}
@@ -320,7 +349,7 @@ export function MyTeam({ teams, riskReady, preset }: { teams: TeamLook; riskRead
         </div>
       )}
 
-      {plan && busy !== "plan" && (
+      {plan && (
         <div className="space-y-4">
           {plan.note && <p className="text-base text-chalk">{plan.note}</p>}
           {plan.status !== "optimal" && (

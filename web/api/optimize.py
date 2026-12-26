@@ -82,7 +82,7 @@ def plan(body: dict) -> dict:
     total = body.get("max_total_hits")
     total = None if total is None else max(0, min(12, int(total)))
     bank = float(body.get("bank") or 0)
-    ft = max(0, min(5, int(body.get("ft") or 1)))
+    ft = max(0, min(5, int(body["ft"] if body.get("ft") is not None else 1)))
     sell = {int(k): float(v) for k, v in (body.get("sell") or {}).items() if int(k) in set(squad)}
     chip = body.get("chip")
     chips = {chip: gws[0]} if chip in CHIPS else None

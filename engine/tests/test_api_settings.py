@@ -94,3 +94,11 @@ def test_chip_plan_through_the_api(api, squad):
         assert set(w["squad"]) <= set(res["people"])
     forced = api.plan(body(squad, compare_chips=True, chips_left=left, chip="bboost"))
     assert "chip_plan" not in forced and forced["plan"][0]["chip"] == "bboost"
+
+
+def test_zero_free_transfers_requires_a_hit_for_a_forced_sale(api, squad):
+    with pytest.raises(ValueError, match="No legal plan meets these settings"):
+        api.plan(body(squad, ft=0, banned=[squad[0]], max_total_hits=0))
+    plan = api.plan(body(squad, ft=0, banned=[squad[0]], max_total_hits=1))["plan"]
+    assert plan[0]["ft"] == 0 and plan[0]["hits"] == 1
+    assert plan[1]["ft"] == 1

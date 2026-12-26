@@ -35,7 +35,8 @@ test("late after a day, or after six hours when the deadline is near", () => {
 });
 
 const read = <T,>(file: string) => JSON.parse(readFileSync(path.join(process.env.FPL_EDGE_DATA_DIR ?? "data", file), "utf-8")) as T;
-const made = Date.parse(read<Meta>("meta.json").generated_at);
+const meta = read<Meta>("meta.json");
+const made = Date.parse(meta.generated_at);
 const player = read<{ candidates: { id: number }[] }>("captain.json").candidates[0].id;
 const club = read<{ code: number }[]>("teams.json")[0].code;
 
@@ -54,3 +55,16 @@ for (const url of ["/", "/captain", "/planner", "/scout", "/team", "/teams", "/f
     await checkShown(page, url, errors);
   });
 }
+
+test("the header replaces the countdown when the gameweek locks", async ({ page }) => {
+  const gw = meta.state.next;
+  const deadline = Date.parse(meta.deadlines[String(gw)] ?? meta.state.next_deadline);
+  await page.clock.setFixedTime(deadline - 3_600_000);
+  await page.goto("/captain");
+  const header = page.locator("header.topbar");
+  await expect(header.locator("time")).toHaveText("1h 0m");
+  await page.clock.setFixedTime(deadline);
+  await page.reload();
+  await expect(header.locator("p")).toHaveText(`GW${gw} locked`);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width);
+});

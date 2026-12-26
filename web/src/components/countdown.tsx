@@ -8,7 +8,7 @@ function parts(ms: number) {
 }
 
 /** Time left to a deadline, computed in the browser only (the page itself stays static). */
-export function Countdown({ to, className }: { to: string; className?: string }) {
+export function Countdown({ gw, to, className }: { gw: number; to: string; className?: string }) {
   const [now, setNow] = useState<number | null>(null);
   useEffect(() => {
     // first tick after mount, then once every 20 s (minute precision)
@@ -21,12 +21,16 @@ export function Countdown({ to, className }: { to: string; className?: string })
   }, []);
   const target = new Date(to).getTime();
   if (now === null) return <span className={className} aria-hidden>&nbsp;</span>;
-  if (now >= target) return <span className={className}>Deadline passed</span>;
+  if (now >= target) return <span className={className}>GW{gw} locked</span>;
   const { d, h, m } = parts(target - now);
   const text = d > 0 ? `${d}d ${h}h ${m}m` : `${h}h ${m}m`;
   return (
-    <time dateTime={to} className={className} aria-label={`${d} days ${h} hours ${m} minutes to the deadline`}>
-      {text}
-    </time>
+    <>
+      <span className="max-[90rem]:hidden">Gameweek {gw} locks in</span>
+      <span className="min-[90rem]:hidden">GW{gw} in</span>
+      <time dateTime={to} className={className} aria-label={`${d} days ${h} hours ${m} minutes to the deadline`}>
+        {text}
+      </time>
+    </>
   );
 }

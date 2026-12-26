@@ -135,3 +135,27 @@ def test_position_factors_scale_the_simulated_goals_and_assists():
     a, b = run(flat), run(pos)
     assert b.loc[10, "x_assists"] / a.loc[10, "x_assists"] == pytest.approx(2.0, rel=0.06)
     assert b.loc[11, "x_assists"] == pytest.approx(a.loc[11, "x_assists"], rel=0.06)
+
+
+def test_long_substitute_appearances_do_not_count_as_starts_or_inflate_short_spells():
+    from test_returns import rows
+
+    pm = pd.concat([
+        rows(1, [65]).assign(starts=0),
+        rows(2, [59, 0]).assign(starts=0),
+        rows(3, [60, 25]).assign(starts=0),  # same position, outside the forecast squad
+        rows(4, [80]).assign(starts=0, pos="DEF"),
+        rows(5, [90]).assign(starts=np.nan),
+        rows(6, [90]).assign(starts=0, kickoff=CUTOFF),
+        rows(7, [75]),  # actual starter
+    ], ignore_index=True)
+    shots = pd.DataFrame(columns=["kickoff", "situation", "team_code", "code"])
+    shots["kickoff"] = pd.to_datetime(shots["kickoff"], utc=True)
+    u = pd.DataFrame({"code": [1, 2], "pos": "MID", "team_code": 10, "value": 6.5})
+    s = P.build_states(pm, shots, CUTOFF, u).set_index("code")
+    assert s.at[1, "p60"] == pytest.approx(0.92)
+    assert s.at[1, "p_sub"] == pytest.approx((1 + 0.35) / 2)
+    assert s.at[1, "p_sub60"] == pytest.approx(2 / 4)
+    assert s.at[1, "frac_sub60"] * 90 == pytest.approx(62.5)
+    assert s.at[1, "frac_sub"] * 90 == pytest.approx(18)
+    assert s.at[2, "frac_sub"] * 90 == pytest.approx(59)

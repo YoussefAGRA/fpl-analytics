@@ -137,7 +137,10 @@ Ajusté sur 2022-23 à 2024-25 (40 538 joueurs-journées), vérifié sur 2025-26
 Sur les 10 derniers matchs de l'équipe, pondérés par 0,78 par match d'ancienneté :
 - P(60 minutes ou plus | titulaire) = (somme pondérée des titularisations de 60 minutes ou plus + 4 × 0,92) / (titularisations pondérées + 4) ;
 - P(entrée en jeu | remplaçant) = (entrées pondérées + 1 × 0,35) / (matchs non titulaires pondérés + 1) ;
-- minutes jouées dans chaque cas, en fraction de 90 : 60 minutes ou plus (bornée à [0,67 ; 1]), titulaire sorti avant (bornée à [0,10 ; 0,66]), remplaçant entré (bornée à [0,03 ; 0,60]).
+- pour les titulaires, la fraction du match jouée est bornée à [0,67 ; 1] si le joueur atteint 60 minutes et à [0,10 ; 0,66] sinon ;
+- pour les entrées de moins de 60 minutes, la durée moyenne pondérée du joueur est bornée entre 1 et 59 minutes, avec 18 minutes par défaut.
+
+Les entrées de 60 minutes ou plus sont rares. On estime leur fréquence parmi les entrées en jeu et leur durée moyenne par poste, sur les 450 jours précédant la deadline, en utilisant uniquement les matchs où le statut de titulaire est renseigné. Sans entrée observée au poste, la probabilité est fixée à zéro. Une entrée longue compte dans la probabilité d’entrer en jeu et ne modifie ni le taux de 60 minutes des titulaires ni la durée moyenne des entrées courtes.
 
 ### Disponibilité (production seulement)
 
@@ -195,7 +198,7 @@ Fichier : `models/simulate.py`.
 Chaque journée est simulée 20 000 fois en production (2 500 au backtest). Dans chaque tirage :
 
 1. **Score du match**, tiré dans la matrice de Dixon-Coles mélangée aux cotes.
-2. **Temps de jeu de chaque joueur** : titulaire 60 minutes ou plus, titulaire sorti avant, remplaçant entré, ou absent, avec les probabilités de la section 4. Il en sort la fraction f du match jouée.
+2. **Temps de jeu de chaque joueur** : titulaire ou remplaçant entré, dans les deux cas avec ou sans 60 minutes de jeu, ou absent, selon les probabilités de la section 4. La fraction f du match jouée détermine le seuil de 60 minutes pour les points de présence, la clean sheet et le bonus, quel que soit le statut de titulaire.
 3. **Buts et passes**. Chaque but du score simulé est traité séparément.
    - Poids du buteur = f × (npxG90 × facteur du poste × λ du match / base de l'équipe + buts sur penalty attendus). On tire un seul buteur, proportionnellement aux poids des joueurs présents. Si tous les poids sont nuls, le but reste sans attribution.
    - Pour chaque joueur, p est sa probabilité de marquer ce but. Sa part visée des passes est f × xA90 ajusté / λ du match. On la divise par (1 − p) pour tenir compte des seuls buts marqués par un coéquipier. Le buteur est exclu.

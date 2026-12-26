@@ -16,7 +16,7 @@ def rows(code: int, minutes: list[int]) -> pd.DataFrame:
     """One player's matches, latest first, one a week; a start is 60+ minutes."""
     k = range(len(minutes))
     return pd.DataFrame({
-        "code": code, "team_code": 10, "kickoff": [CUTOFF - pd.Timedelta(days=7 * (i + 1)) for i in k],
+        "code": code, "team_code": 10, "pos": "MID", "kickoff": [CUTOFF - pd.Timedelta(days=7 * (i + 1)) for i in k],
         "minutes": minutes, "starts": [int(m >= 60) for m in minutes], "npxg": 0.1, "xa": 0.05, "yc": 0,
         "saves": 0, "defcon": 5.0, "np_shots": 1, "box_shots": 1})
 

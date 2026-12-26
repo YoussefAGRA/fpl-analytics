@@ -246,6 +246,15 @@ def build_states(pm: pd.DataFrame, shots: pd.DataFrame, cutoff: pd.Timestamp, un
     p = params or PlayerParams()
     u = universe.drop_duplicates("code").set_index("code").copy()
     hist = pm[(pm["kickoff"] < cutoff) & (pm["kickoff"] >= cutoff - pd.Timedelta(days=p.rate_window))]
+    # Early substitutions are rare. Estimate their frequency and duration across the position,
+    # before filtering to today's squad. Missing start flags cannot identify long substitute spells.
+    subs = hist.loc[(hist["starts"] == 0) & (hist["minutes"] > 0), ["pos", "minutes"]]
+    long_sub = subs["minutes"] >= 60
+    long_rate = long_sub.groupby(subs["pos"]).mean()
+    long_minutes = subs[long_sub].groupby("pos")["minutes"].mean()
+    u["p_sub60"] = u["pos"].map(long_rate).fillna(0.0)
+    u["frac_sub60"] = u["pos"].map(long_minutes).fillna(60).clip(60, 90) / 90
+
     hist = hist[hist["code"].isin(u.index)]
     # live only: an absence FPL's flag explains leaves the minutes model (lot 1.3, RETURN_FACTOR)
     drop, back = explained_absences(hist, u, cutoff.to_pydatetime())
@@ -261,12 +270,13 @@ def build_states(pm: pd.DataFrame, shots: pd.DataFrame, cutoff: pd.Timestamp, un
     h["st"] = started.astype(float)
     h["m60"] = (h["st"] > 0) & (h["minutes"] >= 60)
     h["subapp"] = (h["st"] == 0) & (h["minutes"] > 0)
+    short_sub = h["subapp"] & (h["minutes"] < 60)
     g = h.assign(
         w_st=h["w"] * h["st"], w_nst=h["w"] * (1 - h["st"]), w_sub=h["w"] * h["subapp"],
         w_60=h["w"] * h["m60"], w_60m=h["w"] * h["m60"] * h["minutes"],
         w_early=h["w"] * ((h["st"] > 0) & ~h["m60"]), w_earlym=h["w"] * ((h["st"] > 0) & ~h["m60"]) * h["minutes"],
-        w_subm=h["w"] * h["subapp"] * h["minutes"],
-    ).groupby("code")[["w", "w_st", "w_nst", "w_sub", "w_60", "w_60m", "w_early", "w_earlym", "w_subm"]].sum()
+        w_short=h["w"] * short_sub, w_shortm=h["w"] * short_sub * h["minutes"],
+    ).groupby("code")[["w", "w_st", "w_nst", "w_sub", "w_60", "w_60m", "w_early", "w_earlym", "w_short", "w_shortm"]].sum()
     g = g.reindex(u.index).fillna(0.0)
     u["p_start"] = start_probability(mhist, u, p.start_coef) * back.map(return_factor).to_numpy()
     u["back_after"] = back
@@ -275,7 +285,8 @@ def build_states(pm: pd.DataFrame, shots: pd.DataFrame, cutoff: pd.Timestamp, un
     u["p_sub"] = (g["w_sub"] + bsub * sub_0) / (g["w_nst"] + bsub)
     u["frac60"] = np.clip(np.where(g["w_60"] > 0, g["w_60m"] / g["w_60"].replace(0, np.nan) / 90, 0.97), 0.67, 1.0)
     u["frac_early"] = np.clip(np.where(g["w_early"] > 0, g["w_earlym"] / g["w_early"].replace(0, np.nan) / 90, 0.5), 0.1, 0.66)
-    u["frac_sub"] = np.clip(np.where(g["w_sub"] > 0, g["w_subm"] / g["w_sub"].replace(0, np.nan) / 90, 0.2), 0.03, 0.6)
+    short_minutes = g["w_shortm"] / g["w_short"].replace(0, np.nan)
+    u["frac_sub"] = short_minutes.fillna(18).clip(1, 59) / 90
     u["mins_last6"] = shown.groupby("code")["minutes"].apply(list).reindex(u.index)
     u["n_hist"] = h.groupby("code").size().reindex(u.index).fillna(0).astype(int)
 

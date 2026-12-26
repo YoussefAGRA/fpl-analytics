@@ -64,6 +64,20 @@ for (const path of ["/team", "/planner"]) {
   });
 }
 
+test("My team uses the captain threshold for each armband option", async ({ page }) => {
+  const entry = makeEntry(123, "Test XI");
+  // Supply a known probability independently of the rounded chart data.
+  for (const player of Object.values(entry.detail!)) {
+    for (const w of player.weeks) w.pblank = 0.465;
+  }
+  await page.route("**/api/entry/123", (r) => r.fulfill({ json: entry }));
+  await page.addInitScript((k) => window.localStorage.setItem(k, "123"), KEY);
+  await page.goto("/team");
+  const options = page.getByRole("radiogroup", { name: "Captain" }).getByRole("radio");
+  await expect(options).toHaveCount(4);
+  await expect(options.filter({ hasText: "4 pts or fewer 47%" })).toHaveCount(4);
+});
+
 test("My team with a swap and two players compared", async ({ page }) => {
   const errors = watchErrors(page);
   await serve(page);

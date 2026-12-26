@@ -98,7 +98,7 @@ export default async function PlayerPage({ params }: PageProps<"/players/[id]">)
               <div className="grid grid-cols-3 gap-5">
                 <Stat label="Plays 60 mins" value={pct(next.p60)} />
                 <Stat label="Haul (8+)" value={pct(next.p8)} />
-                <Stat label="Blank (0–2)" value={pct(next.pblank)} />
+                <Stat label="Blank (≤2)" value={pct(next.pblank)} />
               </div>
             </div>
             <div className="mt-7">

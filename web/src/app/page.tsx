@@ -99,7 +99,7 @@ export default function Home() {
           <Why title={`Why ${topP.name}?`} label={`Why ${topP.name}?`} summary={`Expected ${num(top.xp, 2)} points before the armband, split by source.`}>
             <Breakdown comp={top.comp} />
             <p>
-              Range: 10% of simulations end at {top.p10} or fewer points, 10% at {top.p90} or more. Chance of a blank (2 or fewer): {pct(top.pblank)}.
+              Before doubling, the 10th and 90th percentiles are {top.p10} and {top.p90} points. A blank means 2 points or fewer, or 4 or fewer as captain. The chance is {pct(top.pblank)}.
             </p>
             {top.pen != null && <p>On penalties: order {top.pen}, taking {pct(top.pen_share)} of the club&apos;s penalties.</p>}
           </Why>

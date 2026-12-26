@@ -9,6 +9,9 @@ export const signed = (x: number | null | undefined, digits = 1) =>
 
 export const price = (x: number) => `£${x.toFixed(1)}m`;
 
+// pblank counts player scores <= 2. Doubling changes the cutoff, not the probability.
+export const CAPTAIN_BLANK_LABEL = "4 pts or fewer";
+
 export const POS_LABEL: Record<string, string> = { GKP: "Goalkeeper", DEF: "Defender", MID: "Midfielder", FWD: "Forward" };
 
 export const prevSeason = (s: string) =>

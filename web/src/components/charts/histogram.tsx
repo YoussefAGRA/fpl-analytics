@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 /**
- * Simulated points distribution for one gameweek. Columns 0..20 (20 = 20 or more).
+ * Simulated points distribution for one gameweek. Columns 0..20 (0 includes negative scores, 20 = 20 or more).
  * Hauls (>= threshold) are white, the rest dim; hover or tap a column for its share.
  */
 export function Histogram({
@@ -55,7 +55,7 @@ export function Histogram({
             className="pointer-events-none absolute -top-1 z-10 -translate-x-1/2 -translate-y-full rounded bg-night px-2 py-1 text-xs whitespace-nowrap text-chalk shadow"
             style={{ left: `${(hover + 0.5) * colW}%` }}
           >
-            {hover === n - 1 ? `${hover * multiplier}+` : hover * multiplier} pts: {(tip * 100).toFixed(1)}%
+            {hover === 0 ? "≤0" : hover === n - 1 ? `${hover * multiplier}+` : hover * multiplier} pts: {(tip * 100).toFixed(1)}%
           </div>
         )}
       </div>

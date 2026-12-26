@@ -10,7 +10,7 @@ import { Why } from "@/components/why";
 import { ProjectionsDate } from "@/components/projections-date";
 import { litColor } from "@/lib/color";
 import { getCaptain, getMeta, playerMap, teamMap } from "@/lib/data";
-import { num, pct, SEASON_SHORT, signed } from "@/lib/format";
+import { CAPTAIN_BLANK_LABEL, num, pct, SEASON_SHORT, signed } from "@/lib/format";
 import type { Candidate } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -71,7 +71,7 @@ export default function CaptainPage() {
               <div className="p-5">
                 <div className="grid grid-cols-3 gap-2">
                   <Stat label="20+ chance" value={pct(c.p10plus)} />
-                  <Stat label="Blank risk" value={pct(c.pblank)} sub="2 pts or fewer" />
+                  <Stat label="Blank risk" value={pct(c.pblank)} sub={CAPTAIN_BLANK_LABEL} />
                   <Stat label="60+ mins" value={pct(c.p60)} />
                 </div>
                 <div className="mt-4">
@@ -102,7 +102,7 @@ export default function CaptainPage() {
                 <th className="font-normal">Fixture</th>
                 <th className="text-right font-normal">Captain pts</th>
                 <th className="text-right font-normal">20+</th>
-                <th className="text-right font-normal">Blank</th>
+                <th className="text-right font-normal">{CAPTAIN_BLANK_LABEL}</th>
                 <th className="text-right font-normal">Owned</th>
                 <th className="text-right font-normal">Type</th>
               </tr>

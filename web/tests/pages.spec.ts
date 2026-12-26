@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { fixtureSnapshot, snapshot } from "./team";
+import { captainSnapshot, fixtureSnapshot, snapshot } from "./team";
 import { axeViolations, checkPage } from "./helpers";
 
 // Every section of the site, on a phone (375 px) and a desktop: it renders, nothing overflows sideways, every target
@@ -47,4 +47,25 @@ test("each match shows the projected goals for the right teams", async ({ page }
       `${names.get(f.away)} ${f.xg_away.toFixed(2)}`,
     ]);
   }
+});
+
+test("blank risk uses doubled points for captains and single points for players", async ({ page }) => {
+  const { candidates } = captainSnapshot();
+  await page.goto("/captain");
+  for (const c of candidates.slice(0, 3)) {
+    const card = page.locator("main ol > li").filter({ has: page.locator(`a[href="/players/${c.id}"]`) });
+    const risk = card.getByText("Blank risk", { exact: true }).locator("..");
+    await expect(risk).toContainText("4 pts or fewer");
+    await expect(risk).toContainText(`${(c.pblank * 100).toFixed(0)}%`);
+    // The rounded histogram buckets 0, 1 and 2 become 0, 2 and 4 with the armband.
+    const blank = c.hist.slice(0, 3).reduce((sum, p) => sum + p, 0);
+    // Each of the three buckets and the published probability is rounded to 0.001.
+    expect(Math.abs(c.pblank - blank)).toBeLessThanOrEqual(4 * 0.0005 + Number.EPSILON);
+  }
+  const chart = page.locator("main ol figure").first();
+  await chart.locator("svg g").first().click();
+  await expect(chart).toContainText("≤0 pts");
+  await expect(page.locator("#all").getByRole("columnheader", { name: "4 pts or fewer" })).toBeVisible();
+  await page.goto(`/players/${candidates[0].id}`);
+  await expect(page.getByText("Blank (≤2)", { exact: true })).toBeVisible();
 });

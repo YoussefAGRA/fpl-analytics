@@ -473,6 +473,14 @@ export type EntryHistoryRow = {
   chip: string | null;
 };
 
+/** From FPL's team summary. The timestamp is when we read it, not when FPL recalculated it. */
+export type OfficialRanks = {
+  rank: number | null;
+  gwRank: number | null;
+  rankGw: number | null;
+  rankCheckedAt: string;
+};
+
 /** what /api/entry/[id] returns */
 export type EntryData = {
   id: number;
@@ -488,7 +496,7 @@ export type EntryData = {
   chips_available: string[];
   chips_left?: { name: string; start: number; stop: number }[];
   chips_used: { name: string; event: number }[];
-  summary?: { points: number | null; rank: number | null; value: number };
+  summary?: OfficialRanks & { points: number | null; value: number };
   history?: EntryHistoryRow[];
   picks?: { gw: number; order: number[]; captain: number | null; vice: number | null; chip: string | null };
   detail?: Record<string, SquadDetail>;

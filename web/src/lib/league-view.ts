@@ -11,7 +11,7 @@ const PICKS_MAX_AGE = 6 * 3600;
 
 /** The classic leagues of a team: those created by managers first, smallest first, then FPL's own. */
 export async function buildLeagueList(id: number): Promise<LeagueList> {
-  const e = await entry(id);
+  const e = await entry(id, 600);
   const leagues = e.leagues
     .toSorted((a, b) => Number(a.open) - Number(b.open) || (a.open ? 0 : (a.teams ?? 0) - (b.teams ?? 0)))
     .map(({ id, name, open, rank, teams }) => ({ id, name, open, rank, teams }));
@@ -23,7 +23,7 @@ type Row = Pick<LeagueTeam, "id" | "team" | "manager" | "lastRank"> & { rank: nu
 /** A league's first fifty teams as the gameweek stands (lot 9), and the team `me` if it plays there further down. */
 export async function buildLeague(id: number, me: number | null): Promise<LeagueView> {
   const { boot, gw } = await currentGameweek();
-  const [table, g, who] = await Promise.all([leagueTable(id), readGameweek(boot, gw), me == null ? null : entry(me).catch(() => null)]);
+  const [table, g, who] = await Promise.all([leagueTable(id), readGameweek(boot, gw), me == null ? null : entry(me, 600).catch(() => null)]);
   if (table.start > gw) throw Object.assign(new Error("league not started"), { status: 425, start: table.start });
 
   const rows: Row[] = [...table.rows];

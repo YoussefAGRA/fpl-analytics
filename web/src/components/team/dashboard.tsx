@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Section, Stat } from "@/components/bits";
+import { RankStat, rememberRanks, useOfficialRanks } from "@/components/official-ranks";
 import { EntryBar, saveEntry, useEntry } from "@/components/entry";
 import { MyTeam } from "@/components/planner/my-team";
 import type { TeamLook } from "@/components/planner/plan-view";
@@ -16,8 +17,6 @@ import { applySwaps, bestXI, budgetAfter, horizonPoints, type Fixtures, type Lin
 import type { EntryData } from "@/lib/types";
 
 export type Clubs = Record<number, { short: string; name: string }>;
-
-const rank = (n: number | null | undefined) => (n == null ? "–" : n.toLocaleString("en-GB"));
 
 export function TeamDashboard({
   players,
@@ -65,6 +64,7 @@ export function TeamDashboard({
       if (!r.ok) throw new Error(data.error ?? "Could not load that team.");
       loaded.current = id;
       saveEntry(id);
+      rememberRanks(data.id, data.summary);
       setEntry(data);
       setSwaps([]);
       setCaptainId(null);
@@ -93,7 +93,11 @@ export function TeamDashboard({
   const next = bestXI(squad, 0, lines, xiSize);
   const money = entry ? budgetAfter(entry.bank, swaps, byId, entry.sell) : 0;
   const hits = entry ? Math.max(0, swaps.length - entry.ft) * 4 : 0;
-  const last = entry?.history?.at(-1);
+  const ranks = useOfficialRanks(entry?.id, entry?.summary);
+  const history = entry?.history?.map((h) =>
+    h.gw === ranks?.rankGw ? { ...h, rank: ranks.rank, gw_rank: ranks.gwRank } : h,
+  );
+  const last = history?.at(-1);
 
   function toggleCompare(pid: number) {
     setCompare((c) => (c.includes(pid) ? c.filter((x) => x !== pid) : c.length >= 3 ? [...c.slice(1), pid] : [...c, pid]));
@@ -154,7 +158,7 @@ export function TeamDashboard({
             )}
             {entry.unknown.length > 0 && <p className="mt-2 text-sm text-chalk">{entry.unknown.length} player(s) could not be matched to our data.</p>}
             <div className="mt-8 grid grid-cols-2 gap-x-6 gap-y-6 sm:grid-cols-3">
-              <Stat label="Overall rank" value={rank(entry.summary?.rank ?? last?.rank)} />
+              <RankStat ranks={ranks} />
               <Stat label="Total points" value={entry.summary?.points ?? last?.total ?? "–"} />
               <Stat
                 label={last ? `GW${last.gw} points` : "Last gameweek"}
@@ -211,7 +215,7 @@ export function TeamDashboard({
             <MyTeam key={entry.id} preset={entry} teams={teams} riskReady={riskReady} />
           </Section>
 
-          {entry.history && entry.history.length > 0 && <Season history={entry.history} live={live} />}
+          {history && history.length > 0 && <Season history={history} live={live} />}
         </div>
       )}
     </div>

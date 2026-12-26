@@ -1,4 +1,5 @@
 import "server-only";
+import type { OfficialRanks } from "./types";
 import type { FplFixture, FplLiveElement, FplPick } from "./live";
 
 // Read-through cache for the public FPL API (lot 8). Live views poll every minute: each server instance asks FPL at
@@ -21,7 +22,7 @@ async function get<T>(path: string): Promise<T> {
 }
 
 /** The answer under `key` if it is younger than `maxAge` seconds, or a new one. Readers may ask for different ages:
- * a mini-league is content with a team's picks from this morning, the team's own page wants its rank fresher. */
+ * a mini-league can use older team details than Live and My Team. */
 export function cached<T>(key: string, maxAge: number, load: () => Promise<T>): Promise<T> {
   const now = Date.now();
   const hit = memo.get(key);
@@ -97,26 +98,57 @@ export const gwLive = (gw: number) =>
     return new Map(r.elements.map((e) => [e.id, e]));
   });
 
-export type EntryHistory = { event: number; points: number; total_points: number; rank: number | null; overall_rank: number | null; event_transfers_cost: number; points_on_bench: number };
+export type EntryHistory = { event: number; points: number; total_points: number; event_transfers_cost: number; points_on_bench: number };
 export type EntryPicks = { active_chip: string | null; picks: FplPick[]; entry_history: EntryHistory };
 
-/** A team's picks, null if it has none this gameweek. They do not change once the deadline has passed; the ranks that
- * come with them do, hence five minutes unless the reader is content with older. */
+/** A team's picks, null if it has none this gameweek. Ranks in this response can be days behind the entry summary. */
 export const entryPicks = (id: number, gw: number, maxAge = 300) =>
   cached(`picks:${id}:${gw}`, maxAge, () => orNull(get<EntryPicks>(`/entry/${id}/event/${gw}/picks/`)));
 
 type RawLeague = { id: number; name: string; league_type: string; entry_rank: number | null; entry_last_rank: number | null; rank_count: number | null };
-type RawEntry = { id: number; name: string; player_first_name: string; player_last_name: string; leagues?: { classic?: RawLeague[] } };
+type RawEntry = {
+  id: number;
+  name: string;
+  player_first_name: string;
+  player_last_name: string;
+  started_event: number;
+  current_event: number | null;
+  summary_overall_points: number | null;
+  summary_overall_rank: number | null;
+  summary_event_points: number | null;
+  summary_event_rank: number | null;
+  leagues?: { classic?: RawLeague[] };
+};
 /** a classic league a team plays in; `open` for FPL's own (overall, country, club), against those created by managers */
 export type EntryLeague = { id: number; name: string; open: boolean; rank: number | null; lastRank: number | null; teams: number | null };
-export type Entry = { id: number; name: string; manager: string; leagues: EntryLeague[] };
-export const entry = (id: number) =>
-  cached<Entry>(`entry:${id}`, 600, async () => {
+export type Entry = {
+  id: number;
+  name: string;
+  manager: string;
+  leagues: EntryLeague[];
+  startedEvent: number;
+  points: number | null;
+  eventPoints: number | null;
+  ranks: OfficialRanks;
+};
+
+/** Live and My Team share the same rank source and freshness window. */
+export const entry = (id: number, maxAge = 30) =>
+  cached<Entry>(`entry:${id}`, maxAge, async () => {
     const e = await get<RawEntry>(`/entry/${id}/`);
     return {
       id: e.id,
       name: e.name,
       manager: `${e.player_first_name} ${e.player_last_name}`.trim(),
+      startedEvent: e.started_event,
+      points: e.summary_overall_points,
+      eventPoints: e.summary_event_points,
+      ranks: {
+        rank: e.summary_overall_rank ?? null,
+        gwRank: e.summary_event_rank ?? null,
+        rankGw: e.current_event,
+        rankCheckedAt: new Date().toISOString(),
+      },
       leagues: (e.leagues?.classic ?? []).map((l) => ({
         id: l.id,
         name: l.name,

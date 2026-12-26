@@ -428,7 +428,8 @@ Sources, toutes publiques et lues au moment de la demande : `event/{gw}/live/` (
   - Bench Boost : les quinze comptent, sans remplacement.
 - **Capitaine** : ses points comptent double, triple avec Triple Captain. S'il est certain de ne pas jouer, le vice-capitaine prend le brassard, sauf s'il est lui aussi certain de ne pas jouer.
 - **Total de la journée** : la somme des joueurs qui comptent, multiplicateurs compris ; le net retire les hits. **Total de la saison** : le total de FPL, dont on remplace la journée de FPL par la nôtre (la journée de FPL est brute, son total est net des hits). Vérifié sur l'historique de trois équipes avec hits.
-- **Rangs** : ceux de FPL, mis à jour par FPL pendant la journée. Aucune estimation du rang en direct (décision de l'utilisateur, 2026-12-21).
+- **Rangs officiels**. Live et My Team lisent `summary_overall_rank` et `summary_event_rank` dans le résumé FPL de l'équipe (`entry/{id}/`). Les rangs de la composition peuvent dater de plusieurs jours. L'heure affichée indique quand le serveur a lu le résumé. FPL décide du moment du recalcul. Les points provisoires ne servent pas à estimer un rang.
+- Lors d'un changement de journée, Live attend que la journée du résumé corresponde à celle des matchs avant d'afficher le rang de la journée. Un rang absent reste en attente. Dans un même onglet, les deux pages conservent le dernier relevé reçu pour cette équipe. Les anciennes journées gardent leurs rangs historiques.
 - Contrôle sur la GW16 (équipe en tête du classement général, 2026-12-21) : 80 points. C'est le chiffre actuel du résumé de l'équipe sur FPL ; la composition renvoyée par FPL affichait encore 81, avec un point de retard.
 
 ### Scores de la journée (page Fixtures, lot 11)

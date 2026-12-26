@@ -1,4 +1,5 @@
 import { getMeta, getProfile, playerMap } from "@/lib/data";
+import { entry as readEntry } from "@/lib/fpl";
 import type { SquadDetail } from "@/lib/types";
 
 // FPL proxy for "My team": the browser cannot call the FPL API directly (no CORS), so this route reads the public
@@ -34,28 +35,18 @@ export async function GET(_req: Request, ctx: RouteContext<"/api/entry/[id]">) {
   try {
     const meta = getMeta();
     const players = playerMap();
-    const entry = await get<{
-      id: number;
-      name: string;
-      player_first_name: string;
-      player_last_name: string;
-      started_event: number;
-      current_event: number | null;
-      summary_overall_points: number | null;
-      summary_overall_rank: number | null;
-      summary_event_points: number | null;
-      summary_event_rank: number | null;
-    }>(`/entry/${id}/`);
-    if (!entry.current_event) return Response.json({ error: "This team has not played a gameweek yet." }, { status: 404 });
+    const entry = await readEntry(Number(id));
+    const current = entry.ranks.rankGw;
+    if (!current) return Response.json({ error: "This team has not played a gameweek yet." }, { status: 404 });
 
     const [history, transfers] = await Promise.all([
       get<{ current: HistoryRow[]; chips: ChipRow[] }>(`/entry/${id}/history/`),
       get<Transfer[]>(`/entry/${id}/transfers/`),
     ]);
-    let picksEvent = entry.current_event;
+    let picksEvent = current;
     let picks = await get<{ picks: Pick[]; active_chip: string | null }>(`/entry/${id}/event/${picksEvent}/picks/`);
     // a Free Hit squad reverts: plan from the squad that comes back
-    if (picks.active_chip === "freehit" && picksEvent > entry.started_event) {
+    if (picks.active_chip === "freehit" && picksEvent > entry.startedEvent) {
       picksEvent -= 1;
       picks = await get<{ picks: Pick[]; active_chip: string | null }>(`/entry/${id}/event/${picksEvent}/picks/`);
     }
@@ -91,7 +82,7 @@ export async function GET(_req: Request, ctx: RouteContext<"/api/entry/[id]">) {
       missing.map(async (el) => {
         try {
           const s = await get<{ history: { round: number; value: number }[] }>(`/element-summary/${el}/`);
-          const first = s.history.find((h) => h.round >= entry.started_event);
+          const first = s.history.find((h) => h.round >= entry.startedEvent);
           if (first) purchase[el] = first.value / 10;
         } catch {
           /* fall back to the current price below */
@@ -111,7 +102,7 @@ export async function GET(_req: Request, ctx: RouteContext<"/api/entry/[id]">) {
     // free transfers: one a week, up to five banked, kept through a Wildcard or Free Hit
     const chipAt = new Map(history.chips.map((c) => [c.event, c.name]));
     let ft = 1;
-    for (const h of history.current.filter((r) => r.event > entry.started_event)) {
+    for (const h of history.current.filter((r) => r.event > entry.startedEvent)) {
       const chip = chipAt.get(h.event);
       ft = chip === "wildcard" || chip === "freehit" ? Math.min(5, ft + 1) : Math.min(5, Math.max(0, ft - h.event_transfers) + 1);
     }
@@ -130,7 +121,7 @@ export async function GET(_req: Request, ctx: RouteContext<"/api/entry/[id]">) {
       {
         id: entry.id,
         team: entry.name,
-        manager: `${entry.player_first_name} ${entry.player_last_name}`.trim(),
+        manager: entry.manager,
         gw,
         picks_event: picksEvent,
         squad,
@@ -142,16 +133,16 @@ export async function GET(_req: Request, ctx: RouteContext<"/api/entry/[id]">) {
         chips_left: left,
         chips_used: used,
         // lot 4: the season so far, the last team picked and the squad's projections
-        summary: { points: entry.summary_overall_points, rank: entry.summary_overall_rank, value: (last?.value ?? 0) / 10 },
+        summary: { points: entry.points, ...entry.ranks, value: (last?.value ?? 0) / 10 },
         // while a gameweek is played, FPL's history row stays at 0 points: the entry's live summary has the running figures
         history: history.current.map((h) => {
-          const live = h.event === entry.current_event;
+          const live = h.event === current;
           return {
             gw: h.event,
-            points: (live ? entry.summary_event_points : null) ?? h.points,
-            total: (live ? entry.summary_overall_points : null) ?? h.total_points,
-            rank: (live ? entry.summary_overall_rank : null) ?? h.overall_rank,
-            gw_rank: (live ? entry.summary_event_rank : null) ?? h.rank,
+            points: (live ? entry.eventPoints : null) ?? h.points,
+            total: (live ? entry.points : null) ?? h.total_points,
+            rank: live ? entry.ranks.rank : h.overall_rank,
+            gw_rank: live ? entry.ranks.gwRank : h.rank,
             value: h.value / 10,
             bank: h.bank / 10,
             transfers: h.event_transfers,

@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import type { LivePlayer, LiveView } from "../src/lib/live";
 import { checkShown, watchErrors } from "./helpers";
+import { makeEntry } from "./team";
 
 // The Live page (lot 8) with a made-up team, served in place of the FPL API: nothing leaves the test.
 
@@ -34,7 +35,7 @@ const players: LivePlayer[] = [
 
 const view: LiveView = {
   gw: 16, id: 123, team: "Test XI", manager: "Test Manager", chip: null, hits: 4, points: 50, net: 46, benchPoints: 2, total: 1046,
-  rank: 123456, gwRank: 98765, counts: { done: 4, live: 4, upcoming: 3 }, pending: false, players,
+  rank: 123456, gwRank: 98765, rankGw: 16, rankCheckedAt: "2026-12-21T20:02:00Z", counts: { done: 4, live: 4, upcoming: 3 }, pending: false, players,
   matches: [
     { id: M.ars_liv, home: ARS, away: LIV, kickoff: "2026-12-19T12:30:00Z", state: "done", minutes: 90, score: [2, 1] },
     { id: M.mci_che, home: MCI, away: CHE, kickoff: "2026-12-21T19:00:00Z", state: "live", minutes: 63, score: [1, 0] },
@@ -94,4 +95,46 @@ test("one refusal from FPL does not end the updates", async ({ page }) => {
   await expect(page.locator("p[role=alert]")).toHaveCount(0);
   await page.clock.runFor(2000); // the figures count up
   await expect(head).toContainText("51");
+});
+
+test("the newest official ranks follow the same team between My Team and Live", async ({ page }) => {
+  const team = makeEntry(123, "Test XI");
+  const gw = team.history!.at(-1)!.gw;
+  const old = { ...team.summary!, rank: 3373216, gwRank: 5067367, points: 904 };
+  const fresh = { ...view, gw, rankGw: gw, rank: 3373205, gwRank: 5067296, total: 904 };
+  await page.route("**/api/entry/123", (r) => r.fulfill({ json: { ...team, summary: old } }));
+  await page.route("**/api/live/123", (r) => r.fulfill({ json: fresh }));
+  await page.addInitScript(() => window.localStorage.setItem("fpl-edge:entry", "123"));
+  await page.goto("/team");
+  const panel = page.locator('section[aria-labelledby="team-h"]:visible');
+  await expect(panel).toContainText("3,373,216");
+  const nav = page.locator('nav[aria-label="Main"]:visible');
+  await nav.getByRole("link", { name: "Live" }).click();
+  const live = page.locator('section[aria-labelledby="live-team"]:visible');
+  await expect(live).toContainText("3,373,205");
+  await expect(live).toContainText("5,067,296");
+  const checked = await live.getByText(/FPL · checked/).first().innerText();
+  await nav.getByRole("link", { name: "My team" }).click();
+  await expect(panel).toContainText("3,373,205");
+  await expect(panel).toContainText(checked);
+  await expect(page.locator("#season tbody tr").first()).toContainText("5,067,296");
+  await expect(page.locator("#season tbody tr").first()).toContainText("3,373,205");
+  // An older server response must not roll the displayed rank back.
+  await page.getByRole("button", { name: "Reload", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Reload", exact: true })).toBeEnabled();
+  await expect(panel).toContainText("3,373,205");
+});
+
+test("an unpublished rank stays pending instead of showing a past gameweek", async ({ page }) => {
+  const team = makeEntry(123, "Test XI");
+  team.summary!.rank = null;
+  await page.route("**/api/entry/123", (r) => r.fulfill({ json: team }));
+  await page.route("**/api/live/123", (r) => r.fulfill({ json: { ...view, rank: null, rankGw: view.gw - 1 } }));
+  await page.addInitScript(() => window.localStorage.setItem("fpl-edge:entry", "123"));
+  await page.goto("/team");
+  await expect(page.locator('section[aria-labelledby="team-h"]')).toContainText("Awaiting FPL");
+  await page.locator('nav[aria-label="Main"]:visible').getByRole("link", { name: "Live" }).click();
+  const live = page.locator('section[aria-labelledby="live-team"]:visible');
+  await expect(live.getByText("Awaiting FPL")).toHaveCount(2);
+  await expect(live).not.toContainText("98,765");
 });

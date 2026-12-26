@@ -3,6 +3,8 @@ import {
   bonusAwarded,
   bonusFromBps,
   liveTotal,
+  seasonTotal,
+  transferDifference,
   matchState,
   playerState,
   provisionalBonus,
@@ -180,4 +182,20 @@ test.describe("captaincy and points", () => {
     // FPL's week is gross and its total net of the hit: 100 before the week, 61 points, a 4-point hit
     expect(liveTotal(157, 61, 65)).toBe(100 + 65 - 4);
   });
+});
+
+test("transfer comparisons deduct the hit once and keep missing scores pending", () => {
+  const player = (points: number | null) => ({ points, name: "Player", photo: "" });
+  expect(transferDifference([{ out: player(3), in: player(-1) }, { out: player(0), in: player(7) }], 4)).toBe(-1);
+  expect(transferDifference([{ out: player(null), in: player(3) }], 4)).toBeNull();
+});
+
+test("a live hit counts once across the closed week, summary and pending picks fallbacks", () => {
+  const entry = { points: 992, eventPoints: 15, ranks: { rankGw: 17, rank: null, gwRank: null, rankCheckedAt: "" } };
+  const pending = { event: 17, points: 0, total_points: 981, rank: null, event_transfers: 3, event_transfers_cost: 4, points_on_bench: 0 };
+  expect(seasonTotal(entry, pending, 15, 981)).toBe(992);
+  expect(seasonTotal(entry, pending, 16)).toBe(993);
+  const missing = { ...entry, points: null };
+  expect(seasonTotal(missing, pending, 15)).toBe(992);
+  expect(seasonTotal(missing, { ...pending, rank: 42, total_points: 977 }, 0)).toBe(977);
 });

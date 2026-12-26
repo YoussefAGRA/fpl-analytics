@@ -1,11 +1,11 @@
 import "server-only";
 import { getMeta } from "./data";
-import { bootstrap, entry, entryPicks, FplError, gwFixtures, gwLive, type Boot } from "./fpl";
+import { bootstrap, entry, entryPicks, entryTransfers, previousWeeks, FplError, gwFixtures, gwLive, type Boot } from "./fpl";
 import { matchSides, type GameweekView } from "./gameweek";
 import {
   bonusAwarded,
   bonusByMatch,
-  liveTotal,
+  seasonTotal,
   matchState,
   playerState,
   POS_OF_TYPE,
@@ -18,6 +18,7 @@ import {
   type LivePlayer,
   type LiveView,
   type PlayerLive,
+  type TransferPair,
 } from "./live";
 
 const PHOTO = (code: number) => `https://resources.premierleague.com/premierleague25/photos/players/110x140/${code}.png`;
@@ -79,10 +80,31 @@ export async function readGameweek(boot: Boot, gw: number) {
   return { fixtures, live, awarded, bonus, byTeam, code, score, matches, clock };
 }
 
+/** Compare unmultiplied points from the same scoring feed as the pitch, including players who left. */
+export async function buildTransfers(id: number, gw: number): Promise<TransferPair[]> {
+  const { boot, gw: current } = await currentGameweek();
+  if (gw > current) throw new FplError(404);
+  const transfers = (await entryTransfers(id, current)).filter((t) => t.event === gw);
+  if (!transfers.length) return [];
+  const { live, bonus } = await readGameweek(boot, gw);
+  const player = (element: number) => {
+    const el = boot.elements.get(element);
+    const points = live.get(element)?.stats.total_points;
+    return {
+      name: el?.name ?? `#${element}`,
+      photo: el ? PHOTO(el.code) : "",
+      points: points == null ? null : points + (bonus.get(element) ?? 0),
+    };
+  };
+  return transfers.map((t) => ({ out: player(t.element_out), in: player(t.element_in) }));
+}
+
 /** One team's gameweek as it stands (lot 8): FPL's live points, provisional bonus, projected substitutions. */
 export async function buildLive(id: number): Promise<LiveView> {
   const { boot, gw } = await currentGameweek();
-  const [who, picks, g] = await Promise.all([entry(id), entryPicks(id, gw), readGameweek(boot, gw)]);
+  const [who, picks, g, history] = await Promise.all([
+    entry(id), entryPicks(id, gw), readGameweek(boot, gw), previousWeeks(id, gw).catch(() => null),
+  ]);
   if (!picks) throw new FplError(404);
   const { live, bonus, byTeam, code } = g;
   const t = g.score(picks.picks, picks.active_chip);
@@ -128,6 +150,9 @@ export async function buildLive(id: number): Promise<LiveView> {
 
   const eh = picks.entry_history;
   const hits = eh.event_transfers_cost ?? 0;
+  // Picks may still contain last week's total with no hit deducted. Prefer the closed week as a baseline.
+  const previous = history?.find((h) => h.gw === gw - 1);
+  const total = seasonTotal(who, eh, t.points, previous?.total);
   return {
     gw,
     id,
@@ -138,7 +163,12 @@ export async function buildLive(id: number): Promise<LiveView> {
     points: t.points,
     net: t.points - hits,
     benchPoints: t.benchPoints,
-    total: liveTotal(eh.total_points, eh.points, t.points),
+    total,
+    transfers: eh.event_transfers,
+    history,
+    leagues: who.leagues.filter((l) => !l.open)
+      .sort((a, b) => (a.teams ?? Infinity) - (b.teams ?? Infinity))
+      .map(({ id, name }) => ({ id, name })),
     ...who.ranks,
     // The bootstrap and the team summary can roll over at different times.
     gwRank: who.ranks.rankGw === gw ? who.ranks.gwRank : null,

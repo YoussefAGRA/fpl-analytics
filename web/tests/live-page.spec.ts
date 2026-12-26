@@ -34,6 +34,7 @@ const players: LivePlayer[] = [
 ];
 
 const view: LiveView = {
+  transfers: 3, leagues: [], history: [{ gw: 15, rank: 120000, gw_rank: 76543, transfers: 1, cost: 0, points: 52, chip: "bboost" }],
   gw: 16, id: 123, team: "Test XI", manager: "Test Manager", chip: null, hits: 4, points: 50, net: 46, benchPoints: 2, total: 1046,
   rank: 123456, gwRank: 98765, rankGw: 16, rankCheckedAt: "2026-12-21T20:02:00Z", counts: { done: 4, live: 4, upcoming: 3 }, pending: false, players,
   matches: [
@@ -56,12 +57,10 @@ test("a team's live gameweek", async ({ page }) => {
   await expect(head).toContainText("4 played");
   await expect(head).toContainText("4 playing now");
   await expect(head).toContainText("3 still to play");
-  const table = page.getByRole("region", { name: "Points table" });
-  await expect(table.locator("tbody").first().locator("tr")).toHaveCount(12); // the group label and 11 who count
-  await expect(table).toContainText("9 ×2 = 18");
-  await expect(table).toContainText("Bonus (provisional) +3");
-  await expect(table).toContainText("came on");
-  await expect(table).toContainText("went off");
+  await expect(page.getByRole("region", { name: "Points table" })).toHaveCount(0);
+  await expect(page.getByRole("img", { name: /Fwd A.*captain.*18 points/ })).toBeVisible();
+  await expect(page.getByRole("img", { name: /Back D.*came on/ })).toBeVisible();
+  await expect(page.getByRole("img", { name: /Back B.*went off/ })).toBeVisible();
   await expect(page.locator("#live-matches")).toContainText("Live 63'");
   const cards = page.locator("[data-pitch-card]");
   await expect(cards).toHaveCount(15);
@@ -120,10 +119,14 @@ test("the newest official ranks follow the same team between My Team and Live", 
   const live = page.locator('section[aria-labelledby="live-team"]:visible');
   await expect(live).toContainText("3,373,205");
   await expect(live).toContainText("5,067,296");
+  await live.locator("summary").click();
   const checked = await live.getByText(/FPL · checked/).first().innerText();
   await nav.getByRole("link", { name: "My team" }).click();
   await expect(panel).toContainText("3,373,205");
   await expect(panel).toContainText(checked);
+  await panel.getByRole("button", { name: /Overall rank/ }).click();
+  await expect(page.getByRole("dialog")).toContainText("3,373,205");
+  await page.keyboard.press("Escape");
   await expect(page.locator("#season tbody tr").first()).toContainText("5,067,296");
   await expect(page.locator("#season tbody tr").first()).toContainText("3,373,205");
   // An older server response must not roll the displayed rank back.
@@ -144,4 +147,66 @@ test("an unpublished rank stays pending instead of showing a past gameweek", asy
   const live = page.locator('section[aria-labelledby="live-team"]:visible');
   await expect(live.getByText("Awaiting FPL")).toHaveCount(2);
   await expect(live).not.toContainText("98,765");
+});
+
+test("rank history, transfer comparisons and live league selection", async ({ page }) => {
+  const errors = watchErrors(page);
+  const leagues = [{ id: 7, name: "Friends" }, { id: 8, name: "Family" }];
+  const team = {
+    ...view, read: true, lastRank: 2, liveRank: 1, monthTotal: 230, chip: "3xc",
+    captain: { name: "Fwd A", upcoming: true },
+  };
+  await page.route("**/api/live/123", (r) => r.fulfill({ json: { ...view, leagues } }));
+  await page.route("**/api/league/*", (r) => r.fulfill({ json: {
+    gw: view.gw, name: "Friends", month: "December", teams: r.request().url().includes("/7?") ? [team] : [{ ...team, monthTotal: 190 }],
+  } }));
+  const pair = (a: number, b: number) => ({ out: { name: "Sold", points: a, photo: "" }, in: { name: "Bought", points: b, photo: "" } });
+  await page.route("**/api/live/123/transfers?gw=16", (r) => r.fulfill({ json: [pair(2, 0), pair(3, 1), pair(9, 0)] }));
+  await page.route("**/api/live/123/transfers?gw=15", (r) => r.fulfill({ json: [pair(1, 7)] }));
+  await page.addInitScript(() => window.localStorage.setItem("fpl-edge:entry", "123"));
+  await page.goto("/live");
+  const me = page.locator("tr[data-mine]");
+  await expect(me).toContainText("230");
+  await expect(me).toContainText("TC");
+  await expect(me).toContainText("Fwd A");
+  await checkShown(page, "live standings", errors);
+  await page.getByRole("combobox", { name: "Mini-league" }).selectOption("8");
+  await expect(me).toContainText("190");
+  await expect(page.evaluate(() => localStorage.getItem("fpl-edge:league"))).resolves.toBe("8");
+  await page.getByRole("button", { name: /Overall rank/ }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("3,456");
+  await expect(dialog).toContainText("BB");
+  await checkShown(page, "season history", errors);
+  await dialog.getByRole("button", { name: /GW15 transfers/ }).click();
+  await expect(dialog).toContainText("+6 pts");
+  await dialog.getByRole("button", { name: "Back to history" }).click();
+  await expect(dialog).toContainText("Season history");
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: /^Transfers/ }).click();
+  await expect(dialog).toContainText("-17 pts");
+  await checkShown(page, "transfers", errors);
+  await dialog.getByRole("button", { name: "Close" }).click();
+  await expect(dialog).toHaveCount(0);
+});
+
+test("a partial transfer feed never produces a misleading difference", async ({ page }) => {
+  await page.addInitScript(() => window.localStorage.setItem("fpl-edge:entry", "123"));
+  await page.route("**/api/live/123", (r) => r.fulfill({ json: { ...view, history: null } }));
+  await page.route("**/api/live/123/transfers?gw=16", (r) => r.fulfill({ json: [] }));
+  await page.goto("/live");
+  await page.getByRole("button", { name: /^Transfers/ }).click();
+  await expect(page.getByRole("dialog")).toContainText("Retry");
+  await expect(page.getByText("Net difference")).toHaveCount(0);
+});
+
+test("unlimited transfers use the transfer log even if the official count is zero", async ({ page }) => {
+  await page.addInitScript(() => window.localStorage.setItem("fpl-edge:entry", "123"));
+  await page.route("**/api/live/123", (r) => r.fulfill({ json: { ...view, hits: 0, transfers: 0, chip: "wildcard" } }));
+  await page.route("**/api/live/123/transfers?gw=16", (r) => r.fulfill({ json: [{
+    out: { name: "Sold", points: 2, photo: "" }, in: { name: "Bought", points: 8, photo: "" },
+  }] }));
+  await page.goto("/live");
+  await page.getByRole("button", { name: /^Transfers/ }).click();
+  await expect(page.getByRole("dialog")).toContainText("+6 pts");
 });

@@ -11,10 +11,11 @@ type CardProps = {
   armband?: "C" | "TC" | "V";
   change?: "In" | "On" | "Off";
   status?: { text: string; live: boolean };
+  description?: string;
   profile?: { href: string; title: string };
 };
 
-export function PitchCard({ name, photo, kit, value, armband, change, status, profile }: CardProps) {
+export function PitchCard({ name, photo, kit, value, armband, change, status, description, profile }: CardProps) {
   const initials = name.split(/[\s.-]+/).filter(Boolean).slice(0, 2).map((word) => word[0]).join("");
   const content = (
     <span data-pitch-card className={styles.card} style={{ "--shirt": kit } as CSSProperties} data-live={status?.live || undefined}>
@@ -32,7 +33,7 @@ export function PitchCard({ name, photo, kit, value, armband, change, status, pr
     </span>
   );
 
-  if (!profile) return <div className={styles.slot}>{content}</div>;
+  if (!profile) return <div className={styles.slot} role={description ? "img" : undefined} aria-label={description}>{content}</div>;
   const role = armband && { C: "captain", TC: "triple captain", V: "vice-captain" }[armband];
   return (
     <Link className={styles.slot} href={profile.href} title={profile.title}>
@@ -42,14 +43,14 @@ export function PitchCard({ name, photo, kit, value, armband, change, status, pr
   );
 }
 
-export function PitchBoard({ rows, bench, boosted, decorative }: {
+export function PitchBoard({ rows, bench, boosted, live }: {
   rows: ReactNode[][];
   bench: ReactNode[];
   boosted?: boolean;
-  decorative?: boolean;
+  live?: boolean;
 }) {
   return (
-    <div className={styles.board} aria-hidden={decorative}>
+    <div className={styles.board} data-live-board={live || undefined}>
       <div className={`turf ${styles.field}`}>
         {rows.map((row, i) => row.length > 0 && <div key={i} className={styles.row}>{row}</div>)}
       </div>

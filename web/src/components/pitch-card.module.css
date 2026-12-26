@@ -214,3 +214,14 @@
   a.slot .card { transition: transform 160ms ease-out; }
   a.slot:is(:hover, :focus-visible) .card { transform: translateY(-3px); }
 }
+
+/* Keep the live summary, XI and bench together, including match status under each score. */
+.board[data-live-board] .slot { max-width: clamp(53px, min(18cqw, 7.4svh), 86px); }
+.board[data-live-board] .field { gap: 6px; }
+.board[data-live-board] .field, .board[data-live-board] .bench { padding-block: 6px; }
+.board[data-live-board] .label { padding-top: 24cqw; }
+.board[data-live-board] .caption { margin-bottom: 2px; }
+
+@media (min-width: 640px) {
+  .board[data-live-board] .slot { max-width: 86px; }
+}

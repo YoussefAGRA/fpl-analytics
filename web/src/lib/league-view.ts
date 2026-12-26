@@ -1,12 +1,12 @@
 import "server-only";
-import { entry, entryPicks, entryTotals, leagueTable, mapLimit } from "./fpl";
-import { leagueTotal, matchPlayers, ownership, rankTeams, totalBefore, type LeagueList, type LeagueTeam, type LeagueView } from "./league";
-import { bonusByMatch, POS_OF_TYPE } from "./live";
+import { entry, entryPicks, previousWeeks, leagueTable, mapLimit } from "./fpl";
+import { matchPlayers, ownership, rankTeams, totalBefore, type LeagueList, type LeagueTeam, type LeagueView } from "./league";
+import { bonusByMatch, liveTotal, POS_OF_TYPE, seasonTotal } from "./live";
 import { currentGameweek, readGameweek } from "./live-view";
 
 /** FPL's calls under way at once for one league */
 const AT_ONCE = 8;
-/** picks are settled at the deadline, and only the points before the week are read with them */
+/** Picks and transfer costs are settled at the deadline. */
 const PICKS_MAX_AGE = 6 * 3600;
 
 /** The classic leagues of a team: those created by managers first, smallest first, then FPL's own. */
@@ -21,9 +21,15 @@ export async function buildLeagueList(id: number): Promise<LeagueList> {
 type Row = Pick<LeagueTeam, "id" | "team" | "manager" | "lastRank"> & { rank: number | null; total: number; week: number };
 
 /** A league's first fifty teams as the gameweek stands (lot 9), and the team `me` if it plays there further down. */
-export async function buildLeague(id: number, me: number | null): Promise<LeagueView> {
+export async function buildLeague(id: number, me: number | null, summary = false): Promise<LeagueView> {
   const { boot, gw } = await currentGameweek();
-  const [table, g, who] = await Promise.all([leagueTable(id), readGameweek(boot, gw), me == null ? null : entry(me, 600).catch(() => null)]);
+  const phase = summary && boot.phases.find((p) => p.id !== 1 && p.start_event <= gw && gw <= p.stop_event);
+  const [table, g, who, month] = await Promise.all([
+    leagueTable(id), readGameweek(boot, gw), me == null ? null : entry(me, 600).catch(() => null),
+    phase ? leagueTable(id, phase.id).catch(() => null) : null,
+  ]);
+  // FPL orders each phase separately. A team in the season top 50 may be absent from the month's first page.
+  const monthly = new Map(month?.rows.map((r) => [r.id, r]));
   if (table.start > gw) throw Object.assign(new Error("league not started"), { status: 425, start: table.start });
 
   const rows: Row[] = [...table.rows];
@@ -38,7 +44,9 @@ export async function buildLeague(id: number, me: number | null): Promise<League
       // no picks may only mean that FPL has not published them yet: ask again after five minutes
       const p = (await entryPicks(r.id, gw, PICKS_MAX_AGE)) ?? (await entryPicks(r.id, gw));
       if (!p) return { team: { ...base, ...official }, multiplier: null };
-      const offset = table.start > 1 ? totalBefore(await entryTotals(r.id), table.start) : 0;
+      const outside = !listed && r.id === me;
+      const offset = outside && table.start > 1 ? totalBefore(await previousWeeks(r.id, gw), table.start) : 0;
+      const period = monthly.get(r.id);
       const t = g.score(p.picks, p.active_chip);
       const eh = p.entry_history;
       const hits = eh.event_transfers_cost ?? 0;
@@ -49,7 +57,9 @@ export async function buildLeague(id: number, me: number | null): Promise<League
         points: t.points,
         hits,
         net: t.points - hits,
-        total: leagueTotal(eh.total_points - eh.points, offset, t.points),
+        // Standings already account for the league start and hits. Replace only the gross gameweek score.
+        total: outside && who ? seasonTotal(who, eh, t.points) - offset : liveTotal(r.total, r.week, t.points),
+        monthTotal: period ? liveTotal(period.total, period.week, t.points) : null,
         chip: p.active_chip,
         captain:
           t.captain == null
@@ -57,6 +67,7 @@ export async function buildLeague(id: number, me: number | null): Promise<League
             : {
                 name: boot.elements.get(t.captain)?.name ?? `#${t.captain}`,
                 mult,
+                upcoming: t.players.get(t.captain)?.state === "upcoming",
                 points: (t.players.get(t.captain)?.points ?? 0) * mult,
                 moved: t.captain !== picked,
               },
@@ -83,13 +94,14 @@ export async function buildLeague(id: number, me: number | null): Promise<League
     gw,
     id,
     name: table.name,
+    month: phase ? phase.name : undefined,
     more: table.more,
     start: table.start,
     teams: rankTeams(shown.map((r) => r.team)),
     outside: read.length > table.rows.length ? read[table.rows.length].team : null,
     me: reader ? me : null,
     average: known.length ? known.reduce((t, r) => t + r.team.points, 0) / known.length : null,
-    matches: g.matches.map((m) => ({
+    matches: summary ? [] : g.matches.map((m) => ({
       ...m,
       players: m.state === "upcoming" ? [] : matchPlayers(m.id, live, bonus.get(m.id) ?? new Map(), owned, reader?.multiplier ?? null, info),
     })),

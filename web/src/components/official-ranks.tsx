@@ -27,9 +27,7 @@ export function useOfficialRanks(id: number | undefined, own?: OfficialRanks | n
 
 export function RankStat({ ranks, gw }: { ranks?: OfficialRanks | null; gw?: number }) {
   const rank = gw == null ? ranks?.rank : ranks?.rankGw === gw ? ranks.gwRank : null;
-  const checked = ranks?.rankCheckedAt && new Date(ranks.rankCheckedAt).toLocaleString("en-GB", {
-    day: "numeric", month: "short", hour: "2-digit", minute: "2-digit",
-  });
+  const checked = checkedAt(ranks);
   return (
     <Stat
       label={gw == null ? "Overall rank" : "Gameweek rank"}
@@ -37,4 +35,10 @@ export function RankStat({ ranks, gw }: { ranks?: OfficialRanks | null; gw?: num
       sub={rank == null ? "Awaiting FPL" : checked ? `FPL · checked ${checked}` : "Official FPL rank"}
     />
   );
+}
+
+export function checkedAt(ranks?: OfficialRanks | null) {
+  return ranks?.rankCheckedAt && new Date(ranks.rankCheckedAt).toLocaleString("en-GB", {
+    day: "numeric", month: "short", hour: "2-digit", minute: "2-digit",
+  });
 }

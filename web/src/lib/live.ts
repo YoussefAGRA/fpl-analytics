@@ -2,7 +2,8 @@
 // substitutions, captaincy and chips. Pure functions over the shapes of the public FPL API, shared by the live
 // route and the mini-leagues (lib/league.ts), and tested in tests/live-logic.spec.ts. No framework imports here.
 
-import type { OfficialRanks } from "./types";
+import type { Entry, EntryHistory } from "./fpl";
+import type { EntryHistoryRow, OfficialRanks } from "./types";
 
 export type Pos = "GKP" | "DEF" | "MID" | "FWD";
 export const POS_OF_TYPE: Record<number, Pos> = { 1: "GKP", 2: "DEF", 3: "MID", 4: "FWD" };
@@ -197,6 +198,15 @@ export function scoreTeam(picks: FplPick[], chip: string | null, players: Map<nu
  * total net of any hit), so that week is swapped for ours. */
 export const liveTotal = (fplTotal: number, fplWeek: number, ourWeek: number) => fplTotal - fplWeek + ourWeek;
 
+/** Until FPL publishes a rank, picks can still carry last week's total without this week's hit. */
+export function seasonTotal(who: Pick<Entry, "points" | "eventPoints" | "ranks">, eh: EntryHistory, points: number, previous?: number) {
+  if (previous != null) return previous + points - eh.event_transfers_cost;
+  if (who.ranks.rankGw === eh.event && who.points != null && who.eventPoints != null)
+    return liveTotal(who.points, who.eventPoints, points);
+  const pending = eh.rank == null && eh.points === 0;
+  return liveTotal(eh.total_points, eh.points, points) - (pending ? eh.event_transfers_cost : 0);
+}
+
 // ------------------------------------------------------------------ what the live route sends to the browser
 
 export type LiveMatch = {
@@ -233,7 +243,23 @@ export type LivePlayer = {
   matches: number[];
 };
 
+export type SeasonWeek = Pick<EntryHistoryRow, "gw" | "rank" | "gw_rank" | "points" | "transfers" | "cost" | "chip">;
+export type TransferPlayer = { name: string; photo: string; points: number | null };
+export type TransferPair = { out: TransferPlayer; in: TransferPlayer };
+
+export function transferDifference(pairs: TransferPair[], cost: number) {
+  let difference = -cost;
+  for (const pair of pairs) {
+    if (pair.in.points == null || pair.out.points == null) return null;
+    difference += pair.in.points - pair.out.points;
+  }
+  return difference;
+}
+
 export type LiveView = OfficialRanks & {
+  transfers: number;
+  history: SeasonWeek[] | null;
+  leagues: { id: number; name: string }[];
   gw: number;
   id: number;
   team: string;

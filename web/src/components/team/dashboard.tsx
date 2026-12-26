@@ -4,7 +4,8 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Section, Stat } from "@/components/bits";
-import { RankStat, rememberRanks, useOfficialRanks } from "@/components/official-ranks";
+import { GameweekStats } from "@/components/live/gameweek-stats";
+import { checkedAt, RankStat, rememberRanks, useOfficialRanks } from "@/components/official-ranks";
 import { EntryBar, saveEntry, useEntry } from "@/components/entry";
 import { MyTeam } from "@/components/planner/my-team";
 import type { TeamLook } from "@/components/planner/plan-view";
@@ -157,14 +158,18 @@ export function TeamDashboard({
               </p>
             )}
             {entry.unknown.length > 0 && <p className="mt-2 text-sm text-chalk">{entry.unknown.length} player(s) could not be matched to our data.</p>}
-            <div className="mt-8 grid grid-cols-2 gap-x-6 gap-y-6 sm:grid-cols-3">
-              <RankStat ranks={ranks} />
+            {history && last && (
+              <div className="mt-6 rounded-lg bg-stand">
+                <div className="flex flex-wrap justify-between gap-1 px-3 pt-3 text-xs text-chalk-2">
+                  <strong>GW {last.gw}</strong>
+                  {ranks && <span>FPL · checked {checkedAt(ranks)}</span>}
+                </div>
+                <GameweekStats key={entry.id} id={entry.id} weeks={history} />
+              </div>
+            )}
+            <div className="mt-6 grid grid-cols-2 gap-5 sm:grid-cols-4">
+              {!last && <RankStat ranks={ranks} />}
               <Stat label="Total points" value={entry.summary?.points ?? last?.total ?? "–"} />
-              <Stat
-                label={last ? `GW${last.gw} points` : "Last gameweek"}
-                value={last?.points ?? "–"}
-                sub={last?.gw === live ? "so far, still being played" : last?.cost ? `after a ${last.cost}-point hit` : undefined}
-              />
               <Stat label="Team value" value={`£${(entry.summary?.value ?? 0).toFixed(1)}m`} sub="market prices, bank included" />
               <Stat label="In the bank" value={`£${entry.bank.toFixed(1)}m`} />
               <Stat label="Free transfers" value={entry.ft} sub="estimated from your history" />

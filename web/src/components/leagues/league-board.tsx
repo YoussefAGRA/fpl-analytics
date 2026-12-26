@@ -8,9 +8,8 @@ import { LeagueTable } from "@/components/leagues/league-table";
 import { MatchFeed } from "@/components/leagues/match-feed";
 import { fmt, UpdatedBar, useRefresh, type Club } from "@/components/live/parts";
 import { LitPanel } from "@/components/stage";
-import type { LeagueList, LeagueTeam, LeagueView } from "@/lib/league";
+import { LEAGUE_KEY, type LeagueList, type LeagueTeam, type LeagueView } from "@/lib/league";
 
-const LEAGUE_KEY = "fpl-edge:league";
 const NO_ANSWER = "The FPL website did not answer. Try again shortly.";
 
 async function read<T>(url: string): Promise<T> {

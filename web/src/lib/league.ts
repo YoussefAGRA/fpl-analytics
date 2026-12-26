@@ -3,6 +3,8 @@
 // imports here.
 import type { FplLiveElement, LiveMatch, Pos } from "./live";
 
+export const LEAGUE_KEY = "fpl-edge:league";
+
 export type LeagueTeam = {
   id: number;
   team: string;
@@ -18,8 +20,9 @@ export type LeagueTeam = {
   net: number;
   /** the league total as it stands */
   total: number;
+  monthTotal?: number | null;
   chip: string | null;
-  captain: { name: string; mult: number; points: number; moved: boolean } | null;
+  captain: { name: string; mult: number; points: number; moved: boolean; upcoming?: boolean } | null;
   counts: { done: number; live: number; upcoming: number };
   /** false when the team's picks could not be read: FPL's own figures are shown instead */
   read: boolean;
@@ -43,6 +46,7 @@ export type SwingPlayer = {
 export type SwingMatch = LiveMatch & { players: SwingPlayer[] };
 
 export type LeagueView = {
+  month?: string;
   gw: number;
   id: number;
   name: string;

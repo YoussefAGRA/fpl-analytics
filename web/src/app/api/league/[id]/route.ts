@@ -7,10 +7,11 @@ const ID = /^\d{1,10}$/;
 // computed here, stored nowhere. `entry` is optional: the reader's own team.
 export async function GET(req: Request, ctx: RouteContext<"/api/league/[id]">) {
   const { id } = await ctx.params;
-  const entry = new URL(req.url).searchParams.get("entry");
+  const params = new URL(req.url).searchParams;
+  const entry = params.get("entry");
   if (!ID.test(id) || (entry != null && !ID.test(entry))) return Response.json({ error: "League and team IDs are numbers." }, { status: 400 });
   try {
-    return Response.json(await buildLeague(Number(id), entry == null ? null : Number(entry)), { headers: { "Cache-Control": "no-store" } });
+    return Response.json(await buildLeague(Number(id), entry == null ? null : Number(entry), params.get("summary") === "1"), { headers: { "Cache-Control": "no-store" } });
   } catch (e) {
     const { status, start } = e as { status?: number; start?: number };
     if (status === 425)

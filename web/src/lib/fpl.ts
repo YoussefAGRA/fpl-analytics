@@ -66,7 +66,9 @@ const orNull = <T>(p: Promise<T>) =>
     throw e;
   });
 
+type Phase = { id: number; name: string; start_event: number; stop_event: number };
 export type Boot = {
+  phases: Phase[];
   /** the gameweek being played or last played; null before the season starts */
   gw: number | null;
   elements: Map<number, { id: number; code: number; name: string; type: number; team: number }>;
@@ -74,6 +76,7 @@ export type Boot = {
 };
 
 type RawBoot = {
+  phases?: Phase[];
   events: { id: number; is_current: boolean }[];
   elements: { id: number; code: number; web_name: string; element_type: number; team: number }[];
   teams: { id: number; code: number; short_name: string; name: string }[];
@@ -84,6 +87,7 @@ export const bootstrap = () =>
   cached<Boot>("bootstrap", 300, async () => {
     const b = await get<RawBoot>("/bootstrap-static/");
     return {
+      phases: b.phases ?? [],
       gw: b.events.find((e) => e.is_current)?.id ?? null,
       elements: new Map(b.elements.map((e) => [e.id, { id: e.id, code: e.code, name: e.web_name, type: e.element_type, team: e.team }])),
       teams: new Map(b.teams.map((t) => [t.id, { id: t.id, code: t.code, short: t.short_name, name: t.name }])),
@@ -98,7 +102,7 @@ export const gwLive = (gw: number) =>
     return new Map(r.elements.map((e) => [e.id, e]));
   });
 
-export type EntryHistory = { event: number; points: number; total_points: number; event_transfers_cost: number; points_on_bench: number };
+export type EntryHistory = { event: number; rank: number | null; points: number; total_points: number; event_transfers: number; event_transfers_cost: number; points_on_bench: number };
 export type EntryPicks = { active_chip: string | null; picks: FplPick[]; entry_history: EntryHistory };
 
 /** A team's picks, null if it has none this gameweek. Ranks in this response can be days behind the entry summary. */
@@ -160,12 +164,23 @@ export const entry = (id: number, maxAge = 30) =>
     };
   });
 
-/** a team's season total at the end of each gameweek played */
-export const entryTotals = (id: number) =>
-  cached(`history:${id}`, 21_600, async () => {
-    const h = await get<{ current: { event: number; total_points: number }[] }>(`/entry/${id}/history/`);
-    return h.current.map((c) => ({ gw: c.event, total: c.total_points }));
+/** Closed weeks only. The active history row can still show zero points and last week's rank. */
+export const previousWeeks = (id: number, gw: number) =>
+  cached(`history:${id}:${gw}`, 300, async () => {
+    const h = await get<{
+      current: (EntryHistory & { overall_rank: number | null })[];
+      chips: { name: string; event: number }[];
+    }>(`/entry/${id}/history/`);
+    const chips = new Map(h.chips.map((c) => [c.event, c.name]));
+    return h.current.filter((c) => c.event < gw).map((c) => ({
+      gw: c.event, total: c.total_points, points: c.points, rank: c.overall_rank, gw_rank: c.rank,
+      transfers: c.event_transfers, cost: c.event_transfers_cost, chip: chips.get(c.event) ?? null,
+    })).sort((a, b) => a.gw - b.gw);
   });
+
+export const entryTransfers = (id: number, current: number) =>
+  cached(`transfers:${id}:${current}`, 300, () =>
+    get<{ event: number; element_in: number; element_out: number }[]>(`/entry/${id}/transfers/`));
 
 type RawStandings = {
   league: { id: number; name: string; start_event: number };
@@ -180,9 +195,9 @@ export type LeagueTable = {
   more: boolean;
   rows: { id: number; team: string; manager: string; rank: number; lastRank: number; total: number; week: number }[];
 };
-export const leagueTable = (id: number) =>
-  cached<LeagueTable>(`league:${id}`, 120, async () => {
-    const s = await get<RawStandings>(`/leagues-classic/${id}/standings/?page_standings=1`);
+export const leagueTable = (id: number, phase = 1) =>
+  cached<LeagueTable>(`league:${id}:${phase}`, 60, async () => {
+    const s = await get<RawStandings>(`/leagues-classic/${id}/standings/?page_standings=1${phase === 1 ? "" : `&phase=${phase}`}`);
     return {
       id: s.league.id,
       name: s.league.name,

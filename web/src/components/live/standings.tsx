@@ -1,0 +1,122 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { ChevronRight } from "lucide-react";
+import { LEAGUE_KEY, type LeagueTeam, type LeagueView } from "@/lib/league";
+import type { LiveView } from "@/lib/live";
+import { CHIP_SHORT, CHIPS, fmt } from "./parts";
+import styles from "./score.module.css";
+
+export function Standings({ view }: { view: LiveView }) {
+  const [preferred, setPreferred] = useState(() => {
+    try { return Number(window.localStorage.getItem(LEAGUE_KEY)); }
+    catch { return 0; }
+  });
+  const league = view.leagues.find((l) => l.id === preferred) ?? view.leagues[0];
+  return (
+    <section aria-labelledby="live-league" className="min-w-0">
+      <div className="mb-2 flex items-center justify-between">
+        <h2 id="live-league" className="heading text-2xl lg:text-3xl">Mini-league</h2>
+        <Link href="/leagues" className="inline-flex min-h-11 items-center text-sm font-semibold text-chalk-2 hover:text-chalk">
+          All leagues <ChevronRight size={16} aria-hidden />
+        </Link>
+      </div>
+      {league ? <div className="overflow-hidden rounded-xl bg-stand">
+        <div className="flex items-center justify-between gap-2 border-b border-line px-4 py-2">
+          {view.leagues.length > 1 ? (
+            <select aria-label="Mini-league" value={league.id} onChange={(e) => {
+              setPreferred(Number(e.target.value));
+              try { window.localStorage.setItem(LEAGUE_KEY, e.target.value); } catch { /* Storage is optional. */ }
+            }} className="min-h-11 min-w-0 truncate rounded-lg bg-stand-2 px-3 text-base font-semibold">
+              {view.leagues.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
+            </select>
+          ) : <h3 className="min-w-0 truncate py-2 font-semibold">{league.name}</h3>}
+          <span className="shrink-0 text-xs font-semibold text-chalk-2">GW {view.gw}</span>
+        </div>
+        <Table key={`${league.id}-${view.gw}`} league={league.id} entry={view.id} gw={view.gw} updated={view.updated} />
+      </div> : <p className="rounded-xl bg-stand p-5 text-sm text-chalk-2">No classic mini-leagues found for this team.</p>}
+    </section>
+  );
+}
+
+function Table({ league, entry, gw, updated }: { league: number; entry: number; gw: number; updated: string }) {
+  const [data, setData] = useState<LeagueView | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [retry, setRetry] = useState(0);
+  useEffect(() => {
+    const controller = new AbortController();
+    const { signal } = controller;
+    async function load() {
+      try {
+        const r = await fetch(`/api/league/${league}?entry=${entry}&summary=1`, { signal, cache: "no-store" });
+        const result = await r.json();
+        if (!r.ok || result.gw !== gw) throw new Error(result.error || "Standings are updating.");
+        if (!signal.aborted) { setData(result); setError(null); }
+      } catch (e) {
+        if (!signal.aborted) setError(e instanceof Error && !(e instanceof TypeError || e instanceof SyntaxError) ? e.message : "Standings unavailable.");
+      }
+    }
+    void load();
+    return () => controller.abort();
+  }, [entry, league, gw, updated, retry]);
+  return (
+    <>
+      {error && <div role="status" className="flex items-center justify-between gap-3 p-4 text-sm text-chalk-2">
+        <span>{error} {data && "Showing the previous standings."}</span>
+        <button type="button" className="btn-2" onClick={() => { setRetry(retry + 1); setError(null); }}>Retry</button>
+      </div>}
+      {!data && !error && <p role="status" className="p-5 text-sm text-chalk-2">Loading standings…</p>}
+      {data && <>
+        <div className={styles.league}>
+          <table>
+            <caption className="sr-only">{data.name} live standings</caption>
+            <thead><tr>
+              <th>#</th><th>Team · Captain</th><th>In<br />play</th><th>To<br />start</th><th>GW<br />net</th>
+              <th>{data.month?.slice(0, 3) ?? "Month"}</th><th>Total</th>
+            </tr></thead>
+            <tbody>
+              {data.teams.map((t) => <Row key={t.id} team={t} mine={t.id === entry} />)}
+              {data.outside && <Row team={data.outside} mine />}
+            </tbody>
+          </table>
+        </div>
+        {data.teams.length === 0 && <p className="p-4 text-sm text-chalk-2">No teams ranked yet.</p>}
+        <div className="space-y-1 border-t border-line px-4 py-3 text-xs text-chalk-3">
+          <p><span className={styles.band}>C</span> Captain still to start · GW net includes hits</p>
+          {data.more && <p>Live positions cover the first 50 teams.{data.outside && " Your position below them is FPL’s official rank."}</p>}
+          {data.start > 1 && <p>League totals start in GW{data.start}.</p>}
+          {data.teams.some((t) => t.monthTotal == null) && <p>– means FPL hasn’t supplied a figure.</p>}
+        </div>
+      </>}
+    </>
+  );
+}
+
+function Row({ team: t, mine }: { team: LeagueTeam; mine: boolean }) {
+  const rank = t.liveRank ?? t.rank;
+  const delta = rank && t.lastRank ? t.lastRank - rank : 0;
+  return (
+    <tr data-mine={mine || undefined} data-outside={t.liveRank == null || undefined}>
+      <td>{fmt(rank)}
+        {delta !== 0 && <small className={delta > 0 ? "text-signal" : "text-[#ff818a]"}>{delta > 0 ? "↑" : "↓"}{Math.abs(delta)}</small>}
+      </td>
+      <th scope="row">
+        <div className={styles.identity}>
+          {mine && <span className="sr-only">Your team, </span>}
+          <bdi>{t.team}</bdi> <span>· <bdi>{t.manager}</bdi></span>
+        </div>
+        <div className={styles.captain}>
+          {t.chip && <strong title={CHIPS[t.chip]}>{CHIP_SHORT[t.chip] ?? t.chip}</strong>}
+          {t.captain?.upcoming && <span className={styles.band} aria-label="Captain still to start" role="img">C</span>}
+          {t.read ? t.captain?.name ?? "–" : "Picks unavailable"}
+        </div>
+      </th>
+      <td>{t.read ? t.counts.live : "–"}</td>
+      <td>{t.read ? t.counts.upcoming : "–"}</td>
+      <td>{t.read ? t.net : "–"}</td>
+      <td>{fmt(t.monthTotal)}</td>
+      <td>{fmt(t.total)}</td>
+    </tr>
+  );
+}

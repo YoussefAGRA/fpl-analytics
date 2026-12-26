@@ -84,11 +84,14 @@ export function LivePitch({ view, clubs, matches }: { view: LiveView; clubs: Rec
       armband={p.captain ? (p.mult === 3 ? "TC" : "C") : p.vice ? "V" : undefined}
       change={p.sub === "in" ? "On" : p.sub === "out" ? "Off" : undefined}
       status={status(p, matches)}
+      description={[p.name, p.pos, opponents(p, matches, clubs), p.captain ? (p.mult === 3 ? "triple captain" : "captain") : p.vice ? "vice-captain" : "",
+        p.sub === "in" ? "came on" : p.sub === "out" ? "went off" : "", status(p, matches).text,
+        p.counting ? `${p.points * p.mult} points` : `${p.points} points on bench`].filter(Boolean).join(", ")}
     />
   );
   return (
     <PitchBoard
-      decorative
+      live
       rows={ORDER.map((pos) => onPitch.filter((p) => p.pos === pos).map(card))}
       bench={strip.map(card)}
       boosted={bb}

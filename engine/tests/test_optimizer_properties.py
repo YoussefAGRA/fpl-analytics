@@ -58,7 +58,7 @@ def check_plan(res: dict, by: dict, *, squad: list[int], bank: float, ft: int, s
     """`key`: what the XI and the captain are chosen by ("score" = expected points + risk x sd).
     `chips_by_gw`: {gw: chip} for a plan with several chips (lot 3), in place of `chip` and `chip_gw`."""
     assert res["status"] in ("optimal", "time_limit"), res
-    prev, money, free = set(squad), bank, max(1, min(ft, 5))
+    prev, money, free = set(squad), bank, max(0, min(ft, 5))
     sold = banned & set(squad)  # excluded players already owned: never in a squad shown
     paid_price = {p: sell.get(p, by[p]["price"]) for p in squad}
     for k, w in enumerate(res["plan"]):

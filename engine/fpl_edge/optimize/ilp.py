@@ -198,7 +198,7 @@ def solve(players: list[dict], gws: list[int], *, squad: list[int] | None = None
     x0 = {p: int(p in squad) for p in P}
     budget0 = float(R["budget"]) if fresh else float(bank)
     max_ft = 1 + int(R.get("max_extra_ft", 4))
-    ft0 = max(1, min(int(ft), max_ft))
+    ft0 = max(0, min(int(ft), max_ft))  # the manager may have used every free transfer already
     def weeks(name: str) -> set[int]:
         v = chips.get(name)
         return {gws.index(g) for g in ([v] if isinstance(v, int) else list(v or [])) if g in gws}

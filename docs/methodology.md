@@ -129,7 +129,7 @@ Ajusté sur 2022-23 à 2024-25 (40 538 joueurs-journées), vérifié sur 2025-26
 ### Le reste du temps de jeu
 
 Sur les 10 derniers matchs de l'équipe, pondérés par 0,78 par match d'ancienneté :
-- P(60 minutes ou plus | titulaire) = (somme pondérée des 60+ + 4 × 0,92) / (titularisations pondérées + 4) ;
+- P(60 minutes ou plus | titulaire) = (somme pondérée des titularisations de 60 minutes ou plus + 4 × 0,92) / (titularisations pondérées + 4) ;
 - P(entrée en jeu | remplaçant) = (entrées pondérées + 1 × 0,35) / (matchs non titulaires pondérés + 1) ;
 - minutes jouées dans chaque cas, en fraction de 90 : 60 minutes ou plus (bornée à [0,67 ; 1]), titulaire sorti avant (bornée à [0,10 ; 0,66]), remplaçant entré (bornée à [0,03 ; 0,60]).
 
@@ -195,7 +195,7 @@ Chaque journée est simulée 20 000 fois en production (2 500 au backtest). Dans
    - buts du joueur ~ Binomiale(buts de l'équipe, part × f), où part = taux / λ, plafonnée à 0,9 ;
    - passes ~ Binomiale(buts restants de l'équipe, part des passes × f), la part rapportant le xA ajusté aux buts que le joueur ne marque pas.
 4. **Défense** :
-   - clean sheet si l'équipe n'encaisse pas et que le joueur a joué 60 minutes ou plus ;
+   - clean sheet si le joueur a joué au moins 60 minutes et que son équipe n'a encaissé aucun but pendant sa présence sur le terrain ;
    - buts encaissés pendant sa présence ~ Binomiale(buts adverses, f), un point de moins par tranche de 2 pour les gardiens et défenseurs ;
    - arrêts ~ Poisson(arrêts90 × f × λ adverse / base adverse), un point par 3 arrêts ;
    - contributions défensives ~ Binomiale négative (dispersion mesurée par poste), 2 points au seuil (10 pour un défenseur, 12 pour un milieu ou un attaquant), depuis 2025-26 seulement.
@@ -205,6 +205,8 @@ Chaque journée est simulée 20 000 fois en production (2 500 au backtest). Dans
 Le barème appliqué est celui de la saison simulée : celui de l'API FPL en production, celui de chaque saison passée au backtest.
 
 Il sort de chaque joueur et de chaque journée : les points attendus (moyenne), l'écart-type, les quantiles 10 à 90 %, P(8 points ou plus), P(10 ou plus), P(15 ou plus), P(2 ou moins), les minutes attendues, P(jouer), P(60 minutes) et la contribution de chaque composante du score.
+
+Sur une journée double, P(60 minutes) donne la probabilité de jouer au moins 60 minutes dans au moins un des deux matchs. Les deux tirages de temps de jeu sont indépendants dans le modèle. Deux apparitions de 45 minutes ne franchissent donc pas ce seuil.
 
 **Reproductibilité.** En production, chaque match et chaque équipe ont leur propre générateur, tiré de (graine 7, saison, journée, domicile, extérieur, équipe) par `numpy.random.SeedSequence` (`MatchSeeds`). Deux calculs sur les mêmes données donnent les mêmes points, à toute heure et dans n'importe quel ordre des matchs. Un changement dans une équipe ne change que ses propres tirages. Le backtest garde un générateur par journée, de graine fixe, pour rester comparable d'une version à l'autre.
 

@@ -2,8 +2,8 @@
 
 The build keys its random streams by what is simulated (season, gameweek, match, side: simulate.MatchSeeds), so
 two builds on the same inputs draw the same points whatever the hour. The backtest still passes one generator per
-gameweek (walkforward.run, seed 7), and that path must stay bit for bit what it was: the published backtest is
-reproduced from it."""
+gameweek (walkforward.run, seed 7). Its regression totals cover the current scoring rules.
+"""
 import numpy as np
 import pandas as pd
 import pytest
@@ -29,10 +29,10 @@ LF = LeagueFactors(assist_factor=0.8, goal_factor=1.0, pen_rate=0.12, pen_conv=0
                    defcon_r={"GKP": 6.0, "DEF": 5.0, "MID": 4.0, "FWD": 3.0})
 RULES = S.Rules.historical("2025-26")
 
-# Points per player, summed over the 2000 draws of the shared-generator path with default_rng(7), as computed by
-# the code before lot 1.6 (commit 2585c52). Integers, so they do not depend on floating-point summation order.
-LEGACY_TOTALS = [6006, 6821, 6272, 6010, 5669, 6637, 5104, 5244, 4849, 5397, 4695, 5307,
-                 5886, 6276, 5973, 5902, 5825, 6657, 6100, 6475, 5981, 6026, 5430, 6229]
+# Shared-generator regression totals after the on-pitch clean-sheet correction.
+# Against 715c943, only clean-sheet points changed in this fixture (bonus odds are constant).
+EXPECTED_TOTALS = [6138, 6929, 6408, 6034, 5691, 6637, 5188, 5308, 4885, 5410, 4715, 5307,
+                   5998, 6376, 6069, 5916, 5841, 6657, 6200, 6559, 6077, 6045, 5442, 6229]
 
 
 def make_states(teams=TEAMS) -> pd.DataFrame:
@@ -56,12 +56,36 @@ def by_code(out: dict, states: pd.DataFrame) -> dict[int, np.ndarray]:
     return dict(zip(states["code"].astype(int), out["points"]))
 
 
-# ---------------------------------------------------------------------------- backtest path, unchanged
-def test_shared_generator_path_is_unchanged():
-    """walkforward.run passes default_rng(seed_gw): the same draws as before lot 1.6, so the published backtest
-    is still reproduced exactly. If this fails, the backtest would no longer match backtest.json."""
+def test_shared_generator_totals():
     out = sim(np.random.default_rng(7))
-    assert out["points"].sum(1).tolist() == LEGACY_TOTALS
+    assert out["points"].sum(1).tolist() == EXPECTED_TOTALS
+
+
+@pytest.mark.parametrize("keyed", [False, True])
+def test_clean_sheet_depends_on_goals_conceded_while_playing(monkeypatch, keyed):
+    # One away goal. Under the simulator's uniform goal-time assumption a defender
+    # playing 70 minutes keeps his clean sheet in 20/90 of the draws.
+    def one_away_goal(dc, h, a, n, rng):
+        return np.zeros(n, dtype=int), np.ones(n, dtype=int)
+
+    monkeypatch.setattr(S, "_fixture_draws", one_away_goal)
+    states = make_states().query("team_code == 1 and pos == 'DEF'").copy()
+    states["p_start"] = states["p60"] = 1.0
+    states["frac60"] = [70 / 90, 1.0]
+    rng = S.MatchSeeds(SEASON, GW) if keyed else np.random.default_rng(7)
+    result = sim(rng, states, fixtures=[(1, 3)], n=10000)["summary"]
+    assert result["x_clean_sheet"].iloc[0] == pytest.approx(4 * 20 / 90, abs=0.07)
+    assert result["x_clean_sheet"].iloc[1] == 0
+
+
+def test_double_gameweek_needs_sixty_minutes_in_at_least_one_fixture():
+    states = make_states(teams=[1]).iloc[:2].copy()
+    states["p_start"] = 1.0
+    states["p60"] = [0.5, 0.0]
+    states["frac_early"] = 0.5  # two 45-minute appearances never qualify
+    result = sim(S.MatchSeeds(SEASON, GW), states, fixtures=[(1, 3), (7, 1)], n=10000)["summary"]
+    assert result["p_60"].iloc[0] == pytest.approx(0.75, abs=0.02)
+    assert result["p_60"].iloc[1] == 0
 
 
 # ---------------------------------------------------------------------------- keyed streams

@@ -8,8 +8,8 @@ bonus are sampled per player. Expected points are the simulation means.
 
 Random streams: the build passes MatchSeeds, so every match scoreline and every side's players get their own
 generator, keyed by (season, gameweek, match, side). The draws then depend on what is simulated, not on when nor
-on the order of the fixtures. The backtest passes one numpy Generator per gameweek that every fixture shares, as
-it always has, so the published backtest stays reproducible.
+on the order of the fixtures. The backtest passes one numpy Generator per gameweek that every fixture shares, so
+its draws remain reproducible for each version of the model.
 """
 from __future__ import annotations
 
@@ -94,7 +94,7 @@ def simulate_gw(states: pd.DataFrame, fixtures: list[tuple[int, int]], dc: DCMod
     states   : output of players.build_states (one row per player)
     fixtures : list of (home_code, away_code) in this GW (doubles appear twice for a team)
     rng      : MatchSeeds (one stream per match and side: the build) or one Generator that every fixture
-               draws from in turn (the backtest; its draws are unchanged since before MatchSeeds)
+               draws from in turn (the backtest)
     avail    : per-player availability probability for this GW (default 1)
     matchup  : optional {(code, opp_code): multiplier on attacking output}
     returns  : {"points": [players, n] int16 (if keep_draws), "summary": DataFrame}
@@ -160,8 +160,9 @@ def simulate_gw(states: pd.DataFrame, fixtures: list[tuple[int, int]], dc: DCMod
             G = rs.binomial(np.broadcast_to(T, (m, n)), np.clip(share_g * f, 0, 1))
             A = rs.binomial(np.broadcast_to(T, (m, n)) - G, np.clip(share_a * f, 0, 1))
             # ---- defence
-            cs = (C == 0)[None, :] & st60
             conceded = rs.binomial(np.broadcast_to(C, (m, n)), np.clip(f, 0, 1))
+            # A goal after substitution cannot erase a player's clean sheet.
+            cs = (conceded == 0) & st60
             gc = (conceded // 2) * gc_pts[idx][:, None]
             opp_base = dc.baseline(opp)
             sv_mean = s["saves90"].to_numpy()[:, None] * f * (lam_opp / max(opp_base, 1e-6))
@@ -187,7 +188,8 @@ def simulate_gw(states: pd.DataFrame, fixtures: list[tuple[int, int]], dc: DCMod
                 comp[name][idx] += val.mean(1)
             mins[idx] += (f * 90).mean(1)
             p_play[idx] = 1 - (1 - p_play[idx]) * (1 - played.mean(1))
-            p_60[idx] = np.maximum(p_60[idx], st60.mean(1))
+            # At least one qualifying fixture, with independent minutes draws per match.
+            p_60[idx] += (1 - p_60[idx]) * st60.mean(1)
 
     pts = total.astype(float)
     q = np.percentile(pts, [10, 25, 50, 75, 90], axis=1)

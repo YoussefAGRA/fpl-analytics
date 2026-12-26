@@ -36,6 +36,21 @@ test.describe("bonus", () => {
     expect(award([[1, 40], [2, 30], [3, 20], [4, 20]])).toEqual({ 1: 3, 2: 2, 3: 1, 4: 1 });
   });
 
+  test("a kickoff tie adds nothing before 20 minutes, including on the bench", () => {
+    const rows = { identifier: "bps", h: bps([[10, 3], [11, 3]]), a: bps([[20, 3], [21, 3]]) };
+    const at = (minutes: number) => fixture({ minutes, stats: [rows] });
+    for (const minute of [0, 2, 19]) {
+      const bonus = provisionalBonus([at(minute)], new Set());
+      expect(bonus.size).toBe(0);
+      expect(1 + (bonus.get(10) ?? 0)).toBe(1);
+    }
+    expect(provisionalBonus([at(20)], new Set()).get(10)).toBe(3);
+    expect(provisionalBonus([at(20)], new Set([1])).size).toBe(0);
+    // A second fixture just kicking off must not affect the bonus from the first.
+    const first = fixture({ id: 2, finished_provisional: true, minutes: 0, stats: [rows] });
+    expect(provisionalBonus([first, at(2)], new Set()).get(10)).toBe(3);
+  });
+
   test("provisional only where FPL has not added it yet", () => {
     const rows = { identifier: "bps", h: bps([[10, 50], [11, 20]]), a: bps([[20, 35], [21, 5]]) };
     const live = fixture({ id: 1, stats: [rows] });

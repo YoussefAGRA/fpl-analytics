@@ -60,6 +60,9 @@ for (const path of ["/team", "/planner"]) {
     await expect(page.getByRole("heading", { name: "Test XI" })).toBeVisible();
     await expect(page.getByLabel("Your FPL ID")).toHaveCount(0);
     expect(asked, "the slow transfer plan waits to be asked for").toEqual(["/api/entry/123"]);
+    const pitch = page.locator(".turf").first().locator("..");
+    await expect(pitch.locator("a[href^='/players/'] [data-pitch-card]")).toHaveCount(15);
+    await expect(pitch.getByRole("link", { name: /projected points, captain/ })).toHaveCount(1);
     await checkShown(page, `${path} with a team`, errors);
   });
 }

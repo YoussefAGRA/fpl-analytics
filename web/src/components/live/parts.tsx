@@ -3,7 +3,7 @@
 // Pieces shared by the Live page (lot 8) and the mini-leagues (lot 9).
 import { useEffect } from "react";
 import { RefreshCw } from "lucide-react";
-import { PlayerPhoto } from "@/components/player-photo";
+import { PitchBoard, PitchCard } from "@/components/pitch-card";
 import { kickoffLabel } from "@/lib/format";
 import type { LiveMatch, LivePlayer, LiveView, Pos } from "@/lib/live";
 import type { TeamMeta } from "@/lib/types";
@@ -69,67 +69,30 @@ export function opponents(p: LivePlayer, matches: Map<number, LiveMatch>, clubs:
     .join(", ");
 }
 
-function Card({ p, club, matches, counting }: { p: LivePlayer; club?: Club; matches: Map<number, LiveMatch>; counting: boolean }) {
-  const s = status(p, matches);
-  const shown = counting ? p.points * Math.max(1, p.mult) : p.points;
-  return (
-    <div className="flex max-w-20 min-w-0 flex-1 flex-col items-center @lg:w-26 @4xl:w-32 @lg:max-w-none @lg:flex-none">
-      <span className="relative">
-        <PlayerPhoto src={p.photo} name={p.name} size={100} className="aspect-[11/14] h-auto! w-[46px]! @lg:w-[76px]! @4xl:w-[100px]!" />
-        {(p.captain || p.vice) && (
-          <span
-            className={cn(
-              "absolute -top-1 -right-1 grid size-5 place-items-center rounded-full text-xs font-bold text-night",
-              p.captain ? "bg-armband" : "bg-chalk",
-            )}
-          >
-            {p.captain ? (p.mult === 3 ? "TC" : "C") : "V"}
-          </span>
-        )}
-        {p.sub && (
-          <span className={cn("absolute -top-1 -left-1 rounded-sm px-1 text-xs font-bold text-night", p.sub === "in" ? "bg-signal" : "bg-flare")}>
-            {p.sub === "in" ? "On" : "Off"}
-          </span>
-        )}
-      </span>
-      <span className="kit slim w-full truncate rounded-t-[6px] bg-night/90 px-1 pl-2 text-center text-xs font-semibold text-chalk" style={{ "--kit": club?.kit } as React.CSSProperties}>
-        {p.name}
-      </span>
-      <span className={cn("num w-full py-0.5 text-center text-lg !leading-[1.2] tab", counting ? "bg-chalk text-night" : "bg-stand-2/90 text-chalk-2")}>{shown}</span>
-      <span className={cn("narrow w-full truncate rounded-b-[6px] bg-night/80 px-1 text-center text-xs tab", s.live ? "text-signal" : "text-chalk-2")}>
-        {s.live && <span aria-hidden className="mr-1 inline-block size-1.5 rounded-full bg-signal align-middle" />}
-        {s.text}
-      </span>
-    </div>
-  );
-}
-
 export function LivePitch({ view, clubs, matches }: { view: LiveView; clubs: Record<number, Club>; matches: Map<number, LiveMatch> }) {
   const bb = view.chip === "bboost";
   // the pitch shows who counts; the strip beneath, the bench and anyone substituted off
   const onPitch = bb ? view.players.filter((p) => p.position <= 11) : view.players.filter((p) => p.counting);
   const strip = bb ? view.players.filter((p) => p.position > 11) : view.players.filter((p) => !p.counting);
+  const card = (p: LivePlayer) => (
+    <PitchCard
+      key={p.id}
+      name={p.name}
+      photo={p.photo}
+      kit={clubs[p.team]?.kit}
+      value={p.counting ? p.points * Math.max(1, p.mult) : p.points}
+      armband={p.captain ? (p.mult === 3 ? "TC" : "C") : p.vice ? "V" : undefined}
+      change={p.sub === "in" ? "On" : p.sub === "out" ? "Off" : undefined}
+      status={status(p, matches)}
+    />
+  );
   return (
-    <div className="@container overflow-hidden rounded-xl" aria-hidden>
-      <div className="turf relative space-y-3 px-1 py-4 @lg:space-y-5 @lg:py-6">
-        <div className="absolute inset-x-[12%] top-0 h-[16%] border-x-2 border-b-2 border-white/15" />
-        {ORDER.map((pos) => (
-          <div key={pos} className="relative flex justify-center gap-0.5 @sm:gap-1 @lg:gap-4 @3xl:justify-evenly @3xl:px-8">
-            {onPitch
-              .filter((p) => p.pos === pos)
-              .map((p) => (
-                <Card key={p.id} p={p} club={clubs[p.team]} matches={matches} counting />
-              ))}
-          </div>
-        ))}
-      </div>
-      <div className="flex items-start justify-center gap-1 bg-stand-2 px-1 py-3 @lg:gap-4">
-        <span className="self-center pr-1 text-xs text-chalk-3">{bb ? "Bench (boosted)" : "Bench"}</span>
-        {strip.map((p) => (
-          <Card key={p.id} p={p} club={clubs[p.team]} matches={matches} counting={bb} />
-        ))}
-      </div>
-    </div>
+    <PitchBoard
+      decorative
+      rows={ORDER.map((pos) => onPitch.filter((p) => p.pos === pos).map(card))}
+      bench={strip.map(card)}
+      boosted={bb}
+    />
   );
 }
 

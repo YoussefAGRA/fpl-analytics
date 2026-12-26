@@ -61,12 +61,17 @@ export function bonusAwarded(live: Iterable<Pick<FplLiveElement, "explain">>): S
   return out;
 }
 
+// https://fantasy.premierleague.com/help/new — the opening BPS totals are often tied across both XIs.
+const BONUS_START_MINUTE = 20;
+
 /** Bonus not yet in FPL's points, match by match: matches under way, or finished before FPL adds the bonus. Once
  * FPL adds it (`awarded`), it is part of the player's total_points and nothing is added here. */
 export function bonusByMatch(fixtures: FplFixture[], awarded: Set<number>): Map<number, Map<number, number>> {
   const out = new Map<number, Map<number, number>>();
   for (const f of fixtures) {
-    if (matchState(f) === "upcoming" || awarded.has(f.id)) continue;
+    const state = matchState(f);
+    if (state === "upcoming" || awarded.has(f.id)) continue;
+    if (state === "live" && !(f.minutes >= BONUS_START_MINUTE)) continue;
     const bps = f.stats.find((s) => s.identifier === "bps");
     if (bps) out.set(f.id, bonusFromBps([...bps.h, ...bps.a]));
   }

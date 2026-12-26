@@ -1,0 +1,216 @@
+.board {
+  container-type: inline-size;
+  overflow: hidden;
+  border-radius: 20px;
+  background: var(--color-stand);
+}
+
+.field, .bench {
+  padding: clamp(10px, 3cqw, 24px) clamp(6px, 2cqw, 20px);
+}
+
+.field {
+  position: relative;
+  display: grid;
+  gap: clamp(8px, 2.3cqw, 22px);
+}
+
+.field::before, .field::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  border: 1.5px solid #ffffff26;
+}
+
+.field::before {
+  inset: 0 24% auto;
+  height: 17%;
+  border-top: none;
+}
+
+.field::after {
+  width: 29%;
+  aspect-ratio: 1;
+  bottom: 0;
+  left: 50%;
+  border-radius: 50%;
+  transform: translate(-50%, 50%);
+}
+
+.row {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  justify-content: center;
+  gap: clamp(4px, 1.6cqw, 24px);
+}
+
+.bench {
+  position: relative;
+  background: linear-gradient(#202126, #111115);
+  border-top: 1px solid #ffffff20;
+}
+
+.caption {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .13em;
+  text-transform: uppercase;
+  color: var(--color-chalk-2);
+}
+
+.caption::before, .caption::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: #ffffff21;
+}
+
+.slot {
+  container-type: inline-size;
+  min-width: 0;
+  flex: 1 1 0;
+  max-width: clamp(58px, 21cqw, 118px);
+  border-radius: 14px;
+}
+
+.card {
+  --radius: clamp(10px, 17cqw, 19px);
+  display: block;
+  position: relative;
+  padding-top: 51cqw;
+  isolation: isolate;
+  text-align: center;
+  color: white;
+  filter: drop-shadow(0 4px 4px #0004);
+}
+
+/* The lit backplate starts below the player's hair. Only the bottom corners clip the cutout. */
+.card::before {
+  content: "";
+  position: absolute;
+  inset: 24cqw 0 0;
+  border-radius: var(--radius);
+  background:
+    linear-gradient(120deg, #ffffff1c 0 19%, transparent 19% 24%, #ffffff0d 24% 28%, transparent 28%),
+    radial-gradient(ellipse 90% 68% at 50% 16%, var(--shirt, #374351), transparent),
+    #101419;
+  box-shadow: inset 0 1px 1px #ffffff6b, inset 0 0 0 1px #ffffff25;
+}
+
+.portrait {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 0 0 var(--radius) var(--radius);
+}
+
+.photo {
+  position: relative;
+  left: -16%;
+  width: 132%;
+  filter: drop-shadow(0 3px 4px #0009);
+}
+
+.label {
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  align-items: center;
+  padding: 31cqw 2px clamp(5px, 7cqw, 8px);
+  border-radius: 0 0 var(--radius) var(--radius);
+  background: linear-gradient(transparent 12cqw, #08090c9e 34cqw, #08090c 83cqw);
+}
+
+.initials {
+  display: block;
+  padding-top: 28cqw;
+  font-size: 34cqw;
+  font-weight: 800;
+  letter-spacing: -.04em;
+}
+
+.photo + .initials { display: none; }
+
+@container (min-width: 560px) {
+  .row {
+    width: min(100%, 1024px);
+    margin-inline: auto;
+    justify-content: space-evenly;
+  }
+}
+
+.name, .status {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-stretch: 80%;
+  font-size: clamp(11px, 17cqw, 16px);
+  line-height: 1.25;
+}
+
+.name {
+  font-weight: 750;
+  letter-spacing: -.02em;
+  text-shadow: 0 1px 3px #000, 0 0 6px #000;
+}
+
+.name[data-long] { font-stretch: 75%; letter-spacing: -.04em; }
+
+.value {
+  margin-top: 3px;
+  padding: 2px 7px;
+  min-width: 53%;
+  font-size: clamp(13px, 21cqw, 19px);
+  line-height: 1.05;
+  font-weight: 820;
+  letter-spacing: -.04em;
+  border-radius: 999px;
+  color: #090a0d;
+  background: white;
+}
+
+.bench:not([data-boosted]) .value { background: #33353e; color: white; }
+.bench[data-boosted] .caption, .card[data-live] .status { color: var(--color-signal); }
+.card[data-live] .value { background: var(--color-signal); color: #050708; }
+
+.status {
+  margin-top: 3px;
+  color: var(--color-chalk-2);
+  font-size: clamp(10px, 15cqw, 13px);
+  font-weight: 580;
+}
+
+.armband, .change {
+  position: absolute;
+  z-index: 1;
+  top: 10cqw;
+  padding: 0 3px;
+  height: clamp(17px, 25cqw, 25px);
+  min-width: clamp(17px, 25cqw, 25px);
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  background: white;
+  color: #050708;
+  font-weight: 800;
+  font-size: clamp(10px, 15cqw, 14px);
+  line-height: 1;
+  box-shadow: 0 2px 4px #0006;
+}
+
+.armband { right: -1px; }
+.armband[data-role="V"] { color: white; background: #151820; border: 1px solid #ffffffad; }
+.change { left: -1px; background: var(--color-signal); }
+.change[data-off] { background: var(--color-flare); }
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  a.slot .card { transition: transform 160ms ease-out; }
+  a.slot:is(:hover, :focus-visible) .card { transform: translateY(-3px); }
+}

@@ -13,7 +13,7 @@ export default function LivePage() {
     <>
       <PageTitle
         title="Live"
-        sub="Your points as the gameweek is played, straight from FPL: provisional bonus while it is not yet added, automatic substitutions once they are certain, and who is still to play. Updated every minute during matches."
+        sub="Follow your points, automatic substitutions and players still to play. Provisional bonus starts after 20 minutes. Scores refresh every minute during matches."
       />
       <LiveBoard clubs={liveClubs()} />
     </>

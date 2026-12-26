@@ -1,11 +1,10 @@
 import { TeamBadge } from "@/components/team-badge";
 import { litColor } from "@/lib/color";
-import { dayLabel, kickoffLabel, pct } from "@/lib/format";
+import { dayLabel, kickoffLabel, num, pct } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { Fixture, TeamRow } from "@/lib/types";
 
-/** Predicted fixture: expected goals each side, home / draw / away bar, the predicted score (the likeliest score of the
- * likeliest result), the likeliest exact scores, clean-sheet odds. */
+/** Pre-match projections. Live and final scores are rendered separately in FixtureWeeks. */
 export function FixtureRow({ f, teams }: { f: Fixture; teams: Map<number, TeamRow> }) {
   const h = teams.get(f.home);
   const a = teams.get(f.away);
@@ -13,20 +12,23 @@ export function FixtureRow({ f, teams }: { f: Fixture; teams: Map<number, TeamRo
   // the picked result reads brighter; older snapshots have no pick, and nothing is emphasised
   const picked = (side: "home" | "draw" | "away") => (f.pick === side ? "font-semibold text-chalk" : undefined);
   return (
-    <li data-pick={f.pick} className="versus rounded-lg px-4 pt-5 pb-4" style={{ "--home": litColor(h), "--away": litColor(a) } as React.CSSProperties}>
+    <li data-fixture={f.id} className="versus rounded-lg px-4 pt-5 pb-4" style={{ "--home": litColor(h), "--away": litColor(a) } as React.CSSProperties}>
       <div className="flex items-center justify-between gap-2">
         <TeamBadge team={h} size={48} />
-        <div className="text-center">
-          <div className="num text-4xl">
-            <span className="sr-only">Predicted score </span>
-            {f.score[0]}
-            <span className="px-0.5">–</span>
-            {f.score[1]}
-          </div>
-          <div className="mt-2 text-sm text-chalk-2">{kickoffLabel(f.kickoff)}</div>
-        </div>
+        <span className="text-sm text-chalk-2">{kickoffLabel(f.kickoff)}</span>
         <TeamBadge team={a} size={48} />
       </div>
+      <dl className="mt-3 grid grid-cols-[1fr_4.5rem_1fr] items-center">
+        <dt className="order-2 text-center text-xs font-medium text-chalk-2">Projected goals</dt>
+        <dd className="num order-1 text-3xl">
+          <span className="sr-only">{h?.name} </span>
+          {num(f.xg_home, 2)}
+        </dd>
+        <dd className="num order-3 text-right text-3xl">
+          <span className="sr-only">{a?.name} </span>
+          {num(f.xg_away, 2)}
+        </dd>
+      </dl>
       <div className="mt-4 flex h-1 gap-[3px]" role="img" aria-label={label}>
         {(["home", "draw", "away"] as const).map((side) => (
           <span key={side} className={cn("rounded-full", f.pick === side ? "bg-chalk" : "bg-white/30")} style={{ width: `${{ home: f.p_home, draw: f.p_draw, away: f.p_away }[side] * 100}%` }} />
@@ -41,41 +43,17 @@ export function FixtureRow({ f, teams }: { f: Fixture; teams: Map<number, TeamRo
           {pct(f.p_away)} <span className="font-semibold text-chalk">{a?.short}</span>
         </div>
       </div>
-      <dl className="mt-3 space-y-1 border-t border-line pt-3 text-xs text-chalk-2">
-        <Versus label="xG" home={f.xg_home.toFixed(2)} away={f.xg_away.toFixed(2)} />
-        <Versus label="Clean sheet" home={pct(f.cs_home)} away={pct(f.cs_away)} />
+      <dl className="mt-3 grid grid-cols-[1fr_auto_1fr] border-t border-line pt-3 text-xs text-chalk-2">
+        <dt className="order-2 text-center text-chalk-3">Clean sheet</dt>
+        <dd className="order-1">{pct(f.cs_home)}</dd>
+        <dd className="order-3 text-right">{pct(f.cs_away)}</dd>
       </dl>
-      {f.top && (
-        <p className="mt-3 text-xs text-chalk-2">
-          Likeliest scores:{" "}
-          {f.top.map(([hg, ag, p], i) => (
-            <span key={`${hg}-${ag}`} className="whitespace-nowrap">
-              {i > 0 && ", "}
-              <span className="text-chalk">
-                {hg}–{ag}
-              </span>{" "}
-              {pct(p)}
-            </span>
-          ))}
-        </p>
-      )}
       {f.market && (
         <p className="mt-1 text-xs text-chalk-2">
           Bookmakers: {pct(f.market.p_home)} / {pct(f.market.p_draw)} / {pct(f.market.p_away)}
         </p>
       )}
     </li>
-  );
-}
-
-/** one figure of each side around its name */
-function Versus({ label, home, away }: { label: string; home: string; away: string }) {
-  return (
-    <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
-      <dt className="order-2 text-center text-chalk-3">{label}</dt>
-      <dd className="order-1">{home}</dd>
-      <dd className="order-3 text-right">{away}</dd>
-    </div>
   );
 }
 

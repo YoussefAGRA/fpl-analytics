@@ -1,10 +1,11 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import type { EntryData, Meta, PlayerRow } from "../src/lib/types";
+import type { EntryData, Fixture, Meta, PlayerRow } from "../src/lib/types";
 
 // A made-up FPL team built from the snapshot under test, as /api/entry/[id] would return it: nothing leaves the test.
 
 const read = <T>(file: string): T => JSON.parse(readFileSync(path.join(process.env.FPL_EDGE_DATA_DIR ?? path.join(__dirname, "..", "data"), file), "utf8")) as T;
+export const fixtureSnapshot = () => read<Fixture[]>("fixtures.json");
 export const snapshot = () => read<Meta>("meta.json");
 
 const NEED = { GKP: 2, DEF: 5, MID: 5, FWD: 3 };

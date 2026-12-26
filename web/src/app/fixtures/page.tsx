@@ -9,7 +9,7 @@ import { liveClubs } from "@/lib/live-clubs";
 
 export const metadata: Metadata = {
   title: "Fixtures",
-  description: "Live Premier League scores with scorers, assists and bonus, and predicted scores for the next six gameweeks.",
+  description: "Live Premier League scores with scorers, assists and bonus, and projected goals for each team over the next six gameweeks.",
 };
 
 export default function FixturesPage() {
@@ -26,8 +26,8 @@ export default function FixturesPage() {
   });
   return (
     <>
-      <PageTitle title="Fixtures" sub="Scores as they happen, with scorers, assists and bonus, then our predictions for the next gameweeks">
-        <ProjectionsDate what="Predictions" />
+      <PageTitle title="Fixtures" sub="Live scores, scorers, assists and bonus, plus projected goals and clean sheet chances for upcoming matches">
+        <ProjectionsDate />
       </PageTitle>
       <SectionTabs group="fixtures" />
       <FixtureWeeks weeks={weeks} current={meta.state.current} over={meta.state.current_finished} clubs={liveClubs()} />

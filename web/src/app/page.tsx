@@ -135,8 +135,8 @@ export default function Home() {
       <Scene id="fixtures">
         <SceneHead
           id="fixtures"
-          title={`Gameweek\u00a0${gw}, predicted`}
-          sub="Expected goals and outcome odds from our team model, blended with the bookmakers' odds once they are out. The big score is the likeliest score of the likeliest result."
+          title={`Gameweek\u00a0${gw} projections`}
+          sub="See how many goals each team is expected to score on average, plus the chances of a win or draw. We factor in bookmaker odds when available."
           actions={[{ href: "/fixtures", label: "Live scores and the next gameweeks" }]}
           className="mb-10"
         />

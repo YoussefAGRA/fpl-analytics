@@ -133,7 +133,7 @@ export function FixtureWeeks({ weeks, current, over, clubs }: { weeks: Week[]; c
             className="min-w-[4.5rem] flex-1 px-2 py-1"
           >
             <span className="block text-base font-semibold">GW{g}</span>
-            <span className="block text-xs font-normal text-chalk-2">{g === playing ? (view?.anyLive ? "Live" : "Scores") : "Predicted"}</span>
+            <span className="block text-xs font-normal text-chalk-2">{g === playing ? (view?.anyLive ? "Live" : "Scores") : "Projected"}</span>
           </button>
         ))}
       </div>
@@ -171,11 +171,11 @@ export function FixtureWeeks({ weeks, current, over, clubs }: { weeks: Week[]; c
       {week && (
         <section aria-labelledby="predicted-h">
           <h2 id="predicted-h" className="heading text-2xl text-chalk lg:text-3xl">
-            Gameweek {gw} predictions
+            Gameweek {gw} projections
           </h2>
           <p className="mt-2 mb-5 max-w-[65ch] text-base text-chalk-3">
             {week.deadline ? `Deadline ${kickoffLabel(week.deadline, { day: "numeric", month: "short" })}. ` : ""}
-            The big score is the likeliest score of the likeliest result.
+            Projected goals show how many goals each team is expected to score on average.
           </p>
           {week.board}
         </section>

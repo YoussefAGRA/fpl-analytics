@@ -306,7 +306,7 @@ export type Fixture = {
   p_over25: number;
   /** the likeliest score of the likeliest result (lot 7); in older snapshots, the likeliest exact score (nearly always 1-1) */
   score: [number, number];
-  /** from lot 7, absent in older snapshots: the shown score's probability, the result it belongs to, and the
+  /** from lot 7, absent in older snapshots: the model score's probability, the result it belongs to, and the
    * likeliest exact scores of the whole grid as [home goals, away goals, probability] */
   p_score?: number;
   pick?: "home" | "draw" | "away";

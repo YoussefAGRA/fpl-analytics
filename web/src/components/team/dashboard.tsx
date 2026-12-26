@@ -212,7 +212,8 @@ export function TeamDashboard({
             sub="The optimiser searches every legal squad for the best transfers over the next gameweeks, then, if you ask, the best weeks for your chips. It plans from your real squad, without the what-if swaps above."
             className="mt-12 lg:mt-16"
           >
-            <MyTeam key={entry.id} preset={entry} teams={teams} riskReady={riskReady} />
+            {/* A reload can change the squad, budget or available chips even for the same FPL ID. */}
+            {!busy && <MyTeam key={entry.id} preset={entry} teams={teams} riskReady={riskReady} />}
           </Section>
 
           {history && history.length > 0 && <Season history={history} live={live} />}

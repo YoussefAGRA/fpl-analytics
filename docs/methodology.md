@@ -190,10 +190,10 @@ Chaque journée est simulée 20 000 fois en production (2 500 au backtest). Dans
 
 1. **Score du match**, tiré dans la matrice de Dixon-Coles mélangée aux cotes.
 2. **Temps de jeu de chaque joueur** : titulaire 60 minutes ou plus, titulaire sorti avant, remplaçant entré, ou absent, avec les probabilités de la section 4. Il en sort la fraction f du match jouée.
-3. **Buts et passes**, tirés dans les buts de son équipe, pour que les gros scores restent cohérents avec le match :
-   - taux de buts du joueur pour ce match = npxG90 × facteur du poste × (λ du match / base de l'équipe) + buts sur penalty attendus ;
-   - buts du joueur ~ Binomiale(buts de l'équipe, part × f), où part = taux / λ, plafonnée à 0,9 ;
-   - passes ~ Binomiale(buts restants de l'équipe, part des passes × f), la part rapportant le xA ajusté aux buts que le joueur ne marque pas.
+3. **Buts et passes**. Chaque but du score simulé est traité séparément.
+   - Poids du buteur = f × (npxG90 × facteur du poste × λ du match / base de l'équipe + buts sur penalty attendus). On tire un seul buteur, proportionnellement aux poids des joueurs présents. Si tous les poids sont nuls, le but reste sans attribution.
+   - Pour chaque joueur, p est sa probabilité de marquer ce but. Sa part visée des passes est f × xA90 ajusté / λ du match. On la divise par (1 − p) pour tenir compte des seuls buts marqués par un coéquipier. Le buteur est exclu.
+   - On tire au plus un passeur. Si la somme des parts restantes dépasse 1, on les ramène proportionnellement à 1. Si elle est inférieure à 1, le reste donne la probabilité d'un but sans passe décisive. Les fractions de match pondèrent les joueurs sans simuler les minutes exactes de leurs entrées et sorties.
 4. **Défense** :
    - clean sheet si le joueur a joué au moins 60 minutes et que son équipe n'a encaissé aucun but pendant sa présence sur le terrain ;
    - buts encaissés pendant sa présence ~ Binomiale(buts adverses, f), un point de moins par tranche de 2 pour les gardiens et défenseurs ;

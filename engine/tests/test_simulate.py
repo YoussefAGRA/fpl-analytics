@@ -29,10 +29,9 @@ LF = LeagueFactors(assist_factor=0.8, goal_factor=1.0, pen_rate=0.12, pen_conv=0
                    defcon_r={"GKP": 6.0, "DEF": 5.0, "MID": 4.0, "FWD": 3.0})
 RULES = S.Rules.historical("2025-26")
 
-# Shared-generator regression totals after the on-pitch clean-sheet correction.
-# Against 715c943, only clean-sheet points changed in this fixture (bonus odds are constant).
-EXPECTED_TOTALS = [6138, 6929, 6408, 6034, 5691, 6637, 5188, 5308, 4885, 5410, 4715, 5307,
-                   5998, 6376, 6069, 5916, 5841, 6657, 6200, 6559, 6077, 6045, 5442, 6229]
+# Event-level allocation changes both the attacking returns and the shared stream's subsequent draws.
+EXPECTED_TOTALS = [6009, 8149, 7478, 8769, 7906, 9687, 5254, 5961, 5852, 6929, 6486, 7344,
+                   6167, 7386, 6949, 7780, 7478, 7773, 6262, 7337, 6826, 7686, 7194, 7966]
 
 
 def make_states(teams=TEAMS) -> pd.DataFrame:
@@ -59,6 +58,56 @@ def by_code(out: dict, states: pd.DataFrame) -> dict[int, np.ndarray]:
 def test_shared_generator_totals():
     out = sim(np.random.default_rng(7))
     assert out["points"].sum(1).tolist() == EXPECTED_TOTALS
+
+
+def test_one_goal_caps_team_scoring_and_assist_points(monkeypatch):
+    def one_home_goal(dc, h, a, n, rng):
+        return np.ones(n, dtype=int), np.zeros(n, dtype=int)
+
+    monkeypatch.setattr(S, "_fixture_draws", one_home_goal)
+    states = make_states(teams=[1, 3])
+    states["p_start"] = states["p60"] = states["frac60"] = 1.0
+    states["xa90"] = 2.0  # saturate the assist budget
+    n = 5000
+    result = sim(S.MatchSeeds(SEASON, GW), states, fixtures=[(1, 3)], n=n)["summary"]
+    goals = result["x_goals"] / states["pos"].map(RULES.goal)
+    assists = result["x_assists"] / RULES.assist
+    home = states["team_code"] == 1
+    assert goals[home].sum() == pytest.approx(1)
+    assert assists[home].sum() == pytest.approx(1)
+    assert (goals[~home] + assists[~home]).sum() == 0
+
+
+def test_each_draw_respects_the_scoreline_and_minutes():
+    scores = np.tile([0, 1, 2, 4], 1000)
+    minutes = np.ones((4, len(scores)))
+    minutes[0, ::2] = 0
+    minutes[1, 1::2] = 0
+    minutes[3] = 0
+    goals, assists = S._allocate_returns(scores, minutes, np.ones(4), np.ones(4), 1.0, np.random.default_rng(7))
+    assert np.array_equal(goals.sum(axis=0), scores)
+    assert np.array_equal(assists.sum(axis=0), scores)
+    assert np.all(goals + assists <= scores)  # no self-assists
+    assert np.all((goals + assists)[minutes == 0] == 0)
+    assert ((goals > 0) & (assists > 0)).any()  # two different goals
+
+
+def test_minutes_weight_scorers_and_unassisted_goals_remain_possible():
+    n = 20000
+    minutes = np.repeat([[1.0], [0.5], [1.0]], n, axis=1)
+    goals, assists = S._allocate_returns(np.ones(n, dtype=int), minutes, np.array([1., 1., 0.]),
+                                         np.array([0.2, 0., 0.3]), 2.0, np.random.default_rng(7))
+    np.testing.assert_allclose(goals.mean(axis=1), [2 / 3, 1 / 3, 0], atol=0.015)
+    np.testing.assert_allclose(assists.mean(axis=1), [0.1, 0, 0.15], atol=0.015)
+    assert np.all(goals + assists <= 1)
+
+
+def test_no_scorer_or_no_eligible_teammate():
+    minutes = np.array([[0., 1., 0.], [0., 0., 1.]])
+    goals, assists = S._allocate_returns(np.array([2, 2, 2]), minutes, np.array([1., 0.]),
+                                         np.ones(2), 1.0, np.random.default_rng(7))
+    np.testing.assert_array_equal(goals, [[0, 2, 0], [0, 0, 0]])
+    assert not assists.any()
 
 
 @pytest.mark.parametrize("keyed", [False, True])

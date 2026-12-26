@@ -63,6 +63,13 @@ test("a team's live gameweek", async ({ page }) => {
   await expect(table).toContainText("came on");
   await expect(table).toContainText("went off");
   await expect(page.locator("#live-matches")).toContainText("Live 63'");
+  const cards = page.locator("[data-pitch-card]");
+  await expect(cards).toHaveCount(15);
+  const captain = cards.filter({ hasText: "Fwd A" });
+  await expect(captain.getByText("18", { exact: true })).toBeVisible();
+  await expect(captain.getByText("Live 63'", { exact: true })).toBeVisible();
+  await expect(cards.filter({ hasText: "Back D" }).getByText("On", { exact: true })).toBeVisible();
+  await expect(cards.filter({ hasText: "Back B" }).getByText("Off", { exact: true })).toBeVisible();
   await checkShown(page, "/live with a team", errors);
 });
 

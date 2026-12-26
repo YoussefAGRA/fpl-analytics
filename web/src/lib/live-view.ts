@@ -160,7 +160,12 @@ export async function buildGameweek(): Promise<GameweekView> {
   const team = (id: number) => boot.elements.get(id)?.team;
   return {
     gw,
-    matches: g.matches.map((m) => ({ ...m, sides: matchSides(raw.get(m.id)!, name, team, provisional.get(m.id)), bonusFinal: g.awarded.has(m.id) })),
+    matches: g.matches.map((m) => {
+      const bonusFinal = g.awarded.has(m.id);
+      // An empty map suppresses the fixture feed's bonus until the points or the clock confirm it.
+      const bonus = bonusFinal ? undefined : provisional.get(m.id) ?? new Map();
+      return { ...m, sides: matchSides(raw.get(m.id)!, name, team, bonus), bonusFinal };
+    }),
     ...g.clock,
   };
 }

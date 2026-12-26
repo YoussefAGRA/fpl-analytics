@@ -7,8 +7,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "Fantasy Premier League projections, captaincy, transfers and fixtures, tested against five seasons.",
     start_url: "/",
     display: "standalone",
-    background_color: "#0b1626",
-    theme_color: "#0b1626",
+    background_color: "#050708",
+    theme_color: "#050708",
     orientation: "portrait",
     icons: [
       { src: "/icon/192", sizes: "192x192", type: "image/png" },

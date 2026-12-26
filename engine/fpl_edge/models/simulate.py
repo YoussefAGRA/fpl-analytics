@@ -179,10 +179,16 @@ def simulate_gw(states: pd.DataFrame, fixtures: list[tuple[int, int]], dc: DCMod
             st60 = u < ps * p60
             early = (u >= ps * p60) & (u < ps)
             sub = (u >= ps) & (u < ps + psub)
+            # Split the substitute interval without changing P(play) or drawing another random number.
+            sub_fraction = s["frac_sub"].to_numpy()[:, None]
+            if "p_sub60" in s:
+                long_sub = sub & (u < ps + psub * s["p_sub60"].to_numpy()[:, None])
+                sub_fraction = np.where(long_sub, s["frac_sub60"].to_numpy()[:, None], sub_fraction)
             f = np.where(st60, s["frac60"].to_numpy()[:, None],
                          np.where(early, s["frac_early"].to_numpy()[:, None],
-                                  np.where(sub, s["frac_sub"].to_numpy()[:, None], 0.0)))
+                                  np.where(sub, sub_fraction, 0.0)))
             played = f > 0
+            reached60 = f >= 60 / 90
             # ---- attacking output, scaled by the fixture's expected team goals
             base = dc.baseline(side)
             scale = lam / max(base, 1e-6)
@@ -196,7 +202,7 @@ def simulate_gw(states: pd.DataFrame, fixtures: list[tuple[int, int]], dc: DCMod
             # ---- defence
             conceded = rs.binomial(np.broadcast_to(C, (m, n)), np.clip(f, 0, 1))
             # A goal after substitution cannot erase a player's clean sheet.
-            cs = (conceded == 0) & st60
+            cs = (conceded == 0) & reached60
             gc = (conceded // 2) * gc_pts[idx][:, None]
             opp_base = dc.baseline(opp)
             sv_mean = s["saves90"].to_numpy()[:, None] * f * (lam_opp / max(opp_base, 1e-6))
@@ -207,11 +213,11 @@ def simulate_gw(states: pd.DataFrame, fixtures: list[tuple[int, int]], dc: DCMod
             dcp = np.where(played & (dcount >= dc_thr[idx][:, None]), dc_pts[idx][:, None], 0)
             yc = (rs.random((m, n)) < s["yc90"].to_numpy()[:, None] * f).astype(np.int16)
             # ---- bonus from the empirical conditional distribution
-            cell = bonus_cell(pos_idx[idx][:, None], G, A, cs.astype(int), st60.astype(int))
+            cell = bonus_cell(pos_idx[idx][:, None], G, A, cs.astype(int), reached60.astype(int))
             cum = lf.bonus_cum[cell]
             bonus = (rs.random((m, n))[..., None] > cum[..., :3]).sum(-1) * played
             # ---- total
-            app = played.astype(np.int16) + st60.astype(np.int16)
+            app = played.astype(np.int16) + reached60.astype(np.int16)
             pts = (app + G * goal_pts[idx][:, None] + A * rules.assist + cs * cs_pts[idx][:, None] + gc
                    + saves * (pos[idx] == "GKP")[:, None] + dcp + bonus - yc)
             total[idx] += pts.astype(np.int16)
@@ -223,7 +229,7 @@ def simulate_gw(states: pd.DataFrame, fixtures: list[tuple[int, int]], dc: DCMod
             mins[idx] += (f * 90).mean(1)
             p_play[idx] = 1 - (1 - p_play[idx]) * (1 - played.mean(1))
             # At least one qualifying fixture, with independent minutes draws per match.
-            p_60[idx] += (1 - p_60[idx]) * st60.mean(1)
+            p_60[idx] += (1 - p_60[idx]) * reached60.mean(1)
 
     pts = total.astype(float)
     q = np.percentile(pts, [10, 25, 50, 75, 90], axis=1)

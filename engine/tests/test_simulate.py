@@ -230,3 +230,42 @@ def test_build_simulation_is_keyed_by_season_and_gameweek():
 def test_a_generator_or_match_seeds_is_required(bad):
     with pytest.raises(TypeError):
         sim(bad)
+
+
+@pytest.mark.parametrize("keyed", [False, True])
+def test_substitutes_qualify_for_points_at_sixty_minutes(monkeypatch, keyed):
+    def goalless(dc, h, a, n, rng):
+        return np.zeros(n, dtype=int), np.zeros(n, dtype=int)
+
+    monkeypatch.setattr(S, "_fixture_draws", goalless)
+    # Make the 60+ bonus cells pay one point and the others zero.
+    bonus = np.ones_like(LF.bonus_cum)
+    bonus[1::2, 0] = 0
+    monkeypatch.setattr(LF, "bonus_cum", bonus)
+    states = make_states([1]).iloc[:3].copy()
+    states["pos"] = "DEF"
+    states["p_start"] = states["p60"] = 0.0
+    states["p_sub"] = 1.0
+    states["frac_sub"] = 59 / 90
+    states["p_sub60"] = [0.0, 1.0, 1.0]
+    states["frac_sub60"] = [60 / 90, 60 / 90, 65 / 90]
+    rng = S.MatchSeeds(SEASON, GW) if keyed else np.random.default_rng(7)
+    result = sim(rng, states, fixtures=[(1, 3)])["summary"]
+    np.testing.assert_allclose(result["exp_minutes"], [59, 60, 65])
+    assert result["p_60"].tolist() == [0, 1, 1]
+    assert result["x_appearance"].tolist() == [1, 2, 2]
+    assert result["x_clean_sheet"].tolist() == [0, 4, 4]
+    assert result["x_bonus"].tolist() == [0, 1, 1]
+
+
+def test_long_sub_probability_is_conditional_on_appearing_off_the_bench():
+    states = make_states([1]).iloc[:1].copy()
+    states["p_start"], states["p60"] = 0.25, 0.8
+    states["p_sub"], states["p_sub60"] = 0.6, 0.25
+    states["frac_sub60"] = 65 / 90
+    result = sim(S.MatchSeeds(SEASON, GW), states, fixtures=[(1, 3), (7, 1)], n=20000, avail=[0.8])["summary"].iloc[0]
+    play = 0.8 * (0.25 + 0.75 * 0.6)
+    sixty = 0.8 * (0.25 * 0.8 + 0.75 * 0.6 * 0.25)
+    assert result.p_play == pytest.approx(1 - (1 - play)**2, abs=0.015)
+    assert result.p_60 == pytest.approx(1 - (1 - sixty)**2, abs=0.015)
+    assert result.x_appearance == pytest.approx(2 * (play + sixty), abs=0.025)

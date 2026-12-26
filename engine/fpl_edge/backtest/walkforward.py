@@ -29,6 +29,7 @@ from ..models import players as P
 from ..models import simulate as S
 from ..models import vulnerability as V
 from ..models.data import Data
+from . import minutes
 
 log = logging.getLogger(__name__)
 METHODS = ["model", "model_matchup", "fpl_xp", "form", "xg_only"]
@@ -42,7 +43,11 @@ def _universe(d: Data, season: str, gw: int, cutoff: pd.Timestamp) -> pd.DataFra
                                       n_rows=("fixture", "nunique"))
     xp = rows.groupby("code")["xp"].first()
     # last xP published before this GW (same season), per fixture of that GW
-    before = d.pm[(d.pm["season"] == season) & (d.pm["event"] < gw) & d.pm["code"].isin(actual.index)]
+    # The archive is captured after the entire event. A postponed fixture can outlive its GW number.
+    prior = d.fixtures[(d.fixtures["season"] == season) & (d.fixtures["event"] < gw)]
+    complete = (prior["finished"] & (prior["kickoff"] < cutoff)).groupby(prior["event"]).all()
+    before = d.pm[(d.pm["season"] == season) & d.pm["event"].isin(complete[complete].index)
+                  & d.pm["code"].isin(actual.index)]
     per = before.groupby(["code", "event"]).agg(xp=("xp", "first"), k=("fixture", "nunique")).reset_index()
     per = per.dropna(subset=["xp"]).sort_values("event").groupby("code").tail(1).set_index("code")
     xp_lag = (per["xp"] / per["k"]).rename("xp_lag")
@@ -106,6 +111,11 @@ def run(d: Data, seasons: list[str], n_sims: int = 2500, seed: int = 7, max_gw: 
         if max_gw and season in max_gw:
             last_done = min(last_done, max_gw[season])
         start = 8 if order.index(season) == 0 else 2
+        ev = ev[ev["event"].between(start, last_done)]
+        if ev.empty:
+            continue
+        # The published minutes fit is out of sample only after its last training season.
+        training = minutes.training_rows(d, ev["deadline"].max()) if season <= P.MINUTES_TRAINED_THROUGH else None
         teams_s = sorted(set(d.fixtures.loc[d.fixtures["season"] == season, "home_code"]))
         promoted = DC.promoted_teams(d.team_matches, season, order, teams_s)
         rules = S.Rules.historical(season)
@@ -116,8 +126,6 @@ def run(d: Data, seasons: list[str], n_sims: int = 2500, seed: int = 7, max_gw: 
             code_by_id = dict(zip(d.players["id"], d.players["code"]))
         for _, e in ev.iterrows():
             gw = int(e["event"])
-            if gw < start or gw > last_done:
-                continue
             cutoff = e["deadline"]
             fx = d.fixtures[(d.fixtures["season"] == season) & (d.fixtures["event"] == gw)]
             fixtures = list(zip(fx["home_code"], fx["away_code"]))
@@ -129,7 +137,8 @@ def run(d: Data, seasons: list[str], n_sims: int = 2500, seed: int = 7, max_gw: 
                     for h, a in fixtures}
             dc = M.with_market(dc_fit, odds, market_weight)
             lf = P.league_factors(d.pm, d.shots, d.team_matches, cutoff)
-            states = P.build_states(d.pm, d.shots, cutoff, u[["code", "pos", "team_code", "value"]])
+            params = minutes.fit(training, cutoff) if training is not None else None
+            states = P.build_states(d.pm, d.shots, cutoff, u[["code", "pos", "team_code", "value"]], params=params)
             # matchups
             profiles = V.team_profiles(d.shots, d.pm, cutoff, teams_s)
             pprof = V.player_profiles(d.shots, cutoff, list(states["code"]))

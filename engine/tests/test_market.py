@@ -162,8 +162,14 @@ def test_backtest_chooses_each_seasons_weight_from_the_seasons_before_it(monkeyp
     monkeypatch.setattr(stages.W, "run", run)
     monkeypatch.setattr(stages.M, "choose_weight", choose)
     monkeypatch.setattr(stages, "summarize", lambda d, store, r: {})
-    summary = stages.backtest(_Store())
+    store = _Store()
+    summary = stages.backtest(store, seasons=["2026-27", "2025-26", "2024-25"])
     assert weights["2024-25"] == 0.0                  # nothing before it: no odds
     assert seen == {"0": 0, "1": 400, "2": 800}      # each season sees only the seasons before it
     assert weights["2025-26"] >= 0.8 and weights["2026-27"] >= 0.8
     assert summary["market_weights"] == weights
+
+    # Replaying 2025-26 alone has no odds history. A checkpoint from the longer run would leak its weight.
+    weights.clear()
+    stages.backtest(store, seasons=["2025-26"])
+    assert weights == {"2025-26": 0.0}

@@ -3,7 +3,7 @@
 // A conversation with the site's own assistant (lot 20). The model that understands the question runs in the browser;
 // the answers are computed from the published projections, the saved team and, for plans, /api/optimize.
 import { ArrowUp } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnswerView } from "@/components/ask/answer-view";
 import { EntryForm, saveEntry, useEntry } from "@/components/entry";
 import { language, reply, starters, type Answer, type Memory, type Solved, type World } from "@/lib/assistant/answer";
@@ -11,13 +11,12 @@ import { buildIndex, guess, wake, type Index, type Lang, type Model, type Net } 
 import type { EntryData } from "@/lib/types";
 
 type Turn = { id: number; question: string; as?: string; lang: Lang; answer: Answer | null };
+/** The page is in English like the rest of the site; only an answer speaks the language of its question. */
 const WORDS = {
-  en: { ask: "Ask a question", send: "Send", think: "Working it out", plan: "Running the optimiser on your team", failed: "I could not work that out", start: "For example" },
-  fr: { ask: "Pose ta question", send: "Envoyer", think: "Je calcule", plan: "L’optimiseur travaille sur ton équipe", failed: "Je n’ai pas pu calculer la réponse", start: "Par exemple" },
+  en: { think: "Working it out", plan: "Running the optimiser on your team", failed: "I could not work that out" },
+  fr: { think: "Je calcule", plan: "L’optimiseur travaille sur ton équipe", failed: "Je n’ai pas pu calculer la réponse" },
 };
 
-const never = () => () => {};
-const browserLang = (): Lang => (navigator.language.toLowerCase().startsWith("fr") ? "fr" : "en");
 const plain = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
 async function json<T>(url: string, init: RequestInit | undefined, silent: string): Promise<T> {
@@ -29,7 +28,6 @@ async function json<T>(url: string, init: RequestInit | undefined, silent: strin
 
 export function Chat({ world, kits }: { world: World; kits: Record<number, string> }) {
   const saved = useEntry();
-  const first = useSyncExternalStore(never, browserLang, () => "en" as const);
   const [entry, setEntry] = useState<EntryData | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -37,9 +35,8 @@ export function Chat({ world, kits }: { world: World; kits: Record<number, strin
   const [typed, setTyped] = useState("");
   const [slow, setSlow] = useState(false);
   const [adding, setAdding] = useState(false);
-  const lang = turns.at(-1)?.lang ?? first;
+  const lang = turns.at(-1)?.lang ?? "en";
   const busy = turns.at(-1)?.answer === null;
-  const words = WORDS[lang];
   const mine = saved ? entry : null;
 
   // the model travels apart from the page: 200 kB that only this page needs
@@ -171,10 +168,10 @@ export function Chat({ world, kits }: { world: World; kits: Record<number, strin
       )}
 
       {!count && (
-        <div className="mt-8" lang={first}>
-          <h2 className="heading text-2xl text-chalk">{words.start}</h2>
+        <div className="mt-8">
+          <h2 className="heading text-2xl text-chalk">For example</h2>
           <ul className="mt-4 grid gap-2 sm:grid-cols-2">
-            {starters(first, mine != null).map((q) => (
+            {starters("en", mine != null).map((q) => (
               <li key={q}>
                 <button type="button" onClick={() => void ask(q)} className="flex min-h-16 w-full items-center rounded-md bg-stand px-5 py-3 text-left text-lg font-semibold text-chalk hover:bg-stand-2">
                   {q}
@@ -221,7 +218,7 @@ export function Chat({ world, kits }: { world: World; kits: Record<number, strin
                 </div>
               ) : (
                 <div className="mt-6">
-                  <p className="text-base text-chalk-2">{slow ? words.plan : words.think}</p>
+                  <p className="text-base text-chalk-2">{slow ? WORDS[t.lang].plan : WORDS[t.lang].think}</p>
                   <div className="mt-3 h-1 max-w-60 overflow-hidden rounded-full bg-stand-2" aria-hidden>
                     <div className="h-full w-1/3 animate-[slide_1.4s_ease-in-out_infinite] rounded-full bg-chalk" />
                   </div>
@@ -233,7 +230,6 @@ export function Chat({ world, kits }: { world: World; kits: Record<number, strin
       </div>
 
       <form
-        lang={lang}
         onSubmit={(ev) => {
           ev.preventDefault();
           void ask(typed);
@@ -242,11 +238,11 @@ export function Chat({ world, kits }: { world: World; kits: Record<number, strin
       >
         <div className="flex items-center gap-2 rounded-full bg-stand-2 p-1.5 shadow-[0_0_0_0.75rem_var(--color-night)] focus-within:outline-2 focus-within:outline-chalk">
           <label className="min-w-0 flex-1">
-            <span className="sr-only">{words.ask}</span>
+            <span className="sr-only">Ask a question</span>
             <input
               value={typed}
               onChange={(e) => setTyped(e.target.value)}
-              placeholder={words.ask}
+              placeholder="Ask a question"
               maxLength={200}
               autoComplete="off"
               enterKeyHint="send"
@@ -255,7 +251,7 @@ export function Chat({ world, kits }: { world: World; kits: Record<number, strin
           </label>
           <button type="submit" disabled={busy || !typed.trim()} className="grid size-11 shrink-0 place-items-center rounded-full bg-chalk text-night disabled:bg-stand disabled:text-chalk-3">
             <ArrowUp className="size-5" aria-hidden />
-            <span className="sr-only">{words.send}</span>
+            <span className="sr-only">Send</span>
           </button>
         </div>
       </form>

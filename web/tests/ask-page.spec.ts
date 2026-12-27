@@ -52,7 +52,7 @@ test("a conversation with a saved team", async ({ page, isMobile }) => {
   await expect(log.getByRole("heading", { name: "Garde ton transfert cette journée" })).toBeVisible();
   expect(solved).toHaveLength(1);
   expect(solved[0]).toMatchObject({ squad: entry.squad, bank: entry.bank, ft: entry.ft, max_hits: 2 });
-  await expect(page.getByRole("textbox", { name: "Pose ta question" })).toHaveValue("");
+  await expect(page.getByRole("textbox", { name: "Ask a question" })).toHaveValue("");
   await settled(page, "ask-3", isMobile);
   await checkEnd(page, "a transfer answer", errors);
 
@@ -102,6 +102,22 @@ test("when it hesitates it offers questions; when the optimiser is down it says 
   await page.keyboard.press("Enter");
   await expect(log.getByRole("heading", { name: "I could not work that out" })).toBeVisible();
   await expect(log.getByText("The optimiser failed.").last()).toBeVisible();
+});
+
+test.describe("a browser set to French", () => {
+  test.use({ locale: "fr-FR" });
+  test("the page stays in English, a French question still gets a French answer", async ({ page }) => {
+    await mock(page, true);
+    await page.goto("/ask", { waitUntil: "networkidle" });
+    await expect(page.getByRole("heading", { name: "For example" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Who should I captain?" })).toBeVisible();
+    await page.getByRole("button", { name: "Rate my team" }).click();
+    await expect(page.getByRole("heading", { name: /out of 20/ })).toBeVisible();
+    await page.getByRole("textbox", { name: "Ask a question" }).fill("Qui mettre capitaine ?");
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("heading", { name: /capitaine pour la journée/ })).toBeVisible();
+    await expect(page.getByPlaceholder("Ask a question")).toBeVisible();
+  });
 });
 
 test("My team leads to it", async ({ page }) => {

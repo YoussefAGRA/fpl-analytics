@@ -69,3 +69,32 @@ This replay adds two challengers. Compare `split_pvi` against `role_pvi` for pur
 The split replaced 31 of 396 matchup picks, including 18 defenders. It won 12 weeks, tied 24 and lost eight against pooled roles. With player threat and minutes, it replaced 17 picks and won six weeks, tied 34 and lost four. All 32 extra points for the latter comparison came from 2026/27.
 
 The primary chance-share check got slightly worse. Cross-entropy increased from 2.006834 to 2.007255. The estimated improvement interval was [−0.000736, −0.000098] with 2,000 paired whole-week resamples. The sample was reused for development and weeks may be correlated. This is evidence against promoting the split, even though the top picks scored more points. Keep it available in the manual research workflow. Scout and projected points stay unchanged.
+
+## Chance creation and crossing
+
+The control is the open-play and set-piece split above. Neither shooting multiplier changes. Each challenger replaces part of the pooled role adjustment on the creative share of a player's last 20 match rows, calculated as xA divided by non-penalty xG plus xA. Players with no previous xA retain their original score.
+
+- **Chance creation.** Estimate how much xA and how many chances each opposing role usually accounts for. For historical matches, distribute the team's actual outfield starter totals using minutes played in that match and each starter's earlier rates. Use six games of prior exposure at 0.1 xA and one chance per 90. Compare actual to expected by opponent and role. Average the xA and chance-count ratios with equal weights.
+- **Crossing.** Allocate historical team cross attempts in the same way, with a prior of two attempts per 90. Multiply expected attempts by the player's earlier completion rate, smoothed with four successes in 20 attempts. Compare observed completions with this expectation. A player's crossing weight is attempts divided by attempts plus three times his covered 90s plus six. This is a proxy for reliance on crosses. The data do not identify the chance, recipient, or shot value of an individual cross.
+- **Combined.** Apply the crossing factor to the crossing weight and the creation factor to the remainder. The crossing-only test keeps the pooled role factor for the remainder. Use the same recent starting positions, minutes and team strength in all comparisons.
+
+The new opponent estimates use the same 120-day half-life and 0.75–1.25 limits as the original role model. Add equal prior mass to numerator and denominator, using 3 xA, 30 chances or 12 completed crosses. Include recorded zeroes. If any outfield starter lacks a provider row, exclude that side from the new defensive comparisons. Fall back to the original role factor where no opportunities were expected. These constants were fixed before the replay.
+
+### Evaluation
+
+Compare `creation_pvi`, `crossing_pvi` and `combined_pvi` to `split_pvi`. Their corresponding `_pick` versions also weight by recent minutes and attacking threat. The main chance-share metric still uses non-penalty xG plus xA. The separate creative metric uses xA alone, with recent xA rate and minutes held fixed between models. Both use cross-entropy, where lower is better. For wide roles, report mean absolute error in xA after distributing the realised eligible team total by predicted share. This conditional diagnostic measures distribution among teammates. It cannot tell us how well the model predicts absolute team totals. Wide roles are estimated from earlier starts and include full-backs, wingbacks and wingers.
+
+### Creator replay results
+
+[Research run](https://github.com/YoussefAGRA/fpl-analytics/actions/runs/52109965076) across 44 weeks. All 30,348 exported control rows matched the previous replay in every pre-existing column. All 10,940 usable outfield starts had the three delivery fields in the normalized cache, which includes matches for warm-up and the partial GW17. The scored sample covers 7,353 eligible player-weeks, including two unmatched results counted as zero.
+
+| Variant | 2025/26 points | 2026/27 points | Total | 8+ scores | Points with minutes and threat | Threat loss | xA loss |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Phase split | 1,126 | 371 | 1,497 | 64 | 1,736 | 2.007255 | 2.019341 |
+| Creation | 1,098 | 390 | 1,488 | 60 | 1,696 | 2.008042 | 2.012196 |
+| Crossing | 1,124 | 388 | 1,512 | 66 | 1,707 | 2.007503 | 2.016621 |
+| Combined | 1,104 | 390 | 1,494 | 60 | 1,693 | 2.008359 | 2.011741 |
+
+Each ranking makes 396 selections. Crossing alone changed 26 matchup picks and won nine weeks, tied 25 and lost ten. Its 15-point net improvement comes from −2 in the first season and +17 in the second. It also trailed the previous control after weighting by minutes and threat. No variant reduced the overall threat loss. The approximate 95% week-bootstrap intervals for improvement all include zero on that metric.
+
+Combining both signals reduced xA share loss in both seasons. The pooled improvement interval was [0.004161, 0.011004]. That narrower gain did not carry over to the mean absolute error for the 2,561 wide-role player-weeks. It moved from 0.073753 to 0.073848. Crossing alone reached 0.073731, a negligible difference. These are repeated retrospective comparisons. Keep the models in the research workflow pending prospective evaluation. No change to the published PVI or xP.

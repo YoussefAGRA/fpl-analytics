@@ -1,7 +1,6 @@
 """Fit on older seasons and replay participation on later completed gameweeks."""
 from __future__ import annotations
 
-import numpy as np
 import pandas as pd
 from sklearn.linear_model import LogisticRegression
 
@@ -29,7 +28,8 @@ def weeks(d):
         if roster.empty:
             continue
         roster["value"] = roster.value.fillna(4.5)
-        states = players.build_states(prior, d.shots, cutoff, roster, params=players.PlayerParams())
+        states = players.build_states(prior, d.shots, cutoff, roster,
+                                      params=players.PlayerParams(calibrate_participation=False))
         x = participation.features(prior, states)
         actual = d.pm.loc[d.pm.season.eq(season) & d.pm.event.eq(gw)]
         actual = actual.loc[~actual.code.duplicated(keep=False)].dropna(subset=["minutes", "starts", "points"])
@@ -53,23 +53,20 @@ def fit(train, inputs):
     return coefs
 
 
-def evaluate(d, e, games, states, x, observed, coefs):
+def evaluate(d, e, games, states, x, observed):
     season, gw, cutoff = e.season, e.event, e.deadline
     teams = sorted(set(d.fixtures.loc[d.fixtures.season.eq(season), "home_code"]))
     promoted = dc.promoted_teams(d.team_matches, season, d.season_order(), teams)
     fitted = dc.fit(d.team_matches, cutoff, teams, promoted)
     lf = players.league_factors(d.pm, d.shots, d.team_matches, cutoff)
     fixtures = list(zip(games.home_code, games.away_code))
-    results = observed.join(states.set_index("code")[["pos", "n_hist"]]).join(x[["unused"]]).dropna()
+    results = observed.join(states.set_index("code")[["pos"]]).join(x[["unused"]]).dropna()
     results = results.assign(season=season, gw=gw)
     for prefix in ("base_", "new_"):
-        squad = states.set_index("code").copy()
-        if prefix == "new_":
-            for name, coef in coefs.items():
-                squad.loc[x.index, name] = participation.predict(x, coef)
-        sim = simulate.simulate_gw(squad.reset_index(), fixtures, fitted, lf, simulate.Rules.historical(season),
+        squad = participation.apply(states, x, participation.COEFFICIENTS) if prefix == "new_" else states
+        sim = simulate.simulate_gw(squad, fixtures, fitted, lf, simulate.Rules.historical(season),
                                    5000, simulate.MatchSeeds(season, int(gw)))["summary"].set_index("code")
-        results = results.join(squad[["p_start", "p_sub", "p60"]].add_prefix(prefix))
+        results = results.join(squad.set_index("code")[["p_start", "p_sub", "p60"]].add_prefix(prefix))
         results = results.join(sim[["p_play", "p_60", "exp_minutes", "xpts", "p_8plus"]].add_prefix(prefix))
     return results
 
@@ -86,10 +83,10 @@ def report(name, frame):
         if df.empty:
             continue
         target = outcome.loc[df.index]
-        base, trial, lo, hi = compare_loss(df, target, "base_"+metric, "new_"+metric,
+        base, trial, lo, hi = compare_loss(df, target, "base_" + metric, "new_" + metric,
                                            root=metric in ("exp_minutes", "xpts"))
         print("RESULT", name, metric, len(df), f"{base:.7f} {trial:.7f} [{lo:+.7f}, {hi:+.7f}]",
-              "mean", *(round(v, 4) for v in (df["base_"+metric].mean(), df["new_"+metric].mean(), target.mean())))
+              "mean", *(round(v, 4) for v in (df["base_" + metric].mean(), df["new_" + metric].mean(), target.mean())))
 
 
 def main():
@@ -105,7 +102,9 @@ def main():
         if coefs is None:
             rows = pd.concat(train, ignore_index=True)
             coefs = fit(rows.loc[rows.end + pd.Timedelta(hours=3) < event.deadline], list(x.columns))
-        scored.append(evaluate(d, event, games, states, x, observed, coefs))
+            print("Reproduced published coefficients:", coefs == participation.COEFFICIENTS)
+        # Always evaluate the published version even if corrections to old matches change the fit.
+        scored.append(evaluate(d, event, games, states, x, observed))
     scores = pd.concat(scored, ignore_index=True)
     report("all", scores)
     for label, group in scores.groupby("season"):

@@ -15,6 +15,8 @@ from datetime import datetime
 import numpy as np
 import pandas as pd
 
+from . import participation
+
 POSITIONS = ["GKP", "DEF", "MID", "FWD"]
 
 
@@ -67,6 +69,7 @@ class PlayerParams:
     k_defcon: float = 5.0
     k_pen: float = 1.0
     start_coef: dict[str, float] | None = None  # None selects the published fit
+    calibrate_participation: bool = True
 
 
 @dataclass
@@ -339,6 +342,12 @@ def build_states(pm: pd.DataFrame, shots: pd.DataFrame, cutoff: pd.Timestamp, un
         u.loc[order == 1, "pen_share"] = np.maximum(u.loc[order == 1, "pen_share"], 0.85)
         u.loc[order == 2, "pen_share"] = np.maximum(u.loc[order == 2, "pen_share"], 0.1)
     u["pen_share"] = u["pen_share"].clip(0, 0.95)
+    # The published calibration must never enter a training-season walk-forward fit.
+    # Flag-explained returns already have a separate first-game-back correction.
+    if (p.calibrate_participation and p.start_coef is None
+            and (cutoff.year, cutoff.month) >= (int(MINUTES_TRAINED_THROUGH[:4]) + 1, 7)):
+        x = participation.features(hist, u.loc[u.back_after.eq(0)])
+        u = participation.apply(u, x, participation.COEFFICIENTS)
     return u
 
 
@@ -362,8 +371,8 @@ def return_date(news: str, ref: datetime) -> datetime | None:
 
 
 def availability(status: str, chance: float | None, news: str, deadlines: list[pd.Timestamp],
-                 now: datetime) -> list[float]:
-    """Probability the player is available for each upcoming GW (by deadline)."""
+                 now: datetime, *, week_offset: int = 0) -> list[float]:
+    """Availability at the supplied match dates, indexed by gameweek from the next round."""
     if status == "a":
         return [1.0] * len(deadlines)
     if status == "u":
@@ -372,7 +381,7 @@ def availability(status: str, chance: float | None, news: str, deadlines: list[p
     explicit = pd.notna(chance) and 0 <= chance <= 100
     first = chance / 100 if explicit else (0.0 if status in ("i", "s", "n") else 0.5)
     out = []
-    for k, dl in enumerate(deadlines):
+    for k, dl in enumerate(deadlines, start=week_offset):
         if k == 0 and explicit:
             # The numeric next-round flag is more specific than a date parsed from news.
             out.append(first)

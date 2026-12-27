@@ -40,7 +40,27 @@ jobs:
       - name: Replay availability
         if: inputs.availability
         working-directory: engine
-        run: python -m fpl_edge.backtest.availability
+        run: |
+          python -m pytest -q tests/test_participation.py tests/test_simulate.py tests/test_returns.py
+          python -m fpl_edge.backtest.availability
+      - name: Check upcoming projections in the disposable cache
+        if: inputs.availability
+        working-directory: engine
+        run: |
+          python - <<'PYTHON'
+          from fpl_edge import stages
+          from fpl_edge.store import Store
+          from fpl_edge.models import data
+
+          store = Store()
+          if any(e["is_next"] for e in data.load(store).bootstrap["events"]):
+              live = stages.build(store)
+              assert not live["matchups"]["applied"] and not live["meta"]["model"]["matchup_applied"]
+              out = [p for p in live["players"] if p["chance"] == 0 and p["status"] != "a"]
+              assert all(p["start"] == p["mins"] == p["xp"][0] == 0 for p in out)
+              print("Checked GW", live["meta"]["horizon"][0], "players", len(live["players"]),
+                    "zero-chance flags", len(out), "PVI applied", live["matchups"]["applied"])
+          PYTHON
       - name: Replay matchups from cache
         if: '!inputs.availability'
         working-directory: engine

@@ -72,16 +72,6 @@ def _drop_unfinished(d: D.Data) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFram
     return keep(d.pm), keep(d.shots), tm
 
 
-def _use_matchup(store) -> bool:
-    """The matchup layer goes live only if the walk-forward backtest says it improves the projections."""
-    bt = store.get_raw("backtest", "summary")
-    try:
-        o = bt["overall"]["all"]
-        return o["model_matchup"]["mae"] < o["model"]["mae"] and o["model_matchup"]["spearman"] >= o["model"]["spearman"]
-    except (TypeError, KeyError):
-        return False
-
-
 def _images(store) -> tuple[dict, dict]:
     if not store.has("images"):
         return {}, {}
@@ -142,9 +132,31 @@ def fit_models(pm: pd.DataFrame, shots: pd.DataFrame, tm: pd.DataFrame, cutoff: 
     return Models(cutoff, dc, lf, states, profiles, pprof, hv)
 
 
+def fixture_availability(states, players, fx_by_gw, deadlines, now):
+    """Match the simulator's player and fixture order. Each double uses two dates.
+
+    Weekly availability is the highest availability across that team's games.
+    A blank has no chance to play. Unknown kickoffs fall back to the deadline.
+    """
+    roster = players.set_index("code").loc[states["code"]]
+    team = states["team_code"].to_numpy()
+    weekly = np.zeros((len(states), len(fx_by_gw)))
+    by_game = {}
+    for k, (gw, fixtures) in enumerate(fx_by_gw.items()):
+        values = np.zeros((len(states), len(fixtures)))
+        for j, fx in enumerate(fixtures.itertuples()):
+            date = fx.kickoff if pd.notna(fx.kickoff) else deadlines[k]
+            idx = np.flatnonzero((team == fx.home_code) | (team == fx.away_code))
+            values[idx, j] = [P.availability(p.status, p.chance_next, p.news, [date], now, week_offset=k)[0]
+                              for p in roster.iloc[idx].itertuples()]
+        weekly[:, k] = values.max(axis=1, initial=0)
+        by_game[gw] = values
+    return weekly, by_game
+
+
 def simulate_horizon(states: pd.DataFrame, fx_by_gw: dict[int, pd.DataFrame], season: str, dc, lf, rules,
-                     n_sims: int, avail: np.ndarray, matchup: dict | None = None):
-    """Simulate every gameweek of the horizon (the keys of fx_by_gw, in order; avail has one column each).
+                     n_sims: int, avail: np.ndarray | dict[int, np.ndarray], matchup: dict | None = None):
+    """Simulate every gameweek of the horizon (availability by GW column or GW-keyed fixture matrices).
 
     Each gameweek draws from S.MatchSeeds(season, gw): one random stream per match and side, keyed by what is
     simulated and not by the clock. Two builds on the same inputs give the same points, and a gameweek is drawn
@@ -154,7 +166,8 @@ def simulate_horizon(states: pd.DataFrame, fx_by_gw: dict[int, pd.DataFrame], se
     draws0 = None
     for k, (g, fx) in enumerate(fx_by_gw.items()):
         fixtures = list(zip(fx["home_code"].astype(int), fx["away_code"].astype(int)))
-        out = S.simulate_gw(states, fixtures, dc, lf, rules, n_sims, S.MatchSeeds(season, int(g)), avail=avail[:, k],
+        probabilities = avail[g] if isinstance(avail, dict) else avail[:, k]
+        out = S.simulate_gw(states, fixtures, dc, lf, rules, n_sims, S.MatchSeeds(season, int(g)), avail=probabilities,
                             matchup=matchup, keep_draws=(k == 0))
         sims[g] = out["summary"].set_index("code")
         if k == 0:
@@ -216,13 +229,11 @@ def build(store, now: datetime | None = None, n_sims: int | None = None) -> dict
     log.info("minutes: %d players back from an absence FPL's flag explains (first match back)", int(back.sum()))
     profiles, pprof, hv = models.team_profiles, models.player_profiles, models.hidden_value
     codes = states["code"].astype(int).to_numpy()
-    plc = pl.set_index("code")
-    avail = np.array([P.availability(plc.at[c, "status"], plc.at[c, "chance_next"], plc.at[c, "news"], deadlines, now)
-                      for c in codes]).reshape(len(codes), len(horizon))
     log.info("models fitted in %.1fs (DC mu %.3f home %.3f rho %.3f)", time.time() - t0, dc.mu, dc.home, dc.rho)
 
     # ------------------------------------------------------------ fixtures per GW and matchups
     fx_by_gw = {g: fx_season[fx_season["event"] == g].sort_values("kickoff") for g in horizon}
+    avail, by_game = fixture_availability(states, pl, fx_by_gw, deadlines, now)
     team_fx: dict[int, dict[int, list]] = {g: {} for g in horizon}
     for g, fx in fx_by_gw.items():
         for f in fx.itertuples():
@@ -234,7 +245,7 @@ def build(store, now: datetime | None = None, n_sims: int | None = None) -> dict
         for o in {o for g in horizon for (o, _, _) in team_fx[g].get(t, [])}:
             if c in pprof.index and o in profiles:
                 mu[(c, o)], why[(c, o)] = V.matchup(pprof.loc[c], profiles[o])
-    use_mu = _use_matchup(store)
+    # Matchups are tactical context only. Research results cannot switch them on in live xP.
 
     # ------------------------------------------------------------ bookmaker odds
     # pre-deadline odds of the upcoming matches that have them (football-data publishes the next round's on
@@ -247,8 +258,7 @@ def build(store, now: datetime | None = None, n_sims: int | None = None) -> dict
     log.info("bookmaker odds blended into %d of %d upcoming matches", len(dc.overrides), len(market_of))
 
     # ------------------------------------------------------------ simulation
-    sims, draws0 = simulate_horizon(states, fx_by_gw, season, dc, lf, rules, n_sims, avail,
-                                    matchup=mu if use_mu else None)
+    sims, draws0 = simulate_horizon(states, fx_by_gw, season, dc, lf, rules, n_sims, by_game)
     log.info("simulated %d GWs x %d draws in %.1fs", len(horizon), n_sims, time.time() - t0)
     row_of = {c: i for i, c in enumerate(codes)}
     g0 = horizon[0]
@@ -321,7 +331,7 @@ def build(store, now: datetime | None = None, n_sims: int | None = None) -> dict
                          "xp": sm["xpts"], "sd": sm["sd"], "p10": sm["p10"], "p25": sm["p25"], "p50": sm["p50"],
                          "p75": sm["p75"], "p90": sm["p90"], "p8": sm["p_8plus"], "p10plus": sm["p_10plus"],
                          "p15": sm["p_15plus"], "pblank": sm["p_blank"], "mins": sm["exp_minutes"], "p_play": sm["p_play"],
-                         "p60": sm["p_60"], "comp": {cc: sm[f"x_{cc}"] for cc in S.COMPONENTS}})
+                         "p_start": sm["p_start"], "p60": sm["p_60"], "comp": {cc: sm[f"x_{cc}"] for cc in S.COMPONENTS}})
         xp = [pr["xp"] for pr in proj]
         mups = []
         for (o, hm, _) in team_fx[g0].get(int(p.team_code), []):
@@ -340,7 +350,7 @@ def build(store, now: datetime | None = None, n_sims: int | None = None) -> dict
             "p60": proj[0]["p60"] if proj else None, "mins": proj[0]["mins"] if proj else None,
             "pts": p.total_points, "form": p.form, "ep": p.ep_next, "minutes": p.minutes,
             "npxg90": None if srow is None else srow["npxg90"], "xa90": None if srow is None else srow["xa90"],
-            "start": None if srow is None else srow["p_start"], "pen": p.pen_order, "flag": flag,
+            "start": proj[0]["p_start"] if proj else None, "pen": p.pen_order, "flag": flag,
             "conf": None if flag is None else h["confidence"], "tin": p.transfers_in_event, "tout": p.transfers_out_event,
             "dprice": p.cost_change_event,
         })
@@ -398,11 +408,11 @@ def build(store, now: datetime | None = None, n_sims: int | None = None) -> dict
         att = nx.at[c, "x_goals"] + nx.at[c, "x_assists"]
         if att < 0.6:
             continue
-        delta = att * (1 - 1 / m) if use_mu else att * (m - 1)
+        delta = att * (m - 1)
         mrows.append({"id": int(by_code.at[c, "id"]), "code": int(c), "opp": int(o), "mult": m, "delta": delta,
                       "xp": nx.at[c, "xpts"], "reasons": why[(c, o)]})
     mrows.sort(key=lambda r: -r["mult"])
-    matchups = {"gw": g0, "applied": use_mu, "rows": mrows,
+    matchups = {"gw": g0, "applied": False, "rows": mrows,
                 "index": vulnerability_rows(st, pl, pprof, profiles, dc, teams, team_fx[g0])}
 
     # ------------------------------------------------------------ hidden value
@@ -437,7 +447,7 @@ def build(store, now: datetime | None = None, n_sims: int | None = None) -> dict
         "teams": [{k: t[k] for k in ("code", "id", "name", "short", "colors", "badge")} for t in teams_out],
         "shot_legend": PR.SHOT_LEGEND, "zones": {z: D.ZONE_LABEL[z] for z in D.ZONES},
         "rules": {"scoring": fpl.scoring_rules(bs), "squad": fpl.squad_rules(bs)},
-        "model": {"n_sims": n_sims, "matchup_applied": use_mu, "dc": {"mu": dc.mu, "home": dc.home, "rho": dc.rho,
+        "model": {"n_sims": n_sims, "matchup_applied": False, "dc": {"mu": dc.mu, "home": dc.home, "rho": dc.rho,
                                                                    "matches": dc.n_matches},
                   "assist_factor": lf.assist_factor, "goal_factor": lf.goal_factor, "pen_conv": lf.pen_conv,
                   "assist_factor_pos": lf.assist_pos, "goal_factor_pos": lf.goal_pos,

@@ -133,7 +133,7 @@ def simulate_gw(states: pd.DataFrame, fixtures: list[tuple[int, int]], dc: DCMod
     fixtures : list of (home_code, away_code) in this GW (doubles appear twice for a team)
     rng      : MatchSeeds (one stream per match and side: the build) or one Generator that every fixture
                draws from in turn (the backtest)
-    avail    : per-player availability probability for this GW (default 1)
+    avail    : per-player availability, vector for a GW or [player, fixture] for dated returns
     matchup  : optional {(code, opp_code): multiplier on attacking output}
     track_returns: add probability of any goal or assist across the gameweek to the summary
     returns  : {"points": [players, n] int16 (if keep_draws), "summary": DataFrame}
@@ -143,6 +143,7 @@ def simulate_gw(states: pd.DataFrame, fixtures: list[tuple[int, int]], dc: DCMod
     returned = np.zeros((k, n), dtype=bool) if track_returns else None
     comp = {c: np.zeros(k) for c in COMPONENTS}
     mins = np.zeros(k)
+    p_start = np.zeros(k)
     p_play = np.zeros(k)
     p_60 = np.zeros(k)
     n_fix = np.zeros(k, dtype=int)
@@ -162,7 +163,9 @@ def simulate_gw(states: pd.DataFrame, fixtures: list[tuple[int, int]], dc: DCMod
     if not keyed and not isinstance(rng, np.random.Generator):
         raise TypeError(f"rng must be a numpy Generator or MatchSeeds, not {type(rng).__name__}")
 
-    for h, a in fixtures:
+    if avail.ndim == 2 and avail.shape != (k, len(fixtures)):
+        raise ValueError("Expected availability by player and fixture")
+    for fixture_idx, (h, a) in enumerate(fixtures):
         hg, ag = _fixture_draws(dc, h, a, n, rng.stream(h, a) if keyed else rng)
         lh, la = dc.lambdas(h, a)
         for side, opp, T, C, lam, lam_opp in ((h, a, hg, ag, lh, la), (a, h, ag, hg, la, lh)):
@@ -174,7 +177,7 @@ def simulate_gw(states: pd.DataFrame, fixtures: list[tuple[int, int]], dc: DCMod
             m = len(idx)
             n_fix[idx] += 1
             # ---- minutes state
-            av = avail[idx][:, None]
+            av = (avail[idx, fixture_idx] if avail.ndim == 2 else avail[idx])[:, None]
             ps = av * s["p_start"].to_numpy()[:, None]
             p60 = s["p60"].to_numpy()[:, None]
             psub = av * (1 - s["p_start"].to_numpy()[:, None]) * s["p_sub"].to_numpy()[:, None]
@@ -232,6 +235,8 @@ def simulate_gw(states: pd.DataFrame, fixtures: list[tuple[int, int]], dc: DCMod
                               ("cards", -yc)):
                 comp[name][idx] += val.mean(1)
             mins[idx] += (f * 90).mean(1)
+            # Probability of at least one start, including availability and double fixtures.
+            p_start[idx] += (1 - p_start[idx]) * ps[:, 0]
             p_play[idx] = 1 - (1 - p_play[idx]) * (1 - played.mean(1))
             # At least one qualifying fixture, with independent minutes draws per match.
             p_60[idx] += (1 - p_60[idx]) * reached60.mean(1)
@@ -243,6 +248,7 @@ def simulate_gw(states: pd.DataFrame, fixtures: list[tuple[int, int]], dc: DCMod
         "p10": q[0], "p25": q[1], "p50": q[2], "p75": q[3], "p90": q[4],
         "p_8plus": (pts >= 8).mean(1), "p_10plus": (pts >= 10).mean(1), "p_15plus": (pts >= 15).mean(1),
         "p_blank": (pts <= 2).mean(1), "exp_minutes": mins, "p_play": p_play, "p_60": p_60,
+        "p_start": p_start,
         **{f"x_{c}": comp[c] for c in COMPONENTS},
     })
     if returned is not None:

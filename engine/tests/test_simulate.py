@@ -287,3 +287,40 @@ def test_return_probability_counts_once_and_does_not_change_draws(monkeypatch):
     np.testing.assert_array_equal(tracked["points"], base["points"])
     assert "p_return" not in base["summary"]
     assert tracked["summary"].p_return.iloc[:2].tolist() == [.6, 0]
+
+
+def test_explicit_flag_then_return_between_double_fixtures():
+    states = make_states([1]).iloc[:2].copy()
+    states["p_start"] = states["p60"] = states["frac60"] = 1.0
+    players = states.iloc[::-1].assign(status=["a", "s"], chance_next=[100, 0],
+                                      news=["", "Suspended until 2 Jan"])
+    first, second = pd.Timestamp("2026-12-29", tz="UTC"), pd.Timestamp("2027-01-01", tz="UTC")
+    week = pd.DataFrame({"home_code": [1], "away_code": [3], "kickoff": [first]})
+    double = pd.DataFrame({"home_code": [7, 1], "away_code": [1, 14],
+                           "kickoff": [second, second + pd.Timedelta(days=1)]})
+    schedule = {15: week, 16: double, 17: week.iloc[:0]}
+    weekly, matrices = stages.fixture_availability(states, players, schedule,
+                                                   [first, second, second], first.to_pydatetime())
+    assert weekly.tolist() == [[0, .9, 0], [1, 1, 0]]
+    assert matrices[16].tolist() == [[0, .9], [1, 1]]
+    result, _ = stages.simulate_horizon(states, schedule, SEASON, DC_MODEL, LF, RULES, 10000, matrices)
+    assert result[15].p_start.tolist() == [0, 1]
+    assert result[16].p_start.tolist() == [.9, 1]
+    assert result[17].p_start.tolist() == [0, 0]
+    assert result[15].exp_minutes.tolist() == [0, 90]
+    assert result[16].exp_minutes.tolist() == pytest.approx([81, 180], abs=1)
+    assert result[17].exp_minutes.tolist() == [0, 0]
+
+
+def test_same_day_return_uses_kickoff_with_deadline_fallback_and_respects_zero():
+    states = make_states([1]).iloc[:2].copy()
+    players = states.assign(status="i", chance_next=[0, None], news="Expected back 30 Dec")
+    deadline = pd.Timestamp("2026-12-29", tz="UTC")
+    week = pd.DataFrame({"home_code": [1], "away_code": [3], "kickoff": [deadline + pd.Timedelta(days=1)]})
+
+    def available():
+        return stages.fixture_availability(states, players, {15: week}, [deadline], deadline.to_pydatetime())[0]
+
+    assert available().ravel().tolist() == [0, .9]
+    week["kickoff"] = pd.NaT
+    assert available().ravel().tolist() == [0, 0]

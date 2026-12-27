@@ -62,6 +62,8 @@ export function FollowTeam({ home = false }: { home?: boolean }) {
   }
 
   if (home) {
+    // A native submit before hydration reloads Home without ever saving the ID.
+    const initializing = saved === null;
     if (saved && !editing) return (
       <div className={styles.entry}>
         <div className={styles.row}>
@@ -86,9 +88,9 @@ export function FollowTeam({ home = false }: { home?: boolean }) {
         <div className={styles.field}>
           <Hash aria-hidden size={20} />
           <input aria-label="Your FPL ID" name="team" type="text" inputMode="numeric" autoComplete="off"
-            placeholder="Enter your FPL ID" readOnly={busy} onChange={() => setError(null)}
+            placeholder="Enter your FPL ID" disabled={initializing} readOnly={busy} onChange={() => setError(null)}
             aria-invalid={!!error} aria-describedby={error ? "home-error" : undefined} />
-          <button type="button" className={styles.hint} onClick={() => setHelp(!help)}
+          <button type="button" disabled={initializing} className={styles.hint} onClick={() => setHelp(!help)}
             aria-expanded={help} aria-controls="id-tip" title="Where’s my ID?" aria-label="Where’s my ID?">
             <CircleHelp size={21} aria-hidden />
           </button>
@@ -96,7 +98,7 @@ export function FollowTeam({ home = false }: { home?: boolean }) {
         <p id="id-tip" hidden={!help} className={styles.help}>
           Paste your FPL Points page link or enter the number after <b>/entry/</b>, like /entry/<strong>1234567</strong>/event/17. Your ID is saved on this device.
         </p>
-        <button type="submit" disabled={busy} className={styles.action}>
+        <button type="submit" disabled={initializing || busy} className={styles.action}>
           {busy ? "Loading…" : "View live score"} <ArrowRight size={21} aria-hidden />
         </button>
         {error && <p id="home-error" role="alert" className={styles.error}>{error}</p>}

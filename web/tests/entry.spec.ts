@@ -28,6 +28,26 @@ async function serve(page: Page) {
   return asked;
 }
 
+test("the ID form cannot submit before hydration", async ({ page }) => {
+  let release!: () => void;
+  const scripts = new Promise<void>((resolve) => { release = resolve; });
+  await page.route(/\/_next\/static\/.*\.js(?:\?|$)/, async (route) => {
+    await scripts;
+    await route.continue();
+  });
+  const field = page.getByLabel("Your FPL ID");
+  const open = page.getByRole("button", { name: "View live score" });
+  try {
+    await page.goto("/", { waitUntil: "commit" });
+    await expect(field).toBeDisabled();
+    await expect(open).toBeDisabled();
+  } finally {
+    release();
+  }
+  await expect(field).toBeEnabled();
+  await expect(open).toBeEnabled();
+});
+
 test("a first visit gives the ID on the home page, once", async ({ page }) => {
   const asked = await serve(page);
   await page.goto("/", { waitUntil: "networkidle" });

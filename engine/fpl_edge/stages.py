@@ -168,7 +168,7 @@ def simulate_horizon(states: pd.DataFrame, fx_by_gw: dict[int, pd.DataFrame], se
         fixtures = list(zip(fx["home_code"].astype(int), fx["away_code"].astype(int)))
         probabilities = avail[g] if isinstance(avail, dict) else avail[:, k]
         out = S.simulate_gw(states, fixtures, dc, lf, rules, n_sims, S.MatchSeeds(season, int(g)), avail=probabilities,
-                            matchup=matchup, keep_draws=(k == 0))
+                            matchup=matchup, keep_draws=(k == 0), track_returns=True)
         sims[g] = out["summary"].set_index("code")
         if k == 0:
             draws0 = out["points"]
@@ -179,12 +179,14 @@ def vulnerability_rows(st: pd.DataFrame, pl: pd.DataFrame, pprof: pd.DataFrame, 
                        teams: list[int], next_fx: dict[int, list]) -> list[dict]:
     """The next gameweek's vulnerability index (V.pairing_index), one row per outfield player and match.
 
-    Players who have played this season, in the order of `pl`. st: player states by code; next_fx: team ->
+    Publish only players above 1% ownership. Keep the full positional reference population.
+    st: player states by code; next_fx: team ->
     [(opponent, at home, fixture)]. `rate` (what the opponent concedes there) and `mult` (the player's style
     against it) are the two parts of the index, 1 = average."""
     played = pl[(pl["minutes"] > 0) & (pl["pos"] != "GKP") & pl["code"].isin(st.index)].set_index("code")
     rate = V.conceded_rates(dc, teams)
-    pairs = [(int(c), int(o), not home) for c, t in zip(played.index, played["team_code"])
+    covered = played.loc[played["selected_by"].gt(1.0)]
+    pairs = [(int(c), int(o), not home) for c, t in zip(covered.index, covered["team_code"])
              for (o, home, _) in next_fx.get(int(t), [])]
     index = V.pairing_index(pprof, played[["pos", "team_code"]], profiles, rate, pairs)
     return [{"id": int(played.at[c, "id"]), "opp": o, "home": not opp_home, "index": index[(c, o, opp_home)],
@@ -346,6 +348,7 @@ def build(store, now: datetime | None = None, n_sims: int | None = None) -> dict
         index.append({
             **base, "xp": xp, "xp6": float(np.sum(xp)) if xp else None,
             "sd": [round(float(pr["sd"]), 2) for pr in proj],  # spread of each week's points (planner risk setting)
+            "p_return": sims[g0].at[c, "p_return"] if c in sims[g0].index else None,
             "p8": proj[0]["p8"] if proj else None, "p10": proj[0]["p10plus"] if proj else None,
             "p60": proj[0]["p60"] if proj else None, "mins": proj[0]["mins"] if proj else None,
             "pts": p.total_points, "form": p.form, "ep": p.ep_next, "minutes": p.minutes,

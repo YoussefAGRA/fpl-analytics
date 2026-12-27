@@ -2,6 +2,10 @@ name: PVI research
 on:
   workflow_dispatch:
     inputs:
+      scout:
+        description: Evaluate the Scout chart and shortlist using prior selection counts
+        type: boolean
+        default: false
       availability:
         description: Run only the availability comparison on held-out seasons
         type: boolean
@@ -37,6 +41,12 @@ jobs:
           key: engine-data-${{ github.run_id }}
           restore-keys: engine-data-
           fail-on-cache-miss: true
+      - name: Replay Scout
+        if: inputs.scout
+        working-directory: engine
+        run: |
+          python -m pytest -q tests/test_vulnerability.py tests/test_simulate.py
+          python -m fpl_edge.backtest.scout
       - name: Replay availability
         if: inputs.availability
         working-directory: engine
@@ -62,13 +72,13 @@ jobs:
                     "zero-chance flags", len(out), "PVI applied", live["matchups"]["applied"])
           PYTHON
       - name: Replay matchups from cache
-        if: '!inputs.availability'
+        if: '!inputs.availability && !inputs.scout'
         working-directory: engine
         run: |
           python -m pytest -q tests/test_role_pvi.py
           python -m fpl_edge.backtest.pvi --scores pvi-scores.csv ${{ inputs.audit && '--audit' || '' }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: '!inputs.availability'
+        if: '!inputs.availability && !inputs.scout'
         with:
           name: pvi-scores
           path: engine/pvi-scores.csv

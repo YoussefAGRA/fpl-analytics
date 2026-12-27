@@ -9,13 +9,13 @@ from ..store import Store
 from .pvi_audit import compare_loss
 
 
-def weeks(d):
+def weeks(d, *, since=None):
     fx = d.fixtures
     events = d.events.sort_values("deadline").dropna(subset=["deadline"])
     complete = {e["id"] for e in d.bootstrap["events"] if e["finished"]}
     for e in events.itertuples():
         season, gw, cutoff = e.season, e.event, e.deadline
-        if season < "2022-23" or (season == d.season and gw not in complete):
+        if season < (since or "2022-23") or (season == d.season and gw not in complete):
             continue
         games = fx.loc[fx.season.eq(season) & fx.event.eq(gw)]
         if games.empty or not games.finished.all() or not games.kickoff.ge(cutoff).all():

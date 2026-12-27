@@ -118,13 +118,13 @@ const STATUS: Record<string, string> = { i: "Injured", d: "Doubtful", s: "Suspen
  */
 export function flags(p: Lite, gws: number[], fixtures: Fixtures): Flag[] {
   const out: Flag[] = [];
+  const club = fixtures[p.team] ?? {};
   if (p.status !== "a") {
     const name = STATUS[p.status] ?? "Unavailable";
     out.push({ label: p.status === "d" && p.chance != null ? `${name}, ${p.chance}%` : name, tone: "bad", detail: p.news || undefined });
-  } else if (p.start != null && p.start < 0.6) {
+  } else if (p.start != null && p.start < 0.6 && club[gws[0]]?.length !== 0) {
     out.push({ label: `Starts ${Math.round(p.start * 100)}%`, tone: "bad", detail: "Likely to be rotated or used from the bench." });
   }
-  const club = fixtures[p.team] ?? {};
   for (const g of gws) {
     // a week the snapshot does not cover is unknown, not a blank
     if (!(g in club)) continue;

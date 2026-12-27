@@ -114,7 +114,7 @@ export default function ScoutPage() {
       {vulnerable.length > 0 && (
         <Section
           title="Positional vulnerability"
-          sub={`GW${mu.gw} · Players selected by over 1% of managers. ${tactical ? "PVI compares a player’s shot patterns with the chances their opponent allows. 50 is neutral." : "Fixture ratings include opponent strength."}`}
+          sub={`GW${mu.gw} · Players selected by over 1% of managers. ${tactical ? "PVI shows historical shot patterns. 50 is neutral. Use xP for the points forecast." : "Fixture ratings include opponent strength."}`}
           id="vulnerability"
         >
           <VulnerabilityChart points={vulnerable} gw={mu.gw} />
@@ -123,7 +123,8 @@ export default function ScoutPage() {
               How PVI and projections work
             </summary>
             {tactical ? <>
-              <p>We compare each player’s share of shots and non-penalty xG with the league. We then check whether the opponent allows an unusual share in the same areas, accounting for the teams they faced. PVI combines these patterns. A higher score means a better fit. Use xP to compare expected points. The shortlist starts at 60. PVI scores are on a 0–100 scale and do not represent probabilities.</p>
+              <p>We compare each player’s share of shots and non-penalty xG with the league. We then check whether the opponent allows an unusual share in the same areas, accounting for the teams they faced. PVI combines these patterns. Higher scores mean more overlap. The shortlist starts at 60. PVI scores are on a 0–100 scale and do not represent probabilities.</p>
+              <p className="mt-2">In a 44-gameweek replay, high PVI did not translate into more shots in the highlighted pattern. The shortlist averaged 4.32 points per pick compared with 4.60 when ranking by xP alone.</p>
               <p className="mt-2">We use a year of completed matches, giving recent games more weight. Small samples lean towards 50. We separate set pieces, counters and headers from other shots. Shot locations show where chances ended. We can’t track off-ball runs or passes behind the line.</p>
             </> : <p>This earlier index ranks each fixture by opponent strength and shooting style.</p>}
             <p className="mt-2">The model learns playing time from past lineups and substitutions. Match simulations estimate gameweek points (xP), the chance of a goal or assist and the chance of scoring at least eight points. Venue and opponent strength already count in xP. PVI adds no extra points.</p>

@@ -1,6 +1,6 @@
 # Positional vulnerability research
 
-The question is whether this particular player's likely position gives him an unusual advantage against the defence, beyond ordinary fixture difficulty. A high rating is not a prediction of points. This experiment runs separately from Scout and the points engine. Published points use the [playing time and availability model](availability.md). The style matchup remains visible as context and cannot be switched into projected points by a backtest.
+The question is whether this particular player's likely position gives him an unusual advantage against the defence, beyond ordinary fixture difficulty. A high rating is not a prediction of points. The formation-based experiment below runs separately from Scout and the points engine. Scout’s shot-pattern index is documented at the end. Published points use the [playing time and availability model](availability.md). The style matchup remains visible as context and cannot be switched into projected points by a backtest.
 
 ## Evaluation plan
 
@@ -180,11 +180,44 @@ The command creates a new file and refuses to overwrite it. It records every sin
 
 ## Scout chart and model picks
 
-The Scout chart uses the existing shot-style and venue index. Only outfield players with minutes this season and **more than 1.0%** FPL selection appear. The full position group still defines the percentile. Ownership neither moves a player's score nor limits the general player search or any other projection.
+Only outfield players with minutes this season and **more than 1.0%** FPL selection appear. Selection controls publication only. PVI describes whether a player’s particular shot patterns coincide with unusual concentrations of chances conceded. It does not measure the team’s overall ease of scoring. We keep the previous fixture percentile as a historical control. The separate style and concession columns retain their old meanings.
 
-The chart defaults to projected gameweek points on the horizontal axis. The two per-90 views remain available. Each shortlist takes up to three available players with PVI ≥60 and positive xP, ordered by simulated xP. When a club plays twice, both fixtures appear on the chart and the shortlist uses the more favourable qualifying fixture once. Minutes, points and event probabilities span the entire gameweek. The [participation model](availability.md) learns from previous starts, substitutions and absences. The simulator uses those estimates for each player. A goal or assist counts once per draw even if the player scores multiple goals or plays twice. Older snapshots omit this probability.
+### Tactical fit
 
-### Historical check
+1. Take the previous 365 days of completed league matches before the deadline. Exclude penalties and own goals. Assign each attempt once, in priority order, to direct free kicks, set-piece headers, other set-piece attempts, fast breaks, open-play headers or one of six open-play areas. The sides are from the attacker’s perspective. The source records where each shot was taken. It cannot identify the origin of an assist or a run behind the line. Changes of club, tactical role and data provider can change how relevant older shots are.
+2. Weight shots with a 180-day half-life. Average the attempt and xG shares in each pattern. Stabilise sparse profiles with a league prior equivalent to 18 shots and 1.8 xG for a player. Estimate what a defence would normally face by averaging its past opponents’ mixes against other teams, weighted by attempts faced. Shrink those attacking mixes towards the league with 80 shots and 8 xG. Shrink the defensive mix towards that schedule baseline with 90 shots and 9 xG. This reduces the impact of a run against unusual attacking styles.
+3. For each pattern multiply the player’s positive excess share over the league by the relative surplus or deficit allowed by the defence versus its baseline, capped at ±1. Sum these products to get s. Display 50 + 50 × s / (0.1 + |s|), rounded to the nearest integer. Neutral is 50. These are descriptive scaling choices. A rating of 75 does not imply a 75% chance or a 25% increase in goals. There is no club quota.
+4. Show the strongest contribution in the direction of the total. Require eight player shots and this pattern in at least two matches. A favourable signal also requires a concession of that type in at least three matches. Otherwise show neutral. The panel gives unweighted counts, including shots valued at 0.25 xG or more, plus the stabilised shares. Goals give context without letting a few finishes drive the rating.
+
+The chart defaults to projected gameweek points on the horizontal axis. The two per-90 views remain available. Each shortlist takes up to three available players with PVI ≥60, at least 45 projected minutes and positive xP, ordered by simulated xP. When a club plays twice, both fixtures appear on the chart and the shortlist uses the more favourable qualifying fixture once. Minutes, points and event probabilities span the entire gameweek. The [participation model](availability.md) learns from previous starts, substitutions and absences. The simulator uses those estimates for each player. A goal or assist counts once per draw even if the player scores multiple goals or plays twice. Older snapshots omit this probability.
+
+### Tactical replay
+
+The [tactical replay](https://github.com/YoussefAGRA/fpl-analytics/actions/runs/52188881581) covered 5,978 single-fixture player-weeks across 44 gameweeks. At a cutoff of 60, 628 player-weeks qualified versus 2,446 under the earlier fixture percentiles. Five or more teammates qualified in two club-gameweeks versus 274. The two scales differ, so the reduction partly reflects a more selective cutoff.
+
+Among players projected for at least 45 minutes, we selected up to three per position and week, limited to the number of qualifying tactical picks in that group. All four methods selected 299 players across 117 position-weeks.
+
+| Ranking | Points per pick | Goal or assist | Eight or more points |
+| --- | ---: | ---: | ---: |
+| Earlier fixture percentile | 4.19 | 24.4% | 19.7% |
+| Tactical PVI | 3.91 | 20.4% | 18.7% |
+| Highest xP with tactical PVI ≥60 | 4.32 | 24.1% | 21.7% |
+| Highest xP regardless of PVI | 4.60 | 29.1% | 22.4% |
+
+The shortlist did not beat xP. Keep it as a way of investigating a specific tactical question. The score has no effect on points or probabilities.
+
+### Do the highlighted chances materialise?
+
+A [second replay](https://github.com/YoussefAGRA/fpl-analytics/actions/runs/52189373894) checks the precise shot pattern shown in the panel. Of the high-PVI appearances, 447 had at least 45 minutes played and a comparison sample of at least 270 minutes from the same player, club and season. Controls were appearances of at least 45 minutes with PVI below 60, including shotless games. For each flagged appearance we counted shots and xG in its highlighted pattern and compared with that player’s control rate in the same pattern, weighting by minutes played.
+
+| In the highlighted pattern | High PVI | Same player’s other appearances |
+| --- | ---: | ---: |
+| Attempts per 90 | 0.3484 | 0.3830 |
+| Non-penalty xG per 90 | 0.0425 | 0.0500 |
+
+This check found no extra danger in the highlighted pattern. It is descriptive and can include later games in the comparison sample. Realised minutes and later matches are used only for this diagnostic. They never enter pre-match features or the shortlist. The groups may still differ by venue, team strength or tactical role. These numbers do not establish a negative effect either.
+
+### Earlier fixture index
 
 The [Scout replay](https://github.com/YoussefAGRA/fpl-analytics/actions/runs/52155598886) covers 5,978 single-fixture player-weeks in 44 gameweeks across 2025/26 and 2026/27. With the same number of selections per position each week, each method made 396 picks.
 

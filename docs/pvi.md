@@ -123,3 +123,22 @@ Does a formation matchup have a different value for a defender, midfielder or fo
 Two of the 396 matchup picks changed versus shared weights. The forward change in 2025/26 GW38 gained seven points, and the defender change in 2026/27 GW15 gained nine. The mean weekly gain's approximate 95% bootstrap interval was 0.00 to 0.93 points. When also weighting minutes and threat, four picks changed and the difference was +24 points over 44 weeks. The corresponding interval was 0.00 to 1.36 points per week.
 
 Chance-share loss was 2.007054 versus 2.007048 for the shared fit. The paired interval for improvement was −0.000079 to 0.000071. This does not show a reliable gain. Leave the models in the research workflow. Crossing remains ahead on matchup-only points, while the Scout style baseline remains ahead on picks weighted by threat and minutes (1,756).
+
+## Forecast audit
+
+Run the **PVI research** workflow with the optional audit enabled or run `python -m fpl_edge.backtest.pvi --audit` with a populated store. This adds aggregate diagnostics, leaving the ranking export, web snapshots and production projections unchanged.
+
+The [44-week audit](https://github.com/YoussefAGRA/fpl-analytics/actions/runs/52111705966) compared each method on the same 7,353 eligible outfield player-weeks. Each method got three picks per position per week, independent of price, ownership and squad constraints. All 396 picks count, including absences. Two unmatched results were counted as zero. The engine replay used the existing simulator with 5,000 keyed draws per fixture and each season's scoring rules. The roster and prices use earlier match rows, with £4.5m for missing prices. It omits current injury flags, announced penalty order and bookmaker adjustments. This reconstructs a historical comparison and cannot reproduce exactly what a user saw. Only seasons after the minutes model's training period qualify.
+
+| Ordering | 2025/26 | 2026/27 | Total | 8+ | Did not play |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Crossing matchup alone | 1,124 | 388 | 1,512 | 66 | 43 |
+| Recent player threat × minutes × fixture | 1,295 | 457 | 1,752 | 83 | 31 |
+| Simulated expected points | 1,354 | 478 | 1,832 | 88 | 24 |
+| Simulated chance of 8+ | 1,431 | 471 | 1,902 | 94 | 24 |
+
+The points engine beat the crossing index in 33 weeks and lost in 11. Mean difference across the nine weekly selections was +7.27 points with a paired whole-week bootstrap interval of +2.91 to +11.48. The comparison with the simpler threat, minutes and fixture benchmark was less decisive at +1.82 [−1.77, +5.30]. Applying the crossing adjustment to that same simple benchmark yielded 1,707 points (−45 total, weekly interval −2.93 to +0.93). The 8+ strategy led the points engine by 77 points in the first season and trailed by seven in the second.
+
+**Three different questions.** Matchup ratings describe the defence. A player-specific adjustment is the ratio of the matchup to the venue-adjusted fixture factor. Full xP estimates total points. Chance-share loss normalizes within each team-fixture, which cancels the common opponent factor. Use it to check the distribution of chances among teammates. Evaluate the opponent level separately and use full points forecasts to test player selection.
+
+For 513 player-seasons with at least four eligible weeks, compare one best and one worst game by signal per player-season. The fixture factor separated 3.39 from 2.26 points. The crossing index separated 3.36 from 2.28. The isolated original role factor separated 2.82 from 2.74. This is descriptive, with no controls for availability or change in team strength. The aggregate results do not establish that the comparison would hold on unseen seasons.

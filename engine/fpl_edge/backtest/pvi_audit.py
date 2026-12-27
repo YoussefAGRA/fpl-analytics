@@ -1,4 +1,4 @@
-"""Diagnostics for the PVI replay. No rating changes, fitting or publication of player records."""
+"""Diagnostics for the PVI replay. No rating changes or publication of player records."""
 from __future__ import annotations
 
 import numpy as np

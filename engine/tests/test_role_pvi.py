@@ -247,3 +247,31 @@ def test_position_model_is_invariant_to_team_scale_and_unseen_slots():
         predict(h.assign(pos="GKP"), [], pd.Timestamp("2026-01-03", tz="UTC"))
     with pytest.raises(ValueError, match="positive"):
         predict(h.assign(style=0.), [], pd.Timestamp("2026-01-03", tz="UTC"))
+
+
+def test_points_audit_keeps_realised_minutes_out_of_picks():
+    from fpl_edge.backtest.pvi_audit import attach_results, top
+
+    prior = pd.DataFrame({
+        "team_code": 1, "opp_code": 2, "season": "A", "gw": 1, "code": range(4),
+        "pos": "DEF", "minutes": 360, "role": "CB", "fixture": 1.25, "rate90": 0.2,
+        "base_pick": 0.2, "role_pvi": 1.375, "exp_minutes": [80., 70., 60., 50.],
+        "goals": [0, 1, 0, 0], "assists": [0, 0, 1, 0],
+    })
+    actual = prior.rename(columns={"gw": "event"}).assign(minutes=[0, 15, 90, 90], role="FB1")
+    result = attach_results(prior, actual)
+    assert result.attack_points.tolist() == [0, 6, 3, 0]
+    assert result.last_five.eq(72).all()
+    assert result.played.tolist() == [0, 15, 90, 90]
+    assert result.role.eq("CB").all() and result.actual_role.eq("FB1").all()
+    assert result.role_only.to_numpy() == pytest.approx([1.1] * 4)
+    assert result.player_only.to_numpy() == pytest.approx([0.16] * 4)
+    assert top(result, "engine_minutes").code.tolist() == [0, 1, 2]
+
+
+def test_audit_rejects_seasons_used_to_train_the_minutes_model():
+    from fpl_edge.backtest.pvi_audit import engine_predictions
+    from fpl_edge.models.players import MINUTES_TRAINED_THROUGH
+
+    with pytest.raises(ValueError, match="minutes training"):
+        engine_predictions(None, MINUTES_TRAINED_THROUGH, 1, None)

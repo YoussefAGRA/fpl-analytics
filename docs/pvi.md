@@ -18,3 +18,28 @@ The question is whether this particular player's likely position gives him an un
 5. Use players with at least 270 minutes in the last five matches for league-wide evaluation, starting GW6. Use their last recorded club and position, and football schedules as recorded today. Score doubles separately and exclude them from the single-fixture evaluation. Resolve ranking ties by ascending player code. Unmatched squad rows remain in the denominator at zero and are counted explicitly. Lower cross-entropy means better allocation of realised chances among the eligible teammates. It is insensitive to the team's total forecast.
 
 Caveats include position changes in-play, dead balls mixed with open play, transfer timing and provider corrections. The estimate is descriptive. It does not establish a causal weakness.
+
+## Reproduce the replay
+
+Use the manual **PVI research** workflow with a warm engine cache. It has read-only repository access. The job writes a score CSV as a separate Actions artifact with a 90-day retention period. Download and retain it before the deadline for prospective validation. A later rerun is a reconstruction, even if the same revision is used.
+
+With the populated store locally, run `python -m fpl_edge.backtest.pvi --scores /tmp/pvi-scores.csv` from `engine`. The output contains stable player codes, opponent, venue, role, and continuous ranking signals. Filter by season and GW. Use `eligible` for comparisons among regulars. Use `upcoming` to identify the next-week snapshot. A role factor of 1.12 means a 12% uplift to the attacking matchup signal relative to fixture alone. It does not mean 12% more fantasy points.
+
+## First replay, 27 December 2026
+
+[Cached-data run](https://github.com/YoussefAGRA/fpl-analytics/actions/runs/52108496096) using the same parameters in both seasons. There were 5,471 eligible player-weeks in 2025/26 (two unmatched) and 1,882 in 2026/27 (none unmatched). Coverage was 10,940 matched outfield starting positions. These include a partial GW17 in the cache, which is excluded from the scored weeks. Historical deadlines for 2025/26 are approximated at first kickoff minus 90 minutes.
+
+| Ranking | 2025/26 GW6–38 points | 2026/27 GW6–16 points | Combined goals or assists¹ | Combined 8+ scores |
+| --- | ---: | ---: | ---: | ---: |
+| Fixture alone | 1,080 | 371 | 95 | 62 |
+| Fixture × Scout style | 1,107 | 394 | 100 | 65 |
+| Fixture × role | 1,109 | 369 | 101 | 61 |
+| Baseline with threat and minutes | 1,295 | 457 | 122 | 83 |
+| Style with threat and minutes | 1,297 | 459 | 122 | 86 |
+| Role with threat and minutes | 1,263 | 441 | 118 | 78 |
+
+¹ Picks with at least one goal or assist. Each row has 396 picks. The style baseline uses Scout's continuous signal before percentile rounding. No multiplier is used for captaincy.
+
+The role adjustment reduced cross-entropy from 2.015647 to 2.014176 in 2025/26 and from 1.990889 to 1.987018 in 2026/27. The approximate 95% intervals for improvement by whole-week resampling were [−0.000396, 0.003390] and [0.001526, 0.006227]. These small changes describe chance distribution. Weeks can remain correlated and the improvement did not translate to higher overall FPL points.
+
+**Decision** Keep the model experimental. Compare future forecasts frozen before deadlines, starting at GW18. Investigate open play and set-piece contributions separately before promoting any changes to Scout or xP.

@@ -72,3 +72,27 @@ def test_archive_duplicates_do_not_double_count_or_invent_appearances(caplog):
     h = roles.observations(pd.concat([pm, conflict]), lu)
     assert len(h) == 9 and h.expected.isna().all()
     assert "ambiguous" in caplog.text
+
+
+def test_formation_slots_match_the_archived_arsenal_coventry_lineups(tmp_store, fotmob_match):
+    from fpl_edge.backtest.pvi import lineups
+    from fpl_edge.sources import fotmob
+
+    tmp_store.put_raw("fm_match", fotmob_match["key"], fotmob_match["data"], season=fotmob_match["season"])
+    fotmob.parse(tmp_store)
+    fixtures = pd.DataFrame([{"season": fotmob_match["season"], "home_code": 3, "away_code": 9, "fixture": 1}])
+    starters = lineups(tmp_store, fixtures)
+    labels = roles.role_labels(starters).set_index(starters.name)
+    # The trimmed fixture retains playerStats for only 13 of the 22 starters.
+    assert len(labels) == 13 and labels.role.count() == 11
+    assert "Cristhian Mosquera" not in labels.index
+    assert labels.at["Bukayo Saka", "role"] == "W1"
+    assert labels.at["Gabriel", "role"] == "CB"
+    assert labels.at["Kai Havertz", "role"] == "ST"
+
+
+def test_double_is_not_scored_as_two_player_weeks():
+    pm, lu = match()
+    h = roles.observations(pm, lu)
+    pred = roles.forecasts(h, pd.Timestamp("2026-01-02", tz="UTC"), "A", [(1, 90), (91, 1)])
+    assert outcomes(pred.assign(minutes=360), h.assign(points=4, goals=0, assists=0)).empty

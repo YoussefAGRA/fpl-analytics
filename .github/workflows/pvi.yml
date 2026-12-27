@@ -1,8 +1,6 @@
 name: PVI research
 on:
   workflow_dispatch:
-  push:
-    branches: [codex/pvi-benchmark]
 
 permissions:
   contents: read

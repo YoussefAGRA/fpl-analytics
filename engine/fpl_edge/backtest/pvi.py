@@ -1,4 +1,7 @@
-"""Offline positional coverage audit. Only reads the existing engine cache."""
+"""Offline PVI replay. Reads the existing engine cache and optionally writes research scores."""
+import argparse
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
 
@@ -25,9 +28,8 @@ def lineups(store, fixtures):
 METHODS = ["fixture", "style", "role_pvi", "base_pick", "style_pick", "role_pick"]
 
 
-def forecast(d, history, cutoff, fixtures):
+def forecast(d, history, season, cutoff, fixtures):
     """No target-week team selection, player minutes, availability or points enter this step."""
-    season = d.season
     teams = sorted(set(d.fixtures.loc[d.fixtures.season.eq(season), "home_code"]))
     promoted = dc.promoted_teams(d.team_matches, season, d.season_order(), teams)
     fitted = dc.fit(d.team_matches, cutoff, teams, promoted)
@@ -60,6 +62,7 @@ def outcomes(rows, actual):
 def summarize(frame):
     print("Eligible player-weeks", len(frame), "unmatched", int(frame.missing.sum()))
     keys = ["gw", "team_code", "opp_code"]
+    losses = {}
     print("method picks points returns hauls share_cross_entropy")
     for model in METHODS:
         picks = (frame.sort_values([model, "code"], ascending=[False, True])
@@ -67,11 +70,43 @@ def summarize(frame):
         ce = "-"
         if model.endswith("_pick"):
             share = frame[model] / frame.groupby(keys)[model].transform("sum")
-            ce = round(float(-(frame.threat * np.log(share)).sum() / frame.threat.sum()), 6)
+            losses[model] = -frame.threat * np.log(share)
+            ce = round(float(losses[model].sum() / frame.threat.sum()), 6)
         print(model, len(picks), int(picks.points.sum()), int(picks.returned.sum()), int(picks.haul.sum()), ce)
+
+    # Resample whole weeks so each fixture and its teammates stay together.
+    improvement = losses["base_pick"] - losses["role_pick"]
+    weekly = frame.assign(gain=improvement).groupby("gw")[["gain", "threat"]].sum()
+    sample = np.random.default_rng(7).integers(len(weekly), size=(2000, len(weekly)))
+    gains, mass = weekly.to_numpy()[sample].sum(axis=1).T
+    low, high = np.quantile(gains / mass, [0.025, 0.975])
+    print(f"Role gain over baseline, week bootstrap 95% interval [{low:.6f}, {high:.6f}]")
+
+
+def replay(d, history, season):
+    """Completed single-fixture evaluations plus a separate prospective snapshot."""
+    calendar = d.events.loc[d.events.season.eq(season)]
+    official = {e["id"]: e for e in d.bootstrap["events"]}
+    for event in calendar.itertuples():
+        gw = int(event.event)
+        cutoff = event.deadline
+        fx = d.fixtures.loc[d.fixtures.season.eq(season) & d.fixtures.event.eq(gw)]
+        if gw < 6 or fx.empty or pd.isna(cutoff) or not fx.kickoff.ge(cutoff).all():
+            continue
+        upcoming = season == d.season and official[gw]["is_next"]
+        if not upcoming and (not fx.finished.all() or (season == d.season and not official[gw]["finished"])):
+            continue
+        fixtures = list(zip(fx.home_code, fx.away_code))
+        rows = forecast(d, history, season, cutoff, fixtures)
+        rows = rows.assign(season=season, gw=gw, deadline=cutoff, upcoming=upcoming)
+        actual = history.loc[history.season.eq(season) & history.event.eq(gw)]
+        yield rows, None if upcoming else outcomes(rows, actual)
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--scores", type=Path, help="Save model rankings by player code, separately from web data")
+    args = parser.parse_args()
     store = Store()
     d = data.load(store)
     lu = lineups(store, d.fixtures)
@@ -79,25 +114,24 @@ def main():
     history = roles.observations(pm, lu)
     print("Identified starts and usable starts per season")
     print(history.groupby("season")[["role", "expected"]].count())
-    results = []
-    calendar = d.events.loc[d.events.season.eq(d.season)].set_index("event")
-    for event in d.bootstrap["events"]:
-        gw = event["id"]
-        if gw < 6 or not (event["finished"] or event["is_next"]):
-            continue
-        fx = d.fixtures.loc[d.fixtures.season.eq(d.season) & d.fixtures.event.eq(gw)]
-        cutoff = calendar.at[gw, "deadline"]
-        if fx.empty or pd.isna(cutoff) or not fx.kickoff.ge(cutoff).all():
-            continue
-        fixtures = list(zip(fx.home_code, fx.away_code))
-        rows = forecast(d, history, cutoff, fixtures)
-        if 12 <= gw <= 16 or event["is_next"]:
-            for r in rows.itertuples():
-                print("PVI", gw, r.code, r.role, *(round(getattr(r, k), 6) for k in METHODS))
-        if event["finished"] and fx.finished.all():
-            actual = history.loc[history.season.eq(d.season) & history.event.eq(gw)]
-            results.append(outcomes(rows, actual).assign(gw=gw))
-    summarize(pd.concat(results, ignore_index=True))
+    forecasts = []
+    for season in sorted(lu.season.unique()):
+        results = []
+        for scores, actual in replay(d, history, season):
+            forecasts.append(scores)
+            if actual is not None:
+                results.append(actual)
+        if results:
+            print(season, len(results), "finished weeks")
+            summarize(pd.concat(results, ignore_index=True))
+    if not forecasts:
+        raise ValueError("No eligible gameweeks in cache")
+    if args.scores:
+        columns = ["season", "gw", "deadline", "upcoming", "code", "team_code", "opp_code", "home",
+                   "pos", "role", "role_factor", "eligible", *METHODS]
+        df = pd.concat(forecasts, ignore_index=True)
+        df["eligible"] = df.minutes.ge(270) & ~df.duplicated(["season", "gw", "code"], keep=False)
+        df[columns].to_csv(args.scores, index=False, float_format="%.9g")
 
 
 if __name__ == "__main__":

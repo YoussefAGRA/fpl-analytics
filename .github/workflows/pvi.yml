@@ -30,6 +30,13 @@ jobs:
           key: engine-data-${{ github.run_id }}
           restore-keys: engine-data-
           fail-on-cache-miss: true
-      - name: Check historical roles without fetching or publishing data
+      - name: Replay matchups from cache
         working-directory: engine
-        run: python -m fpl_edge.backtest.pvi
+        run: |
+          python -m pytest -q tests/test_role_pvi.py
+          python -m fpl_edge.backtest.pvi --scores pvi-scores.csv
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pvi-scores
+          path: engine/pvi-scores.csv
+          retention-days: 90

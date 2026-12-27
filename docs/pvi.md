@@ -177,3 +177,23 @@ python -m fpl_edge.backtest.pvi_snapshot pvi-scores.csv gw-forecast.csv
 The command creates a new file and refuses to overwrite it. It records every single-fixture player, including players with no assigned role. Blank role estimates stay blank. Use `eligible` for the historical outfield comparison. Match by season, gameweek, player code, team and opponent. The published projections and experimental roles have separate sources and may have been generated at different times. Save the workflow run and site revision with the file.
 
 `p_start` uses the weekly forecast including availability. Older snapshots fall back to the rounded start rate multiplied by availability. `revised_avail` independently applies the current flag handling to the same news and next-round chance. All other forecast fields stay as published, including any earlier mistakes. Once FPL finalizes the week, use confirmed results to evaluate the saved forecasts. Check unresolved players and fixture changes separately before counting absences. Do not substitute a later injury update into an earlier prediction.
+
+## Scout chart and model picks
+
+The Scout chart uses the existing shot-style and venue index. Only outfield players with minutes this season and **more than 1.0%** FPL selection appear. The full position group still defines the percentile. Ownership neither moves a player's score nor limits the general player search or any other projection.
+
+The chart defaults to projected gameweek points on the horizontal axis. The two per-90 views remain available. Each shortlist takes up to three available players with PVI ≥60 and positive xP, ordered by simulated xP. When a club plays twice, both fixtures appear on the chart and the shortlist uses the more favourable qualifying fixture once. Minutes, points and event probabilities span the entire gameweek. The [participation model](availability.md) learns from previous starts, substitutions and absences. The simulator uses those estimates for each player. A goal or assist counts once per draw even if the player scores multiple goals or plays twice. Older snapshots omit this probability.
+
+### Historical check
+
+The [Scout replay](https://github.com/YoussefAGRA/fpl-analytics/actions/runs/52155598886) covers 5,978 single-fixture player-weeks in 44 gameweeks across 2025/26 and 2026/27. With the same number of selections per position each week, each method made 396 picks.
+
+| Ranking | Points per pick | Goal or assist | Eight or more points |
+| --- | ---: | ---: | ---: |
+| Highest PVI | 3.65 | 23.2% | 17.2% |
+| Highest xP among favourable matchups | 4.67 | 32.3% | 22.0% |
+| Highest xP regardless of PVI | 4.72 | 32.8% | 23.5% |
+
+Across the whole pool, PVI 80–100 averaged 3.36 points and PVI 0–39 averaged 2.64. These groups differ in team strength and player quality. A gap between them cannot establish that the style adjustment adds predictive value. Model picks averaged 4.75 projected points and 4.67 realised points. Their estimated 24.1% chance of scoring eight or more points was a little high against the observed 22.0%.
+
+Use the Scout option in the PVI research workflow or run `python -m fpl_edge.backtest.scout` with the engine cache. The replay estimates previous ownership from the latest completed round in which every club played once, dividing recorded selections by 15 to estimate the number of managers. This can miss transfers, thin records and changes near 1%. It uses the default minutes floor, earlier roster records and prices, simulated points and no historical injury flags, live penalty orders or odds. Unmatched records and doubles are excluded. The replay breaks score ties by player code. These are descriptive historical results for individual picks. They do not measure returns on a constrained squad or prove that the shortlist beats ranking by xP.

@@ -82,6 +82,8 @@ export type PlayerRow = {
   xp6: number | null;
   /** standard deviation of each week's simulated points (planner risk setting); absent before lot 2.2 */
   sd?: number[];
+  /** Simulated probability of at least one goal or FPL assist this gameweek. */
+  p_return?: number | null;
   p8: number | null;
   p10: number | null;
   p60: number | null;

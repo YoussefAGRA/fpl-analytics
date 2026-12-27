@@ -10,7 +10,7 @@ import { getMatchups, getMeta, getPlayers, getValue, playerMap, teamMap } from "
 import { num, pct, signed } from "@/lib/format";
 import type { FlagStat, ValueRow } from "@/lib/types";
 import { cn } from "@/lib/utils";
-import type { VulnPoint } from "@/lib/vulnerability";
+import { covered, type VulnPoint } from "@/lib/vulnerability";
 import { available, teamFixtures } from "@/lib/view";
 
 export const metadata: Metadata = { title: "Scout", description: "Every player projected six gameweeks ahead, matchup edges and players due a turn." };
@@ -45,9 +45,11 @@ export default function ScoutPage() {
       };
     });
   const mu = getMatchups();
-  const vulnerable: VulnPoint[] = (mu.index ?? []).flatMap((r) => {
+  const fixtures = mu.index ?? [];
+  const perPlayer = Map.groupBy(fixtures, (r) => r.id);
+  const vulnerable: VulnPoint[] = fixtures.flatMap((r) => {
     const p = players.get(r.id);
-    if (!p || p.pos === "GKP" || p.npxg90 == null || p.xa90 == null) return [];
+    if (!p || !covered(p.own) || !Number.isFinite(p.xp?.[0]) || p.pos === "GKP" || p.npxg90 == null || p.xa90 == null) return [];
     const t = teams.get(p.team);
     return {
       key: `${r.id}-${r.opp}-${r.home ? "h" : "a"}`,
@@ -58,6 +60,12 @@ export default function ScoutPage() {
       pos: p.pos,
       price: p.price,
       minutes: p.minutes,
+      own: p.own,
+      xp: p.xp[0],
+      expectedMinutes: p.mins,
+      p8: p.p8,
+      pReturn: p.p_return ?? null,
+      double: (perPlayer.get(r.id)?.length ?? 0) > 1,
       avail: available(p),
       opp: teams.get(r.opp)?.short ?? "?",
       home: r.home,
@@ -103,23 +111,19 @@ export default function ScoutPage() {
 
       {vulnerable.length > 0 && (
         <Section
-          title={`Positional vulnerability, gameweek ${mu.gw}`}
-          sub="What each player produces, against how soft their next opponent is for them. Look top right first."
+          title="Positional vulnerability"
+          sub={`GW${mu.gw} · Players selected by over 1% of managers. Higher PVI means an easier matchup.`}
           id="vulnerability"
         >
           <VulnerabilityChart points={vulnerable} gw={mu.gw} />
-          <div className="mt-3 max-w-[70ch] space-y-2 text-sm text-chalk-2">
-            <p>
-              The index ranks this fixture among all those a player of the same position can face this season, home and away: 90 means softer than 90% of
-              them. It combines what the opponent concedes at that venue with the player&apos;s shooting style.
-            </p>
-            <p>
-              <strong className="font-semibold text-chalk">For context, not a forecast.</strong>{" "}
-              {mu.applied
-                ? "The projections already include both parts, so do not count them twice."
-                : "The projections already include the strength of the opponent and the venue. They leave out the style part, which did not improve them in the backtest."}
-            </p>
-          </div>
+          <details className="group mt-2 max-w-[72ch] text-sm text-chalk-2">
+            <summary className="flex min-h-11 cursor-pointer items-center gap-2 font-medium text-chalk before:content-['+'] group-open:before:content-['−']">
+              How PVI and projections work
+            </summary>
+            <p>A PVI of 90 means the matchup ranks above roughly 90% of possible fixtures for that position. The comparison includes all teams, home and away, and uses the opponent’s defensive record and the player’s shooting style.</p>
+            <p className="mt-2">The model learns playing time from past lineups and substitutions. Match simulations estimate gameweek points (xP), the chance of a goal or assist and the chance of scoring at least eight points. Venue and opponent strength already count in xP. PVI adds no extra points.</p>
+            <p className="mt-2">Each dot represents one fixture. In double gameweeks, the forecasts cover both matches. The per-90 views exclude penalties from expected goals.</p>
+          </details>
         </Section>
       )}
 

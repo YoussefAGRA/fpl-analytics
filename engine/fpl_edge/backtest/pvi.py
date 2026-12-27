@@ -5,7 +5,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from ..models import data, dixon_coles as dc, roles, vulnerability as v
+from ..models import data, dixon_coles as dc, position_pvi, roles, vulnerability as v
 from ..store import Store
 from ..teams import code_for
 
@@ -28,7 +28,7 @@ def lineups(store, fixtures):
 PICKS = {"fixture": "base_pick", "style": "style_pick", "role_pvi": "role_pick", "split_pvi": "split_pick"}
 VARIANTS = ("creation", "crossing", "combined")
 PICKS.update({name + "_pvi": name + "_pick" for name in VARIANTS})
-METHODS = [*PICKS, *PICKS.values()]
+METHODS = [*PICKS, *PICKS.values(), "shared_pvi", "position_pvi", "shared_pick", "position_pick"]
 
 
 def forecast(d, history, season, cutoff, fixtures):
@@ -110,22 +110,35 @@ def summarize(frame):
             ce = round(float(losses[model].sum() / frame.threat.sum()), 6)
         print(model, len(picks), int(picks.points.sum()), int(picks.returned.sum()), int(picks.haul.sum()), ce)
 
+    for model in ("role_pvi", "crossing_pvi", "shared_pvi", "position_pvi",
+                  "role_pick", "crossing_pick", "shared_pick", "position_pick"):
+        ranked = frame.sort_values([model, "code"], ascending=[False, True])
+        top = ranked.groupby(["season", "gw", "pos"]).head(3)
+        print(model, "points by position", top.groupby("pos").points.sum().to_dict())
+    for suffix in ("_pvi", "_pick"):
+        delta = points["position" + suffix] - points["shared" + suffix]
+        samples = np.random.default_rng(7).choice(delta.to_numpy(), size=(2000, len(delta)))
+        lo, hi = np.quantile(samples.mean(axis=1), [0.025, 0.975])
+        print("position" + suffix, "vs shared ahead / tied / behind", (delta > 0).sum(),
+              (delta == 0).sum(), (delta < 0).sum(), f"mean weekly points gain 95% interval [{lo:.2f}, {hi:.2f}]")
     for name in VARIANTS:
         for suffix in ("_pvi", "_pick"):
             delta = points[name + suffix] - points["split" + suffix]
             print(name + suffix, "vs split ahead / tied / behind", (delta > 0).sum(), (delta == 0).sum(), (delta < 0).sum())
     for control, candidate in [("base_pick", "role_pick"), ("role_pick", "split_pick"),
+                               ("shared_pick", "position_pick"), ("role_pick", "position_pick"),
                                *(("split_pick", name + "_pick") for name in VARIANTS)]:
         interval = gain_interval(frame, "threat", losses[control] - losses[candidate])
         print(f"{candidate} gain over {control}, week bootstrap 95% interval {interval}")
     creator_check(frame, keys)
 
 
-def replay(d, history, season):
+def replay(d, history, season, previous):
     """Completed single-fixture evaluations plus a separate prospective snapshot."""
     calendar = d.events.loc[d.events.season.eq(season)]
     official = {e["id"]: e for e in d.bootstrap["events"]}
-    for event in calendar.itertuples():
+    completed = list(previous)
+    for event in calendar.sort_values("deadline").itertuples():
         gw = int(event.event)
         cutoff = event.deadline
         fx = d.fixtures.loc[d.fixtures.season.eq(season) & d.fixtures.event.eq(gw)]
@@ -137,8 +150,16 @@ def replay(d, history, season):
         fixtures = list(zip(fx.home_code, fx.away_code))
         rows = forecast(d, history, season, cutoff, fixtures)
         rows = rows.assign(season=season, gw=gw, deadline=cutoff, upcoming=upcoming)
+        rows = position_pvi.predict(rows, completed, cutoff)
+        if upcoming:
+            yield rows, None
+            continue
         actual = history.loc[history.season.eq(season) & history.event.eq(gw)]
-        yield rows, None if upcoming else outcomes(rows, actual)
+        # Never train on a partially played week, even if its deadline was earlier.
+        ready_at = fx.kickoff.max() + pd.Timedelta(hours=3)
+        result = outcomes(rows, actual).assign(ready_at=ready_at)
+        completed.append(result)
+        yield rows, result
 
 
 def main():
@@ -159,7 +180,7 @@ def main():
     forecasts, scored = [], []
     for season in sorted(lu.season.unique()):
         results = []
-        for scores, actual in replay(d, history, season):
+        for scores, actual in replay(d, history, season, scored):
             forecasts.append(scores)
             if actual is not None:
                 results.append(actual)
@@ -175,7 +196,7 @@ def main():
     if args.scores:
         columns = ["season", "gw", "deadline", "upcoming", "code", "team_code", "opp_code", "home",
                    "pos", "role", "role_factor", "open_play", "set_piece", "shot_share", "set_share",
-                   "split_factor", "xa_share", "cross_weight", "creation", "crossing", "eligible", *METHODS]
+                   "split_factor", "xa_share", "cross_weight", "creation", "crossing", "training_weeks", "eligible", *METHODS]
         df = pd.concat(forecasts, ignore_index=True)
         df["eligible"] = df.minutes.ge(270) & ~df.duplicated(["season", "gw", "code"], keep=False)
         df[columns].to_csv(args.scores, index=False, float_format="%.9g")

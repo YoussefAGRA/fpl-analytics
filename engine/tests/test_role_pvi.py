@@ -193,3 +193,57 @@ def test_impossible_cross_counts_are_rejected():
     pm.loc[0, "crosses_acc"] = 9
     with pytest.raises(ValueError, match="Invalid chance"):
         roles.observations(pm, lu)
+
+
+def position_week():
+    return pd.DataFrame({
+        "pos": ["DEF", "DEF", "MID", "MID", "FWD", "FWD"],
+        "style": [1.25, 0.8] * 3, "fixture": 1., "role_pvi": 1., "split_pvi": 1.,
+        "creation_pvi": 1., "crossing_pvi": 1., "base_pick": 0.3,
+        "season": "A", "gw": 1, "team_code": 1, "opp_code": 2,
+        "threat": [2., 0., 0., 2., 1., 1.], "ready_at": pd.Timestamp("2026-01-02", tz="UTC"),
+    })
+
+
+def test_position_model_learns_opposite_effects_while_control_is_shared():
+    from fpl_edge.models.position_pvi import predict
+
+    h = position_week()
+    upcoming = h.drop(columns=["threat", "ready_at"]).assign(gw=2)
+    result = predict(upcoming, [h], pd.Timestamp("2026-01-03", tz="UTC"))
+    assert result.training_weeks.eq(1).all()
+    assert result.shared_pvi.nunique() == 1
+    assert result.position_pvi.iloc[0] > result.position_pvi.iloc[1]
+    assert result.position_pvi.iloc[2] < result.position_pvi.iloc[3]
+    assert result.position_pvi.iloc[4] == pytest.approx(result.position_pvi.iloc[5])
+    assert result.position_pick.to_numpy() == pytest.approx(0.3 * result.position_pvi.to_numpy())
+
+
+def test_position_model_waits_for_last_fixture_and_ignores_target_results():
+    from fpl_edge.models.position_pvi import predict
+
+    h = position_week()
+    cutoff = pd.Timestamp("2026-01-03", tz="UTC")
+    h.loc[5, "ready_at"] = cutoff
+    target = h.assign(gw=2, role_pvi=1.1)
+    out = predict(target, [h], cutoff)
+    assert out.training_weeks.eq(0).all()
+    for k in ("shared_pvi", "position_pvi"):
+        assert out[k].to_numpy() == pytest.approx(target.role_pvi.to_numpy())
+    later = cutoff + pd.Timedelta(hours=2)
+    assert predict(target, [h], later).position_pvi.equals(
+        predict(target.assign(threat=90), [h], later).position_pvi)
+
+
+def test_position_model_is_invariant_to_team_scale_and_unseen_slots():
+    from fpl_edge.models.position_pvi import fit, predict
+
+    h = position_week()
+    h = h[h.pos.ne("FWD")]
+    extra = h.assign(gw=2, base_pick=10., threat=[0., 0., 0., 0.])
+    w = fit(h, separate=True)
+    assert fit(pd.concat([h.assign(base_pick=2.), extra]), separate=True) == pytest.approx(w)
+    with pytest.raises(ValueError, match="outfield"):
+        predict(h.assign(pos="GKP"), [], pd.Timestamp("2026-01-03", tz="UTC"))
+    with pytest.raises(ValueError, match="positive"):
+        predict(h.assign(style=0.), [], pd.Timestamp("2026-01-03", tz="UTC"))

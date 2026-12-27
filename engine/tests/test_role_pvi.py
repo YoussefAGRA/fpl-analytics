@@ -1,0 +1,74 @@
+import pandas as pd
+import pytest
+
+from fpl_edge.models import roles
+from fpl_edge.backtest.pvi import outcomes
+
+
+def match(day=1, opp=90):
+    ids = [32, 34, 36, 38, 64, 66, 83, 85, 87, 115]
+    pm = pd.DataFrame({
+        "season": "A", "fixture": day, "kickoff": pd.Timestamp(f"2026-01-{day:02d}", tz="UTC"),
+        "team_code": 1, "opp_code": opp, "code": range(10), "minutes": 90,
+        "pos": ["DEF"] * 4 + ["MID"] * 5 + ["FWD"],
+        "npxg": [0.0] * 6 + [0.8, 0, 0, 0.4], "xa": 0.0,
+    })
+    return pm, pm[roles.KEY].assign(formation="4-2-3-1", position_id=ids)
+
+
+def test_slots_and_incomplete_lineups():
+    pm, lu = match()
+    lu.loc[0:2, "position_id"] = [62, 68, 999]
+    lu.loc[0, "formation"] = "3-4-3"
+    mapped = roles.role_labels(lu)
+    assert list(mapped.role[:2]) == ["WB1", "W2"]
+    assert pd.isna(mapped.role.iloc[2])
+    assert roles.observations(pm, lu).expected.isna().all()
+
+
+def test_vulnerabilities_are_relative_and_include_zero_shot_starters():
+    h = roles.observations(*match())
+    assert h.expected.sum() == pytest.approx(h.threat.sum())
+    assert h.expected.gt(0).all()
+    t = roles.defence(h, pd.Timestamp("2026-01-02", tz="UTC"))
+    assert 1 < t.at[(90, "W1"), "factor"] <= 1.25
+    assert 0.75 <= t.at[(90, "W2"), "factor"] < 1
+    assert t.at[(90, "CB"), "starts"] == 2
+
+
+def test_future_start_and_points_do_not_change_deadline_forecasts():
+    pm, lu = match()
+    new, selection = match(2)
+    cutoff = new.kickoff.iloc[0]
+    new["npxg"] = 20
+    selection["position_id"] = 115
+    before = roles.observations(pm, lu)
+    after = roles.observations(pd.concat([new, pm]), pd.concat([selection, lu]))
+    games = [(1, 90), (91, 1)]
+    predictions = roles.forecasts(before, cutoff, "A", games)
+    pd.testing.assert_frame_equal(predictions, roles.forecasts(after, cutoff, "A", games))
+    assert len(predictions) == 20
+    assert predictions.loc[predictions.opp_code.eq(91), "role_factor"].eq(1).all()
+    assert predictions.loc[predictions.opp_code.eq(90), "role_factor"].max() > 1
+
+
+def test_new_role_is_neutral_and_no_show_stays_in_evaluation():
+    pm, lu = match()
+    h = roles.observations(pm, lu.iloc[:9])
+    pred = roles.forecasts(h, pd.Timestamp("2026-01-02", tz="UTC"), "A", [(1, 90)])
+    assert pred.role_factor.eq(1).all()
+    h = h.assign(points=0, goals=0, assists=0)
+    result = outcomes(pred.assign(minutes=270), h.iloc[:-1])
+    assert len(result) == len(pred)
+    assert result.iloc[-1].points == 0
+    assert result.missing.sum() == 1
+
+
+def test_archive_duplicates_do_not_double_count_or_invent_appearances(caplog):
+    pm, lu = match()
+    extra = pd.concat([pm.iloc[:2], pm.iloc[:1].assign(minutes=0, team_code=999)])
+    pd.testing.assert_frame_equal(roles.observations(pm, lu), roles.observations(pd.concat([pm, extra]), lu))
+    conflict = pm.iloc[:1].assign(npxg=0.8)
+    h = roles.observations(pd.concat([pm, conflict]), lu)
+    assert len(h) == 9 and h.expected.isna().all()
+    assert "ambiguous" in caplog.text

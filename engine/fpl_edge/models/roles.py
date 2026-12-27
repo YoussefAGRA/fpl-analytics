@@ -1,6 +1,8 @@
 """Research only. Estimate how a defence redistributes chances among starting roles."""
 from __future__ import annotations
 
+import logging
+
 import numpy as np
 import pandas as pd
 
@@ -37,7 +39,18 @@ def observations(pm: pd.DataFrame, lineups: pd.DataFrame) -> pd.DataFrame:
     Compare historical starters' shares within the same side and fixture, so
     a stronger attack, home advantage or a 5-0 doesn't inflate every role.
     """
-    h = pm.loc[pm.pos.isin(PRIOR)].merge(role_labels(lineups), how="left", on=KEY, validate="1:1")
+    # Archived transfers can have both a zero-minute squad row and an appearance.
+    # Never choose between conflicting appearances or infer a club from two unused rows.
+    h = pm.loc[pm.pos.isin(PRIOR)]
+    cols = KEY + ["team_code", "opp_code", "kickoff", "pos", "minutes", "npxg", "xa"]
+    cols.extend(c for c in ("points", "goals", "assists", "event") if c in h)
+    h = h[cols].drop_duplicates()
+    played = h.groupby(KEY).minutes.transform("max").gt(0)
+    h = h.loc[~played | h.minutes.gt(0)]
+    ambiguous = h.duplicated(KEY, keep=False)
+    if ambiguous.any():
+        logging.warning("Excluded %d ambiguous player-match rows", ambiguous.sum())
+    h = h.loc[~ambiguous].merge(role_labels(lineups), how="left", on=KEY, validate="1:1")
     h = h.sort_values(["kickoff", "code", "fixture"]).reset_index(drop=True)
     h["threat"] = h.npxg + h.xa
     h["exposure"] = h.minutes / 90

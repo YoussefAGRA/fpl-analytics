@@ -149,6 +149,23 @@ With `--audit`, each eligible gameweek gets three runs with identical seeds, fix
 
 Compare root mean squared error for minutes and points and Brier score for playing, reaching 60 minutes, scoring or assisting, and reaching eight points. Lower scores are better. Report challenger minus control with paired 95% intervals from 5,000 resamples of whole gameweeks, weighting players equally. Selection totals remain a separate diagnostic. These intervals do not account for multiple experiments or dependence across weeks.
 
+The [paired replay](https://github.com/YoussefAGRA/fpl-analytics/actions/runs/52151826455) covered 44 weeks and 7,353 player-weeks. Neither adjustment improved overall points accuracy.
+
+| Forecast error | Control | Recent minutes | Tactical role |
+| --- | ---: | ---: | ---: |
+| Minutes RMSE | 29.68 | 30.26 | unchanged |
+| Playing Brier | 0.093379 | 0.096748 | unchanged |
+| Reaching 60 minutes Brier | 0.163362 | 0.169234 | unchanged |
+| Points RMSE | 3.09864 | 3.10792 | 3.09998 |
+| Goal or assist Brier | 0.125349 | 0.125521 | 0.125372 |
+| Eight points or more Brier | 0.095676 | 0.095660 | 0.095741 |
+
+**Minutes.** The recent blend predicted a 91.2% appearance rate among regulars versus 88.0% observed and 87.0% for the control. The points RMSE change was +0.00928 [+0.00344, +0.01534]. Selecting three per position by expected points did yield 57 extra points in total, but the weekly interval ranged from −0.52 to +3.43. The archive lacks historical injury flags, so these results say nothing about the effect of fixing a conflicting return date.
+
+**Tactics.** The points RMSE change was +0.00135 [+0.00011, +0.00255]. For goal or assist probability, the Brier change was +0.000023 [−0.000100, +0.000142]. Ranking by the probability of eight points or more found 86 qualifying scores with the role adjustment and 94 with the control across 396 selections each. The tactical model won two weeks, tied 32 and lost ten. Keep role effects experimental.
+
+**Upside.** Ranking the control by eight-point probability instead of expected points found six more qualifying scores (94 vs 88). The weekly difference was +0.14 [−0.02, +0.30]. Treat this as a separate upside measure. Validate on fresh gameweeks before using it to decide player rankings.
+
 ### Prospective checks
 
 Before the gameweek deadline, download the matching research artifact and run from `engine/` against the current published snapshots.

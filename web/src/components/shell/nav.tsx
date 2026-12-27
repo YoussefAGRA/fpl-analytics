@@ -4,8 +4,9 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { Popover } from "radix-ui";
-import { ChevronDown, Binoculars, CalendarDays, CircleHelp, ClipboardList, Compass, Crown, Ellipsis, House, Radio, Shield, Shirt, Target, Trophy, X, type LucideIcon } from "lucide-react";
+import { ChevronDown, Binoculars, CalendarDays, CircleHelp, ClipboardList, Compass, Crown, Ellipsis, House, MessageCircle, Radio, Shield, Shirt, Target, Trophy, X, type LucideIcon } from "lucide-react";
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { ASK_OPEN } from "@/lib/assistant/open";
 import { cn } from "@/lib/utils";
 
 type Item = { href: string; label: string; note: string; icon: LucideIcon };
@@ -20,6 +21,7 @@ const DAILY: Item[] = [
 const TOOLS: Item[] = [
   { href: "/", label: "Home", note: "Your FPL ID and live score", icon: House },
   { href: "/explore", label: "Explore", note: "The week's projections", icon: Compass },
+  { href: "/ask", label: "Ask", note: ASK_OPEN ? "Your FPL questions" : "Under maintenance", icon: MessageCircle },
   { href: "/captain", label: "Captain", note: "Armband options", icon: Crown },
   { href: "/planner", label: "Planner", note: "Transfers and chips", icon: ClipboardList },
   { href: "/scout", label: "Scout", note: "Player projections", icon: Binoculars },
@@ -49,7 +51,7 @@ export function TopNav() {
             href={href}
             aria-current={on ? "page" : undefined}
             className={cn(
-              "flex min-h-11 min-w-11 items-center justify-center rounded-full px-1.5 text-sm font-medium whitespace-nowrap text-white/80 transition-colors hover:text-white xl:px-2 xl:text-base min-[90rem]:px-3",
+              "flex min-h-11 min-w-11 items-center justify-center rounded-full px-1 text-sm font-medium whitespace-nowrap text-white/80 transition-colors hover:text-white xl:px-2 xl:text-base min-[90rem]:px-3",
               on && "font-semibold text-white underline decoration-2 underline-offset-8",
               // the logo beside it goes there too, and a small laptop has no room for both
               href === "/" && "max-xl:hidden",

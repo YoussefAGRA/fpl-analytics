@@ -165,6 +165,7 @@ def replay(d, history, season, previous):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--scores", type=Path, help="Save model rankings by player code, separately from web data")
+    parser.add_argument("--audit", action="store_true", help="Compare PVI rankings to the points engine on identical player-weeks")
     args = parser.parse_args()
     store = Store()
     d = data.load(store)
@@ -191,6 +192,9 @@ def main():
     if scored:
         print("All seasons")
         summarize(pd.concat(scored, ignore_index=True))
+        if args.audit:
+            from .pvi_audit import audit
+            audit(d, history, pd.concat(scored, ignore_index=True))
     if not forecasts:
         raise ValueError("No eligible gameweeks in cache")
     if args.scores:

@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { ArrowRight, CircleHelp, Hash } from "lucide-react";
 import { Section } from "@/components/bits";
 import { EntryForm, saveEntry, useEntry } from "@/components/entry";
+import { ENTRY_ID } from "@/lib/entry-id";
 import { loadLive } from "@/components/live/load";
 import styles from "./home/start.module.css";
 
@@ -21,6 +22,21 @@ export function FollowTeam({ home = false }: { home?: boolean }) {
   const request = useRef<AbortController | null>(null);
   // Leaving the form while FPL is slow must not redirect the visitor back to Live later.
   useEffect(() => () => request.current?.abort(), []);
+
+  // Reopening a suspended home-screen app can reuse the document without a new load.
+  // Leave a team change in progress alone, e.g. while the manager copies an ID.
+  useEffect(() => {
+    if (!home || !saved || editing || busy) return;
+    if (!window.matchMedia("(display-mode: standalone)").matches &&
+        !("standalone" in navigator && navigator.standalone)) return;
+    const resume = () => {
+      if (document.visibilityState === "visible" && location.pathname === "/" && !location.hash) {
+        router.replace("/live");
+      }
+    };
+    document.addEventListener("visibilitychange", resume);
+    return () => document.removeEventListener("visibilitychange", resume);
+  }, [home, saved, editing, busy, router]);
 
   async function follow(id: string) {
     if (busy) return false;
@@ -61,7 +77,7 @@ export function FollowTeam({ home = false }: { home?: boolean }) {
         event.preventDefault();
         const value = String(new FormData(event.currentTarget).get("team")).trim();
         const id = value.match(/^https?:\/\/fantasy\.premierleague\.com\/entry\/(\d{1,10})(?:\/|$)/i)?.[1] ?? value;
-        if (!/^\d{1,10}$/.test(id) || Number(id) === 0) {
+        if (!ENTRY_ID.test(id)) {
           setError("Enter the number from your FPL Points page.");
           return;
         }

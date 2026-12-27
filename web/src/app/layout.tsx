@@ -3,6 +3,7 @@ import { Mona_Sans } from "next/font/google";
 import { MotionProvider } from "@/components/motion-provider";
 import { BottomTabs } from "@/components/shell/nav";
 import { TopBar } from "@/components/shell/top-bar";
+import { ENTRY_ID, ENTRY_KEY } from "@/lib/entry-id";
 import "./globals.css";
 
 const mona = Mona_Sans({ variable: "--font-mona", subsets: ["latin"], axes: ["wdth"] });
@@ -26,9 +27,24 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
+// A cold launch at the manifest start URL should never paint the ID form for a saved
+// team. The document head runs once, so in-app Home links still open the landing page.
+const resumeLive = `
+  if (location.pathname === "/" && !location.hash) {
+    try {
+      if (${ENTRY_ID}.test(localStorage.getItem(${JSON.stringify(ENTRY_KEY)}) || "")) {
+        location.replace("/live");
+      }
+    } catch {}
+  }
+`;
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${mona.variable} antialiased`}>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: resumeLive }} />
+      </head>
       <body>
         <MotionProvider>
           <TopBar />

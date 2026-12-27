@@ -2,8 +2,8 @@
 
 // The reader's FPL ID (lot 11): asked once, kept on the device, read by every page that needs it.
 import { useState, useSyncExternalStore } from "react";
+import { ENTRY_ID, ENTRY_KEY } from "@/lib/entry-id";
 
-export const ENTRY_KEY = "fpl-edge:entry";
 const CHANGED = "fpl-edge:entry-changed";
 const NOT_AN_ID = "Enter the number from your FPL points page address, for example 1234567.";
 
@@ -16,9 +16,15 @@ function subscribe(onChange: () => void) {
   };
 }
 
+// Keep this tab usable even when the browser blocks persistent storage.
+let temporary: string | null = null;
 const read = () => {
-  const s = window.localStorage.getItem(ENTRY_KEY) ?? "";
-  return /^\d+$/.test(s) ? s : "";
+  try {
+    const id = temporary ?? window.localStorage.getItem(ENTRY_KEY) ?? "";
+    return ENTRY_ID.test(id) ? id : "";
+  } catch {
+    return "";
+  }
 };
 
 /** the saved ID; "" when there is none; null until the browser has been asked (the server cannot know) */
@@ -26,7 +32,12 @@ export const useEntry = () => useSyncExternalStore<string | null>(subscribe, rea
 
 /** Call it once FPL has answered for this ID: a typing mistake is never remembered. */
 export function saveEntry(id: string) {
-  window.localStorage.setItem(ENTRY_KEY, id);
+  try {
+    window.localStorage.setItem(ENTRY_KEY, id);
+    temporary = null;
+  } catch {
+    temporary = id;
+  }
   window.dispatchEvent(new Event(CHANGED));
 }
 
@@ -39,7 +50,7 @@ export function EntryForm({ onSubmit, busy, label, onCancel }: { onSubmit: Submi
   function submit(ev: React.FormEvent) {
     ev.preventDefault();
     const clean = typed.trim();
-    const ok = /^\d+$/.test(clean);
+    const ok = ENTRY_ID.test(clean);
     setInvalid(!ok);
     if (ok) void onSubmit(clean);
   }

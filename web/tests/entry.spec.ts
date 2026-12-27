@@ -57,17 +57,57 @@ test("a first visit gives the ID on the home page, once", async ({ page }) => {
   await expect(page.locator("#live-team")).toHaveText("Test XI");
   expect(asked).toEqual(["/api/live/999", "/api/live/123"]);
 
-  await page.goto("/", { waitUntil: "networkidle" });
+  // Reopen in the same browser profile, without seeding an ID on the new page.
+  const context = page.context();
+  const { start_url } = await (await page.request.get("/manifest.webmanifest")).json();
+  await page.close();
+  const reopened = await context.newPage();
+  const reads = await serve(reopened);
+  await reopened.goto(start_url, { waitUntil: "commit" });
+  await reopened.waitForURL("**/live");
+  await expect(reopened.locator("#live-team")).toHaveText("Test XI");
+  await expect(reopened.getByLabel("Your FPL ID")).toHaveCount(0);
+  expect(reads).toEqual(["/api/live/123"]);
+});
+
+test("a non-team value in storage keeps onboarding available", async ({ page }) => {
+  const asked = await serve(page);
+  await page.addInitScript((k) => localStorage.setItem(k, "0"), KEY);
+  await page.goto("/");
+  await expect(page.getByLabel("Your FPL ID")).toBeVisible();
+  expect(asked).toEqual([]);
+});
+
+test("a suspended standalone app resumes Live from Home unless changing teams", async ({ page }) => {
+  await serve(page);
+  await page.addInitScript((k) => {
+    localStorage.setItem(k, "123");
+    Object.defineProperty(navigator, "standalone", { value: true });
+  }, KEY);
+  await page.goto("/live");
+  await expect(page.locator("#live-team")).toHaveText("Test XI");
+  await page.getByRole("banner").getByRole("link", { name: /FPL Edge/ }).click();
   await expect(page.getByRole("link", { name: "View live score" })).toBeVisible();
-  await expect(field).toHaveCount(0);
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await page.waitForURL("**/live");
+  await page.getByRole("banner").getByRole("link", { name: /FPL Edge/ }).click();
+  await page.getByRole("button", { name: "Change FPL ID" }).click();
+  const input = page.getByLabel("Your FPL ID");
+  await input.fill("456");
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await page.getByRole("button", { name: "Cancel" }).click();
+  await expect(page.getByRole("link", { name: "View live score" })).toBeVisible();
+  expect(await saved(page)).toBe("123");
 });
 
 test("the saved shortcut, changing teams and pasting an FPL Points link", async ({ page }) => {
   await serve(page);
   await page.addInitScript((k) => window.localStorage.setItem(k, "123"), KEY);
-  await page.goto("/");
-  await page.getByRole("link", { name: "View live score" }).click();
+  await page.goto("/", { waitUntil: "commit" });
   await expect(page.locator("#live-team")).toHaveText("Test XI");
+  await page.getByRole("banner").getByRole("link", { name: /FPL Edge/ }).click();
+  await page.getByRole("link", { name: "View live score" }).click();
+  await page.waitForURL("**/live");
   await page.goBack();
   await page.getByRole("button", { name: "Change FPL ID" }).click();
   const field = page.getByLabel("Your FPL ID");

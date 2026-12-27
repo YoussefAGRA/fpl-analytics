@@ -15,6 +15,8 @@ export type FplFixture = {
   kickoff_time: string | null;
   team_h: number;
   team_a: number;
+  team_h_difficulty?: number | null;
+  team_a_difficulty?: number | null;
   team_h_score: number | null;
   team_a_score: number | null;
   started: boolean | null;
@@ -214,6 +216,8 @@ export type LiveMatch = {
   /** club codes, as in the snapshots */
   home: number;
   away: number;
+  homeDifficulty?: number | null;
+  awayDifficulty?: number | null;
   kickoff: string | null;
   state: MatchState;
   minutes: number;

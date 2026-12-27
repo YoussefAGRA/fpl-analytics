@@ -40,7 +40,7 @@ const view: LiveView = {
   matches: [
     { id: M.ars_liv, home: ARS, away: LIV, kickoff: "2026-12-19T12:30:00Z", state: "done", minutes: 90, score: [2, 1] },
     { id: M.mci_che, home: MCI, away: CHE, kickoff: "2026-12-21T19:00:00Z", state: "live", minutes: 63, score: [1, 0] },
-    { id: M.new_avl, home: NEW, away: AVL, kickoff: "2026-12-21T21:00:00Z", state: "upcoming", minutes: 0, score: null },
+    { id: M.new_avl, home: NEW, away: AVL, homeDifficulty: 2, awayDifficulty: 4, kickoff: "2026-12-21T21:00:00Z", state: "upcoming", minutes: 0, score: null },
   ],
   anyLive: true, nextKickoff: "2026-12-21T21:00:00Z", finished: false, updated: "2026-12-21T20:03:00Z",
 };
@@ -69,7 +69,20 @@ test("a team's live gameweek", async ({ page }) => {
   await expect(captain.getByText("Live 63'", { exact: true })).toBeVisible();
   await expect(cards.filter({ hasText: "Back D" }).getByText("On", { exact: true })).toBeVisible();
   await expect(cards.filter({ hasText: "Back B" }).getByText("Off", { exact: true })).toBeVisible();
+  await expect(cards.filter({ hasText: "Mid C" }).locator('[data-difficulty="2"]')).toHaveText("AVL (H)");
+  await expect(cards.filter({ hasText: "Keeper B" }).locator('[data-difficulty="4"]')).toHaveText("NEW (A)");
+  await expect(captain.locator("[data-difficulty]")).toHaveCount(0);
+  await expect(captain.locator('[data-event="bonus"][data-provisional]')).toHaveText("3");
+  await expect(cards.filter({ hasText: "Mid A" }).locator('[data-event="bonus"]')).toHaveText("1");
+  await expect(cards.locator('[data-event="clean_sheets"]')).toHaveCount(1);
   await checkShown(page, "/live with a team", errors);
+  await captain.click();
+  const details = page.getByRole("dialog", { name: "Fwd A" });
+  await expect(details).toContainText("Bonus (provisional)");
+  await expect(details).toContainText("9 × 2");
+  await checkShown(page, "Live player details", errors);
+  await page.keyboard.press("Escape");
+  await expect(details).toHaveCount(0);
 });
 
 test("an FPL error is shown, not swallowed", async ({ page }) => {
@@ -247,6 +260,9 @@ test("chips stay under GW net and a league squad opens without switching the sav
   const desktop = page.viewportSize()!.width >= 1024;
   const squad = page.getByRole(desktop ? "region" : "dialog", { name: "Away XI" });
   await expect(squad.locator("[data-pitch-card]")).toHaveCount(15);
+  await squad.locator("[data-pitch-card]").first().click();
+  await page.getByRole("button", { name: "Close player details" }).click();
+  await expect(squad).toBeVisible();
   await expect(squad.getByRole("img", { name: /Away Forward.*18 points/ })).toBeVisible();
   await expect(squad).toContainText("1,054");
   if (desktop) {
@@ -336,4 +352,46 @@ test("live rows spread two forwards out and still fit five midfielders", async (
     expect(second.left - first.right).toBeGreaterThan(first.pitch * 0.15);
     expect(first.width).toBeGreaterThanOrEqual(Math.min(78, first.pitch * 0.2));
   }
+});
+
+test("a packed card preserves the bonus, armband and return counts beside a second fixture", async ({ page, isMobile }) => {
+  const lineup = players.map((p) => {
+    if (p.id === 11) return { ...p, pos: "MID" };
+    if (p.id === 6) return {
+      ...p, points: 19, matches: [M.ars_liv, 4], state: "upcoming",
+      breakdown: [
+        { stat: "minutes", value: 90, points: 2 }, { stat: "goals_scored", value: 2, points: 10 },
+        { stat: "assists", value: 1, points: 3 }, { stat: "clean_sheets", value: 1, points: 1 },
+        { stat: "defensive_contribution", value: 12, points: 2 }, { stat: "bonus", value: 2, points: 2 },
+        { stat: "yellow_cards", value: 1, points: -1 },
+      ],
+    };
+    if (p.id === 5) return { ...p, breakdown: [{ stat: "defensive_contribution", value: 3, points: 0 }] };
+    return p;
+  });
+  const matches = [...view.matches, { ...view.matches[2], id: 4, home: ARS, homeDifficulty: null }];
+  await page.route("**/api/live/123", (r) => r.fulfill({ json: { ...view, players: lineup, matches } }));
+  await page.addInitScript(() => localStorage.setItem("fpl-edge:entry", "123"));
+  await page.setViewportSize({ width: isMobile ? 320 : 1024, height: 800 });
+  await page.goto("/live");
+  const card = page.locator("[data-pitch-card]").filter({ hasText: "Mid B" });
+  await expect(card.locator("[data-event]")).toHaveCount(5);
+  await expect(card.locator('[data-event="bonus"]:not([data-provisional])')).toHaveText("2");
+  await expect(card.locator('[data-event="goals_scored"] small')).toHaveText("2");
+  await expect(card.locator('[data-event="defensive_contribution"]')).toHaveText("DC");
+  await expect(page.locator('[data-event="defensive_contribution"]')).toHaveCount(1);
+  await expect(card.locator('[data-difficulty="unknown"]')).toHaveText("AVL (H)");
+  await expect(card.getByText("19", { exact: true })).toBeVisible();
+  const overlaps = await card.evaluate((el) => {
+    const boxes = [...el.querySelectorAll("[data-role],[data-event]")].map((node) => node.getBoundingClientRect());
+    return boxes.some((a, i) => boxes.slice(i + 1).some((b) =>
+      a.top < b.bottom && a.bottom > b.top && a.left < b.right && a.right > b.left));
+  });
+  expect(overlaps).toBe(false);
+  await card.click();
+  const details = page.getByRole("dialog", { name: "Mid B" });
+  await expect(details).toContainText("Yellow card");
+  await expect(details).toContainText("Defensive contribution 12");
+  await expect(details).toContainText("Goal ×2");
+  await expect(details).not.toContainText("provisional");
 });

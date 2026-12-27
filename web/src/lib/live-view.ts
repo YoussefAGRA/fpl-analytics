@@ -65,6 +65,8 @@ export async function readGameweek(boot: Boot, gw: number) {
       id: f.id,
       home: code(f.team_h),
       away: code(f.team_a),
+      homeDifficulty: f.team_h_difficulty,
+      awayDifficulty: f.team_a_difficulty,
       kickoff: f.kickoff_time,
       state: matchState(f),
       minutes: f.minutes,

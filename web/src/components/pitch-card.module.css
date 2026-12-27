@@ -80,6 +80,8 @@
   border-radius: 14px;
 }
 
+button.slot { cursor: pointer; }
+
 .card {
   --radius: clamp(10px, 17cqw, 19px);
   display: block;
@@ -205,8 +207,8 @@
 .change[data-off] { background: var(--color-flare); }
 
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  a.slot .card { transition: transform 160ms ease-out; }
-  a.slot:is(:hover, :focus-visible) .card { transform: translateY(-3px); }
+  :is(a, button).slot .card { transition: transform 160ms ease-out; }
+  :is(a, button).slot:is(:hover, :focus-visible) .card { transform: translateY(-3px); }
 }
 
 /* Give the portrait more width while keeping the status and score clear of the next row. */
@@ -224,6 +226,13 @@
 .board[data-live-board] :is(.status, .value) { margin-top: 1px; }
 .board[data-live-board] .caption { margin-bottom: 1px; }
 
+.board[data-live-board] .card:has([data-crowded]) :is(.change, .armband) {
+  top: 0;
+  min-width: 19cqw;
+  height: 19cqw;
+  font-size: max(9px, 13cqw);
+}
+
 /* Beside another pitch, keep points and match time on one line so both benches stay in view. */
 @media (min-width: 64rem) {
   .board[data-live-board] .slot { max-width: min(17.2cqw, var(--live-card-width, 102px)); }
@@ -236,6 +245,7 @@
     background: linear-gradient(transparent 4cqw, #08090cb3 24cqw, #08090c 45cqw);
   }
   .board[data-live-board] .name { grid-column: 1 / -1; }
+  .board[data-live-board] .label[data-fixture] { column-gap: 3px; padding-inline: 1px; }
   .board[data-live-board] .value {
     min-width: 25px;
     font-size: clamp(14px, 17cqw, 18px);

@@ -1,0 +1,110 @@
+.fixture {
+  display: inline-grid;
+  place-items: center;
+  vertical-align: middle;
+  white-space: nowrap;
+  color: #10131a;
+  background: #cdd1d9;
+  border-radius: 999px;
+  margin-top: 1px;
+  padding: 0 5px;
+  min-height: clamp(17px, 26cqw, 22px);
+  font-size: clamp(10px, 17cqw, 14px);
+  line-height: 1;
+  font-stretch: 82%;
+  font-weight: 810;
+}
+.fixture[data-difficulty="1"] { background: #26edac; }
+.fixture[data-difficulty="2"] { background: #89edc1; }
+.fixture[data-difficulty="4"] { background: #ffa18f; }
+.fixture[data-difficulty="5"] { background: #fb5265; }
+.fixture[data-difficulty="unknown"] { color: white; background: #454857; }
+
+/* Fill down the edge opposite the substitution marker, then use the other edge.
+   A reserved cell keeps the opposite column below the armband or sub marker. */
+.strip {
+  --size: clamp(10px, 18.5cqw, 18px);
+  position: absolute;
+  z-index: 1;
+  top: min(2cqw, 59cqw - 3 * var(--size));
+  inset-inline: -1px;
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(3, var(--size));
+  grid-template-columns: repeat(2, var(--size));
+  justify-content: space-between;
+  justify-items: center;
+  row-gap: 2cqw;
+}
+.strip:not([data-both]):not(:has(:nth-child(3))) {
+  --size: clamp(12px, 22cqw, 20px);
+  top: 10cqw;
+}
+.strip::after { content: ""; grid-area: 1 / 2; }
+.strip[data-sub] { direction: rtl; }
+.strip[data-both]::before { content: ""; }
+
+.symbol {
+  display: inline-grid;
+  place-items: center;
+  position: relative;
+  direction: ltr;
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50%;
+  background: #f9fafb;
+  color: #0d1118;
+  font-weight: 850;
+  font-size: calc(.74 * var(--size));
+  line-height: 1;
+  box-shadow: 0 0 0 1px #070a10, 0 2px 4px #0008;
+}
+.symbol svg { width: 90%; height: 90%; stroke-width: 2.5; }
+.symbol[data-event="assists"] { background: #8ddcff; }
+.symbol[data-event="clean_sheets"] { background: #6ff2c5; }
+.symbol:is([data-event="defensive_contribution"], [data-event="goals_conceded"], [data-event="own_goals"], [data-event="penalties_missed"]) {
+  background: #d6c0ff;
+  font-size: max(6px, .56 * var(--size));
+  letter-spacing: -.05em;
+}
+.symbol:is([data-event="goals_conceded"], [data-event="own_goals"], [data-event="penalties_missed"]) { background: #ff948f; }
+.symbol[data-event="bonus"] { background: #ffcf54; }
+.symbol[data-provisional] { background: #261d09; color: #ffcf54; border: 1px dashed #ffcf54; }
+.symbol:is([data-event="yellow_cards"], [data-event="red_cards"]) {
+  width: calc(.7 * var(--size));
+  border-radius: 2px;
+  background: #ffde37;
+}
+.symbol[data-event="red_cards"] { background: #ff4053; }
+.symbol small {
+  position: absolute;
+  top: -21%;
+  right: -29%;
+  background: #08090c;
+  color: white;
+  border-radius: 50%;
+  min-width: 1.2em;
+  font-size: calc(.64 * var(--size));
+  line-height: 1.2;
+  text-align: center;
+}
+.line {
+  --size: 22px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+@media (min-width: 64rem) {
+  .fixture {
+    font-size: clamp(10px, 13cqw, 13px);
+    min-height: clamp(16px, 19cqw, 19px);
+    padding-inline: 3px;
+    font-stretch: 75%;
+  }
+}
+
+.line:first-child { margin-top: 0; }
+.line .fixture { padding-inline: 8px; min-height: 24px; font-size: 14px; }

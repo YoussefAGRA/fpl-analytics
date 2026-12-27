@@ -10,30 +10,37 @@ type CardProps = {
   value: string | number;
   armband?: "C" | "TC" | "V";
   change?: "In" | "On" | "Off";
-  status?: { text: string; live: boolean };
+  status?: { text: ReactNode; live: boolean };
+  badges?: ReactNode;
+  fixture?: ReactNode;
+  onInspect?: () => void;
   description?: string;
   profile?: { href: string; title: string };
 };
 
-export function PitchCard({ name, photo, kit, value, armband, change, status, description, profile }: CardProps) {
+export function PitchCard({ name, photo, kit, value, armband, change, status, badges, fixture, onInspect, description, profile }: CardProps) {
   const initials = name.split(/[\s.-]+/).filter(Boolean).slice(0, 2).map((word) => word[0]).join("");
   const content = (
-    <span data-pitch-card className={styles.card} style={{ "--shirt": kit } as CSSProperties} data-live={status?.live || undefined}>
+    <span data-pitch-card role={description ? "img" : undefined} aria-label={description} className={styles.card} style={{ "--shirt": kit } as CSSProperties} data-live={status?.live || undefined}>
       <span className={styles.portrait}>
         <CutOut key={photo} src={photo} sizes="(max-width: 540px) 116px, 168px" className={styles.photo} />
         <span className={styles.initials} aria-hidden>{initials}</span>
       </span>
       {armband && <span className={styles.armband} data-role={armband}>{armband}</span>}
       {change && <span className={styles.change} data-off={change === "Off" || undefined}>{change}</span>}
-      <span className={styles.label}>
+      {badges}
+      <span className={styles.label} data-fixture={fixture ? true : undefined}>
         <span className={styles.name} data-long={name.length > 9 || undefined}>{name}</span>
-        <span className={styles.value}>{value}</span>
+        {fixture ?? <span className={styles.value}>{value}</span>}
         {status && <span className={styles.status}>{status.text}</span>}
       </span>
     </span>
   );
 
-  if (!profile) return <div className={styles.slot} role={description ? "img" : undefined} aria-label={description}>{content}</div>;
+  if (onInspect) return (
+    <button type="button" className={styles.slot} onClick={onInspect} aria-haspopup="dialog">{content}</button>
+  );
+  if (!profile) return <div className={styles.slot}>{content}</div>;
   const role = armband && { C: "captain", TC: "triple captain", V: "vice-captain" }[armband];
   return (
     <Link className={styles.slot} href={profile.href} title={profile.title}>

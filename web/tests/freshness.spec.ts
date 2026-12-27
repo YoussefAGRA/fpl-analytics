@@ -40,7 +40,7 @@ const made = Date.parse(meta.generated_at);
 const player = read<{ candidates: { id: number }[] }>("captain.json").candidates[0].id;
 const club = read<{ code: number }[]>("teams.json")[0].code;
 
-for (const url of ["/", "/captain", "/planner", "/scout", "/team", "/teams", "/fixtures", `/players/${player}`, `/teams/${club}`]) {
+for (const url of ["/explore", "/captain", "/planner", "/scout", "/team", "/teams", "/fixtures", `/players/${player}`, `/teams/${club}`]) {
   test(`${url.replace(/\d+/, "[id]")} says how old its projections are`, async ({ page }) => {
     const line = page.getByText(/^(Projections|Predictions) updated/);
     await page.clock.setFixedTime(made + 3 * 3_600_000);

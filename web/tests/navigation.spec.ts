@@ -4,7 +4,7 @@ import { checkShown, watchErrors } from "./helpers";
 // Lot 11: four daily pages one tap away, everything else behind "More" on a phone and under them in the sidebar.
 
 const DAILY = ["Live", "My team", "Leagues", "Fixtures"];
-const TOOLS = ["/", "/captain", "/planner", "/scout", "/teams", "/backtest", "/guide"];
+const TOOLS = ["/", "/explore", "/captain", "/planner", "/scout", "/teams", "/backtest", "/guide"];
 
 test.describe("on a phone", () => {
   test.skip(({ isMobile }) => !isMobile, "the bottom bar is for phones");
@@ -54,9 +54,23 @@ test.describe("on a desktop", () => {
     await page.goto("/planner");
     const side = page.locator("nav[aria-label=Main]:visible");
     await expect(side).toHaveCount(1);
-    expect(await side.getByRole("link").allInnerTexts()).toEqual([...DAILY, "Home", "Captain", "Planner", "Scout", "Teams", "Backtest", "Guide"]);
+    expect(await side.getByRole("link").allInnerTexts()).toEqual([...DAILY, "Home", "Explore", "Captain", "Planner", "Scout", "Teams", "Backtest", "Guide"]);
     await expect(side.locator('[aria-current="page"]')).toHaveText("Planner");
     await expect(page.getByRole("navigation", { name: "My team views" })).toBeHidden();
+  });
+
+  test("the header holds on one line on a small laptop", async ({ page }) => {
+    await page.setViewportSize({ width: 1024, height: 700 });
+    await page.goto("/explore");
+    const side = page.locator("nav[aria-label=Main]:visible");
+    await expect(side.locator('[aria-current="page"]')).toHaveText("Explore");
+    await expect(side.getByRole("link", { name: "Home" })).toBeHidden(); // the logo goes there
+    // the longest countdown: "GW18 in 6d 22h 48m"
+    const right = await page.locator("header time").evaluate((el) => {
+      el.textContent = "6d 22h 48m";
+      return Math.round(el.getBoundingClientRect().right);
+    });
+    expect(right).toBeLessThanOrEqual(1024 - 40);
   });
 });
 

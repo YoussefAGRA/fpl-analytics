@@ -169,6 +169,8 @@ Historique du lot 1.1 : fait le 2026-12-18 sur la branche `lot-1-calibration` (c
 16. ~~Lot 16 (date des prévisions)~~ : fusionné le 2026-12-22 (`55cc03c`).
 17. ~~Lot 17 (guide en 3D)~~ : fusionné le 2026-12-23 (`0869262`).
 
+**Lot 18 (lien Explore) : prêt sur la branche `lot-18-explore-link` (2026-12-27), à fusionner avec accord.** Achraaaff a poussé le 26 et le 27 décembre un nouvel accueil (`/`, FPL Live) et déplacé l'ancien sur `/explore`, sans lien dans le menu. Le lot ajoute « Explore » au menu (en-tête, menu « More » de l'accueil, panneau « More » du téléphone). Entre 1024 et 1279 px, « Home » quitte l'en-tête, faute de place : le logo y mène déjà. `freshness.spec.ts` cherche maintenant la date des prévisions sur `/explore` : le test échouait sur `/` depuis `dd84316`.
+
 ## 00. Lot 1.6 (builds reproductibles), du 2026-12-09 au 2026-12-17 — lire cette section en premier, puis la section 0
 
 **État au 2026-12-17 (soir)** : lot 1.6 terminé, étape 7 comprise. Les données de la GW16 sont publiées sur `main` (`c7cbe67`, par le robot), et le second passage n'a rien publié. Le workflow « Refresh data » est **actif** depuis le 2026-12-17 à 17:35 UTC, avec l'accord de l'utilisateur (« Oui, active-le ») : cron quotidien à 06:17 UTC, premier passage planifié le 18. Avant cela, 4 runs, tous lancés à la main. Le site est en ligne sur https://fpl-analytics-web.vercel.app (import fait par l'utilisateur le 17, vérifié en production ; chaque push sur `main` redéploie). Les détails suivent, étape par étape ; les mentions « non poussée » ci-dessous datent du 2026-12-09.

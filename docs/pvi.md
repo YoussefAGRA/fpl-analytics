@@ -98,3 +98,28 @@ Compare `creation_pvi`, `crossing_pvi` and `combined_pvi` to `split_pvi`. Their 
 Each ranking makes 396 selections. Crossing alone changed 26 matchup picks and won nine weeks, tied 25 and lost ten. Its 15-point net improvement comes from −2 in the first season and +17 in the second. It also trailed the previous control after weighting by minutes and threat. No variant reduced the overall threat loss. The approximate 95% week-bootstrap intervals for improvement all include zero on that metric.
 
 Combining both signals reduced xA share loss in both seasons. The pooled improvement interval was [0.004161, 0.011004]. That narrower gain did not carry over to the mean absolute error for the 2,561 wide-role player-weeks. It moved from 0.073753 to 0.073848. Crossing alone reached 0.073731, a negligible difference. These are repeated retrospective comparisons. Keep the models in the research workflow pending prospective evaluation. No change to the published PVI or xP.
+
+## Separate FPL position models
+
+Does a formation matchup have a different value for a defender, midfielder or forward? Compare `position_pvi` with `shared_pvi`. Both are fitted on the same history with the same five signals. The `_pick` columns also include the original recent minutes and threat rates.
+
+1. Start from the fixture concession rate. Use five log ratios to represent shot style versus fixture, tactical role versus fixture, open-play and set-piece split versus role, creation versus split, and crossing versus split. Omit the combined variant since it reuses creation and crossing.
+2. Learn weights by minimizing cross-entropy for each player's share of his team's non-penalty xG plus xA among eligible teammates. The offset is the log of the baseline pick score. This controls for prior opportunity. Realised FPL points, lineups and future minutes are never training features. Matchup-only rankings remove the player rate and minutes terms after fitting.
+3. Both models start from the original tactical role signal. A unit ridge penalty pulls shared coefficients toward this starting point. The second model also fits a deviation for each FPL position, centered across the three groups and with four times the penalty. Sparse groups stay closer to the shared estimate. There are no position intercepts. Penalties were fixed before this comparison.
+4. Refit at each deadline, using only earlier scored weeks. A week enters training after its final recorded kickoff plus a three-hour buffer, provided all fixtures are marked finished in the archive. A late match delays the entire week's use. The buffer approximates availability and cannot account for later corrections. The first week has no training data. The training window expands across seasons. The next-week snapshot never enters the fit.
+5. Compare the top three per position by FPL points and examine chance-share loss for the entire eligible population. Resample all nine picks together in each weekly block to estimate uncertainty on the mean weekly points difference. Historical comparisons reuse the same 44 gameweeks as earlier experiments. They are exploratory, even with the chronological fit.
+
+### Position replay results
+
+[44-week replay](https://github.com/YoussefAGRA/fpl-analytics/actions/runs/52110637850). All 1,848 top-three lists across the 14 earlier methods matched the saved control. Some numeric export fields differed by about 0.00000001 or less. Each cell below is raw FPL points from the three picks per position per week.
+
+| Matchup model | DEF | MID | FWD | Total | Total with minutes and threat |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Original tactical role | 457 | 493 | 528 | 1,478 | 1,704 |
+| Crossing | 472 | 504 | 536 | 1,512 | 1,707 |
+| Learned shared weights | 439 | 509 | 529 | 1,477 | 1,679 |
+| Learned position weights | 448 | 509 | 536 | 1,493 | 1,703 |
+
+Two of the 396 matchup picks changed versus shared weights. The forward change in 2025/26 GW38 gained seven points, and the defender change in 2026/27 GW15 gained nine. The mean weekly gain's approximate 95% bootstrap interval was 0.00 to 0.93 points. When also weighting minutes and threat, four picks changed and the difference was +24 points over 44 weeks. The corresponding interval was 0.00 to 1.36 points per week.
+
+Chance-share loss was 2.007054 versus 2.007048 for the shared fit. The paired interval for improvement was −0.000079 to 0.000071. This does not show a reliable gain. Leave the models in the research workflow. Crossing remains ahead on matchup-only points, while the Scout style baseline remains ahead on picks weighted by threat and minutes (1,756).

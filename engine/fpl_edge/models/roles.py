@@ -20,6 +20,7 @@ KEY = ["season", "fixture", "code"]
 MATCH = ["season", "fixture", "team_code"]
 # Fixed weak priors in expected goal involvements per 90, excluding penalty shots.
 PRIOR = {"DEF": 0.12, "MID": 0.30, "FWD": 0.45}
+DELIVERY = ["chances_created", "crosses_att", "crosses_acc"]
 
 
 def role_labels(lineups: pd.DataFrame) -> pd.DataFrame:
@@ -44,7 +45,7 @@ def observations(pm: pd.DataFrame, lineups: pd.DataFrame) -> pd.DataFrame:
     h = pm.loc[pm.pos.isin(PRIOR)]
     cols = KEY + ["team_code", "opp_code", "kickoff", "pos", "minutes", "npxg", "xa"]
     cols.extend(c for c in ("npxg_shot", "sp_xg", "points", "goals", "assists", "event") if c in h)
-    h = h[cols].drop_duplicates()
+    h = h.reindex(columns=cols + DELIVERY).drop_duplicates()
     played = h.groupby(KEY).minutes.transform("max").gt(0)
     h = h.loc[~played | h.minutes.gt(0)]
     ambiguous = h.duplicated(KEY, keep=False)
@@ -67,7 +68,49 @@ def observations(pm: pd.DataFrame, lineups: pd.DataFrame) -> pd.DataFrame:
     starters = h.loc[known & complete]
     totals = starters.groupby(MATCH)[["threat", "weight"]].transform("sum")
     h["expected"] = starters.weight * totals.threat / totals.weight
-    return _shot_phases(h, past.exposure)
+    return _creation_history(_shot_phases(h, past.exposure))
+
+
+def _creation_history(h: pd.DataFrame) -> pd.DataFrame:
+    """Compute expected opportunities before each game, using the historical minutes faced."""
+    if (h[DELIVERY] < 0).any().any() or h.crosses_acc.gt(h.crosses_att).any():
+        raise ValueError("Invalid chance or cross counts")
+    # A missing provider row is not evidence that a player made zero crosses.
+    covered = h[DELIVERY].notna().all(axis=1)
+    cols = ["xa", "exposure", *DELIVERY]
+    stats = h[cols].where(covered, 0)
+    past = stats.groupby(h.code).cumsum() - stats
+    h["delivery_exposure"] = stats.exposure
+    # Include true zeroes. Compare shares only for complete outfield starting tens.
+    ok = h.expected.notna() & covered
+    starters = ok & ok.groupby([h[k] for k in MATCH]).transform("sum").eq(10)
+    minutes = h.exposure.where(starters) / (past.exposure + 6)
+    # Scale each player's prior rate to the actual opportunity volume on his side.
+    for col, prior in (("xa", 0.1), ("chances_created", 1), ("crosses_att", 2)):
+        weights = minutes * (past[col] + 6 * prior)
+        grouping = [h[k] for k in MATCH]
+        total = h[col].where(starters).groupby(grouping).transform("sum")
+        h["expected_" + col] = weights * total / weights.groupby(grouping).transform("sum")
+    # Compare completions with expected attempts times the crosser's prior success rate.
+    h["expected_crosses_acc"] = h.expected_crosses_att * (past.crosses_acc + 4) / (past.crosses_att + 20)
+    return h
+
+
+def _delivery_factors(hist, w, pooled):
+    """Same opponent and starting slot as the shooting model. Fall back to the pooled
+    role factor when the auxiliary feed provides no evidence for this role."""
+    valid = hist.expected_xa.notna()
+    group = [hist.opp_code, hist.role]
+
+    def ratio(metric, prior):
+        expected = hist["expected_" + metric]
+        baseline = (w * expected).groupby(group).sum()
+        actual = (w * hist[metric].where(valid)).groupby(group).sum()
+        raw = ((actual + prior) / (baseline + prior)).clip(0.75, 1.25)
+        return raw.where(baseline.gt(0), pooled)
+
+    creation = 0.5 * (ratio("xa", 3) + ratio("chances_created", 30))
+    return creation, ratio("crosses_acc", 12)
 
 
 def _shot_phases(h: pd.DataFrame, past_exposure: pd.Series) -> pd.DataFrame:
@@ -109,6 +152,7 @@ def defence(history: pd.DataFrame, cutoff: pd.Timestamp) -> pd.DataFrame:
     shift = shift.clip(-bound, bound)
     table["set_piece"] = 1 + shift / ref
     table["open_play"] = 1 - shift / (1 - ref)
+    table["creation"], table["crossing"] = _delivery_factors(hist, w, table.factor)
     return table
 
 
@@ -119,7 +163,12 @@ def forecasts(history: pd.DataFrame, cutoff: pd.Timestamp, season: str, fixtures
     recent = current.groupby("code").tail(5)
     players = recent.groupby("code").agg(team_code=("team_code", "last"), pos=("pos", "last"),
                                          minutes=("minutes", "sum"))
-    volume = h.groupby("code").tail(20).groupby("code")[["threat", "exposure", "tagged", "dead"]].sum()
+    cols = ["threat", "exposure", "tagged", "dead", "xa", "crosses_att", "delivery_exposure"]
+    volume = h.groupby("code").tail(20).groupby("code")[cols].sum()
+    players["xa_share"] = (volume.xa / volume.threat.where(volume.threat.gt(0))).fillna(0)
+    players["xa90"] = (volume.xa + 0.6) / (volume.exposure + 6)
+    # Crossing reliance proxy, not a measured fraction of xA from crosses.
+    players["cross_weight"] = volume.crosses_att / (volume.crosses_att + 3 * (volume.delivery_exposure + 2))
     players["set_share"] = (volume.dead + 0.25) / (volume.tagged + 1)
     players["shot_share"] = (volume.tagged / volume.threat.where(volume.threat.gt(0))).fillna(0)
     players["rate90"] = (volume.threat + 6 * players.pos.map(PRIOR)) / (volume.exposure + 6)
@@ -133,18 +182,23 @@ def forecasts(history: pd.DataFrame, cutoff: pd.Timestamp, season: str, fixtures
     starts["w"] = 0.5 ** ((cutoff - starts.kickoff).dt.total_seconds() / (45 * 86400))
     mix = starts.groupby(["code", "team_code", "role"]).w.sum().reset_index()
     match = rows.merge(mix, on=["code", "team_code"]).join(table, on=["opp_code", "role"])
-    match["effect"] = match.w * (match.factor.fillna(1) - 1)
-    for phase in ("open_play", "set_piece"):
-        match[phase] = match.w * (match[phase].fillna(1) - 1)
+    signals = ["factor", "open_play", "set_piece", "creation", "crossing"]
+    for col in signals:
+        match[col] = match.w * (match[col].fillna(1) - 1)
     keys = ["code", "opp_code", "home"]
-    effect = match.groupby(keys)[["effect", "w", "open_play", "set_piece"]].sum()
-    for col in ("effect", "open_play", "set_piece"):
+    effect = match.groupby(keys)[[*signals, "w"]].sum()
+    for col in signals:
         effect[col] = 1 + effect[col] / (effect.w + 1)
     likely = mix.sort_values(["w", "role"]).drop_duplicates(["code", "team_code"], keep="last")
     rows = rows.merge(likely[["code", "team_code", "role"]], on=["code", "team_code"], how="left")
-    factors = effect.drop(columns="w").rename(columns={"effect": "role_factor"})
+    factors = effect.drop(columns="w").rename(columns={"factor": "role_factor"})
     rows = rows.join(factors, on=keys).fillna(dict.fromkeys(factors.columns, 1.0))
     # Only the tagged shooting share is adjusted. Match-level xA has no phase label.
     tilt = rows.set_share * (rows.set_piece - 1) + (1 - rows.set_share) * (rows.open_play - 1)
     rows["split_factor"] = rows.role_factor * (1 + rows.shot_share * tilt)
+    # Replace only the expected-assist component. The combined model partitions
+    # it between the two signals rather than applying both to the same chances.
+    rows["creation_delta"] = rows.xa_share * (rows.creation - rows.role_factor)
+    rows["crossing_delta"] = rows.xa_share * rows.cross_weight * (rows.crossing - rows.role_factor)
+    rows["combined_delta"] = (1 - rows.cross_weight) * rows.creation_delta + rows.crossing_delta
     return rows

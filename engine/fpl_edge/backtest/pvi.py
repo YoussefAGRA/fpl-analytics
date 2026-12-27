@@ -26,6 +26,8 @@ def lineups(store, fixtures):
 
 
 PICKS = {"fixture": "base_pick", "style": "style_pick", "role_pvi": "role_pick", "split_pvi": "split_pick"}
+VARIANTS = ("creation", "crossing", "combined")
+PICKS.update({name + "_pvi": name + "_pick" for name in VARIANTS})
 METHODS = [*PICKS, *PICKS.values()]
 
 
@@ -43,6 +45,8 @@ def forecast(d, history, season, cutoff, fixtures):
                                     for p in rows.itertuples()]
     rows["role_pvi"] = rows.fixture * rows.role_factor
     rows["split_pvi"] = rows.fixture * rows.split_factor
+    for name in VARIANTS:
+        rows[name + "_pvi"] = rows.fixture * (rows.split_factor + rows[name + "_delta"])
     for model, pick in PICKS.items():
         rows[pick] = rows[model] * rows.rate90 * rows.minutes / 450
     return rows
@@ -52,13 +56,42 @@ def outcomes(rows, actual):
     # Exclude double fixtures from single-fixture comparisons, not players who sat out.
     single = rows.loc[~rows.code.duplicated(keep=False) & rows.minutes.ge(270)].copy()
     keys = ["code", "team_code", "opp_code"]
-    obs = actual[keys + ["points", "goals", "assists", "threat"]]
+    obs = actual[keys + ["points", "goals", "assists", "threat", "xa"]]
     single = single.merge(obs, how="left", on=keys, validate="1:1")
     single["returned"] = (single.goals + single.assists).gt(0)
     single["haul"] = single.points.ge(8)
     single["missing"] = single.points.isna()
-    single[["points", "threat"]] = single[["points", "threat"]].fillna(0)
+    single[["points", "threat", "xa"]] = single[["points", "threat", "xa"]].fillna(0)
     return single
+
+
+def gain_interval(frame, target, improvement):
+    # Paired resampling of entire weeks keeps the teammates and fixtures together.
+    weekly = frame.assign(gain=improvement).groupby(["season", "gw"])[["gain", target]].sum()
+    sample = np.random.default_rng(7).integers(len(weekly), size=(2000, len(weekly)))
+    gains, mass = weekly.to_numpy()[sample].sum(axis=1).T
+    low, high = np.quantile(gains[mass > 0] / mass[mass > 0], [0.025, 0.975])
+    return f"[{low:.6f}, {high:.6f}]"
+
+
+def creator_check(frame, keys):
+    """Separate xA-share check, with minutes and personal xA rates held fixed."""
+    wide = frame.role.isin(["FB1", "FB2", "WB1", "WB2", "W1", "W2"])
+    print("Wide defenders and wingers", int(wide.sum()), "eligible player-weeks")
+    losses = {}
+    for name in ("split", *VARIANTS):
+        factor = frame.role_factor
+        if name != "split":
+            # Recover the creative component, retaining the control for no previous xA.
+            factor = factor + (frame[name + "_delta"] / frame.xa_share.where(frame.xa_share.gt(0))).fillna(0)
+        score = frame.xa90 * frame.minutes * factor
+        share = score / score.groupby([frame[key] for key in keys]).transform("sum")
+        losses[name] = -frame.xa * np.log(share)
+        wide_gap = (frame.xa - frame.xa.groupby([frame[k] for k in keys]).transform("sum") * share).abs()
+        print(name, "xA share loss", round(losses[name].sum() / frame.xa.sum(), 6),
+              "wide xA MAE conditional on team total", round(wide_gap[wide].mean(), 6))
+        if name != "split":
+            print(name, "xA gain over split", gain_interval(frame, "xa", losses["split"] - losses[name]))
 
 
 def summarize(frame):
@@ -77,17 +110,15 @@ def summarize(frame):
             ce = round(float(losses[model].sum() / frame.threat.sum()), 6)
         print(model, len(picks), int(picks.points.sum()), int(picks.returned.sum()), int(picks.haul.sum()), ce)
 
-    for control, candidate in (("role_pvi", "split_pvi"), ("role_pick", "split_pick")):
-        delta = points[candidate] - points[control]
-        print(candidate, "weeks ahead / tied / behind", (delta > 0).sum(), (delta == 0).sum(), (delta < 0).sum())
-    # Resample whole weeks so each fixture and its teammates stay together.
-    for control, candidate in (("base_pick", "role_pick"), ("role_pick", "split_pick")):
-        improvement = losses[control] - losses[candidate]
-        weekly = frame.assign(gain=improvement).groupby(["season", "gw"])[["gain", "threat"]].sum()
-        sample = np.random.default_rng(7).integers(len(weekly), size=(2000, len(weekly)))
-        gains, mass = weekly.to_numpy()[sample].sum(axis=1).T
-        low, high = np.quantile(gains / mass, [0.025, 0.975])
-        print(f"{candidate} gain over {control}, week bootstrap 95% interval [{low:.6f}, {high:.6f}]")
+    for name in VARIANTS:
+        for suffix in ("_pvi", "_pick"):
+            delta = points[name + suffix] - points["split" + suffix]
+            print(name + suffix, "vs split ahead / tied / behind", (delta > 0).sum(), (delta == 0).sum(), (delta < 0).sum())
+    for control, candidate in [("base_pick", "role_pick"), ("role_pick", "split_pick"),
+                               *(("split_pick", name + "_pick") for name in VARIANTS)]:
+        interval = gain_interval(frame, "threat", losses[control] - losses[candidate])
+        print(f"{candidate} gain over {control}, week bootstrap 95% interval {interval}")
+    creator_check(frame, keys)
 
 
 def replay(d, history, season):
@@ -121,6 +152,10 @@ def main():
     history = roles.observations(pm, lu)
     print("Identified starts and usable starts per season")
     print(history.groupby("season")[["role", "expected"]].count())
+    print("Delivery coverage among usable starts")
+    print(history.loc[history.expected.notna()].groupby("season")[["expected_xa", *roles.DELIVERY]].count())
+    print("Observed starter totals")
+    print(history.loc[history.expected_xa.notna()].groupby("season")[roles.DELIVERY].sum())
     forecasts, scored = [], []
     for season in sorted(lu.season.unique()):
         results = []
@@ -140,7 +175,7 @@ def main():
     if args.scores:
         columns = ["season", "gw", "deadline", "upcoming", "code", "team_code", "opp_code", "home",
                    "pos", "role", "role_factor", "open_play", "set_piece", "shot_share", "set_share",
-                   "split_factor", "eligible", *METHODS]
+                   "split_factor", "xa_share", "cross_weight", "creation", "crossing", "eligible", *METHODS]
         df = pd.concat(forecasts, ignore_index=True)
         df["eligible"] = df.minutes.ge(270) & ~df.duplicated(["season", "gw", "code"], keep=False)
         df[columns].to_csv(args.scores, index=False, float_format="%.9g")

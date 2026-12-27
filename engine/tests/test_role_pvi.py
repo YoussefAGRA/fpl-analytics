@@ -141,3 +141,55 @@ def test_invalid_set_piece_volume_is_rejected():
     pm.loc[0, "sp_xg"] = 1
     with pytest.raises(ValueError, match="Invalid set-piece"):
         roles.observations(pm, lu)
+
+
+def creative_match(day=1):
+    pm, lu = match(day)
+    pm[roles.DELIVERY] = 0.0
+    pm.loc[0, ["xa", *roles.DELIVERY]] = [0.6, 4, 8, 3]
+    pm.loc[8, ["xa", "chances_created"]] = [0.3, 2]
+    return pm, lu
+
+
+def test_delivery_expected_totals_and_zeroes():
+    h = roles.observations(*creative_match())
+    assert h.expected_xa.sum() == pytest.approx(0.9)
+    assert h.expected_chances_created.sum() == pytest.approx(6)
+    assert h.expected_crosses_att.sum() == pytest.approx(8)
+    assert h.expected_crosses_acc.sum() == pytest.approx(8 * 0.2)
+    assert h.expected_crosses_acc.gt(0).all()
+    table = roles.defence(h, pd.Timestamp("2026-01-02", tz="UTC"))
+    assert table.at[(90, "FB1"), "crossing"] > 1 > table.at[(90, "FB2"), "crossing"]
+
+
+def test_creator_signals_only_replace_the_assist_component():
+    h = roles.observations(*creative_match())
+    f = roles.forecasts(h, pd.Timestamp("2026-01-02", tz="UTC"), "A", [(1, 90)]).set_index("code")
+    wide = f.loc[0]
+    assert wide.xa_share == 1 and 0 < wide.cross_weight < 1
+    assert wide.combined_delta == pytest.approx((1 - wide.cross_weight) * wide.creation_delta + wide.crossing_delta)
+    assert wide.combined_delta + wide.role_factor == pytest.approx(
+        (1 - wide.cross_weight) * wide.creation + wide.cross_weight * wide.crossing)
+    assert f.at[8, "crossing_delta"] == 0  # creates without crossing
+    assert f.at[8, "combined_delta"] == f.at[8, "creation_delta"]
+    assert f.at[6, "combined_delta"] == f.at[6, "creation_delta"] == f.at[6, "crossing_delta"] == 0
+
+
+def test_missing_delivery_and_future_records():
+    pm, lu = creative_match()
+    pm.loc[2, roles.DELIVERY] = float("nan")
+    h = roles.observations(pm, lu)
+    assert h.expected_xa.isna().all()
+    cutoff = pd.Timestamp("2026-01-02", tz="UTC")
+    rows = roles.forecasts(h, cutoff, "A", [(1, 90)])
+    assert rows[["creation_delta", "crossing_delta", "combined_delta"]].eq(0).all().all()
+    new, start = creative_match(2)
+    after = roles.observations(pd.concat([new, pm]), pd.concat([start, lu]))
+    pd.testing.assert_frame_equal(rows, roles.forecasts(after, cutoff, "A", [(1, 90)]))
+
+
+def test_impossible_cross_counts_are_rejected():
+    pm, lu = creative_match()
+    pm.loc[0, "crosses_acc"] = 9
+    with pytest.raises(ValueError, match="Invalid chance"):
+        roles.observations(pm, lu)

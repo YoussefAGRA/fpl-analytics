@@ -275,3 +275,26 @@ def test_audit_rejects_seasons_used_to_train_the_minutes_model():
 
     with pytest.raises(ValueError, match="minutes training"):
         engine_predictions(None, MINUTES_TRAINED_THROUGH, 1, None)
+
+
+def test_recent_blend_mixes_joint_events_and_preserves_incomplete_history():
+    from fpl_edge.backtest.pvi_audit import recent_blend
+    states = pd.DataFrame(dict(code=[2, 1], p_start=[1., .8], p60=[1., .75], p_sub=[0., .5]), index=[8, 9])
+    past = pd.DataFrame(dict(code=[1]*6 + [2], kickoff=range(7), fixture=range(7),
+                             minutes=[90, 90, 65, 30, 10, 0, 90], starts=[1, 1, 1, 1, 0, 0, 1]))
+    mixed = recent_blend(states, past.iloc[::-1])
+    pd.testing.assert_series_equal(states.loc[8], mixed.loc[8])
+    row = mixed.loc[9]
+    assert row.p_start == pytest.approx(.7)
+    assert row.p_start * row.p60 == pytest.approx(.5)
+    assert (1 - row.p_start) * row.p_sub == pytest.approx(.15)
+
+
+def test_paired_loss_resamples_entire_weeks_and_weights_by_player():
+    from fpl_edge.backtest.pvi_audit import compare_loss
+    df = pd.DataFrame(dict(season=["a"]*3, gw=[1, 1, 2], base=[0., 1., 0.], alt=[1., 0., .5]))
+    actual = pd.Series([False]*3)
+    assert compare_loss(df, actual, "base", "alt") == pytest.approx((1/3, 1.25/3, 0, .25))
+    df.loc[0, "alt"] = float("nan")
+    with pytest.raises(ValueError, match="Missing forecast"):
+        compare_loss(df, actual, "base", "alt")

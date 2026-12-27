@@ -125,7 +125,8 @@ def _allocate_returns(team_goals: np.ndarray, fractions: np.ndarray, g90: np.nda
 
 def simulate_gw(states: pd.DataFrame, fixtures: list[tuple[int, int]], dc: DCModel, lf: LeagueFactors,
                 rules: Rules, n: int, rng: np.random.Generator | MatchSeeds, avail: np.ndarray | None = None,
-                matchup: dict | None = None, keep_draws: bool = False) -> dict:
+                matchup: dict | None = None, keep_draws: bool = False,
+                track_returns: bool = False) -> dict:
     """Simulate one gameweek.
 
     states   : output of players.build_states (one row per player)
@@ -134,10 +135,12 @@ def simulate_gw(states: pd.DataFrame, fixtures: list[tuple[int, int]], dc: DCMod
                draws from in turn (the backtest)
     avail    : per-player availability probability for this GW (default 1)
     matchup  : optional {(code, opp_code): multiplier on attacking output}
+    track_returns: add probability of any goal or assist across the gameweek to the summary
     returns  : {"points": [players, n] int16 (if keep_draws), "summary": DataFrame}
     """
     k = len(states)
     total = np.zeros((k, n), dtype=np.int16)
+    returned = np.zeros((k, n), dtype=bool) if track_returns else None
     comp = {c: np.zeros(k) for c in COMPONENTS}
     mins = np.zeros(k)
     p_play = np.zeros(k)
@@ -199,6 +202,8 @@ def simulate_gw(states: pd.DataFrame, fixtures: list[tuple[int, int]], dc: DCMod
                    + s["pen_share"].to_numpy() * lf.pen_rate * (lam / lf.league_lambda) * lf.pen_conv)
             a90 = s["xa90"].to_numpy() * af[idx] * scale * np.sqrt(mult)
             G, A = _allocate_returns(T, f, g90, a90, lam, rs)
+            if returned is not None:
+                returned[idx] |= (G > 0) | (A > 0)
             # ---- defence
             conceded = rs.binomial(np.broadcast_to(C, (m, n)), np.clip(f, 0, 1))
             # A goal after substitution cannot erase a player's clean sheet.
@@ -240,6 +245,8 @@ def simulate_gw(states: pd.DataFrame, fixtures: list[tuple[int, int]], dc: DCMod
         "p_blank": (pts <= 2).mean(1), "exp_minutes": mins, "p_play": p_play, "p_60": p_60,
         **{f"x_{c}": comp[c] for c in COMPONENTS},
     })
+    if returned is not None:
+        summary["p_return"] = returned.mean(axis=1)
     out = {"summary": summary}
     if keep_draws:
         out["points"] = total

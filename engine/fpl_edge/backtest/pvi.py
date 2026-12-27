@@ -194,7 +194,10 @@ def main():
         summarize(pd.concat(scored, ignore_index=True))
         if args.audit:
             from .pvi_audit import audit
-            audit(d, history, pd.concat(scored, ignore_index=True))
+            # Keep the complete opposing squads, including players outside the evaluation pool.
+            effects = pd.concat([f[["season", "gw", "code", "opp_code", "role_factor"]]
+                                 for f in forecasts], ignore_index=True)
+            audit(d, history, pd.concat(scored, ignore_index=True), effects)
     if not forecasts:
         raise ValueError("No eligible gameweeks in cache")
     if args.scores:

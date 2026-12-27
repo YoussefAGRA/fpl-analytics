@@ -269,3 +269,21 @@ def test_long_sub_probability_is_conditional_on_appearing_off_the_bench():
     assert result.p_play == pytest.approx(1 - (1 - play)**2, abs=0.015)
     assert result.p_60 == pytest.approx(1 - (1 - sixty)**2, abs=0.015)
     assert result.x_appearance == pytest.approx(2 * (play + sixty), abs=0.025)
+
+
+def test_return_probability_counts_once_and_does_not_change_draws(monkeypatch):
+    def goals_and_assists(team_goals, minutes, *args):
+        goals = np.zeros_like(minutes, dtype=int)
+        goals[0, :4] = 2
+        assists = np.zeros_like(goals)
+        assists[0, 2:6] = 1
+        return goals, assists
+
+    monkeypatch.setattr(S, "_allocate_returns", goals_and_assists)
+    seeds = S.MatchSeeds(SEASON, GW)
+    kwargs = dict(fixtures=[(1, 3), (1, 7)], n=10)
+    base = sim(seeds, **kwargs)
+    tracked = sim(seeds, track_returns=True, **kwargs)
+    np.testing.assert_array_equal(tracked["points"], base["points"])
+    assert "p_return" not in base["summary"]
+    assert tracked["summary"].p_return.iloc[:2].tolist() == [.6, 0]

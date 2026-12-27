@@ -142,3 +142,21 @@ The points engine beat the crossing index in 33 weeks and lost in 11. Mean diffe
 **Three different questions.** Matchup ratings describe the defence. A player-specific adjustment is the ratio of the matchup to the venue-adjusted fixture factor. Full xP estimates total points. Chance-share loss normalizes within each team-fixture, which cancels the common opponent factor. Use it to check the distribution of chances among teammates. Evaluate the opponent level separately and use full points forecasts to test player selection.
 
 For 513 player-seasons with at least four eligible weeks, compare one best and one worst game by signal per player-season. The fixture factor separated 3.39 from 2.26 points. The crossing index separated 3.36 from 2.28. The isolated original role factor separated 2.82 from 2.74. This is descriptive, with no controls for availability or change in team strength. The aggregate results do not establish that the comparison would hold on unseen seasons.
+
+### Paired forecast validation
+
+With `--audit`, each eligible gameweek gets three runs with identical seeds, fixtures and scoring rules. The control uses the historical simulator. One challenger blends the probabilities of a long start, short start, substitute appearance and absence equally with the last five recorded matches. It retains the engine for incomplete histories. The other applies the isolated opponent-by-role factor to non-penalty scoring and its square root to assists, using the simulator's existing matchup logic. This includes teammates outside the evaluation pool. Neither challenger changes the published model.
+
+Compare root mean squared error for minutes and points and Brier score for playing, reaching 60 minutes, scoring or assisting, and reaching eight points. Lower scores are better. Report challenger minus control with paired 95% intervals from 5,000 resamples of whole gameweeks, weighting players equally. Selection totals remain a separate diagnostic. These intervals do not account for multiple experiments or dependence across weeks.
+
+### Prospective checks
+
+Before the gameweek deadline, download the matching research artifact and run from `engine/` against the current published snapshots.
+
+```sh
+python -m fpl_edge.backtest.pvi_snapshot pvi-scores.csv gw-forecast.csv
+```
+
+The command creates a new file and refuses to overwrite it. It records every single-fixture player, including players with no assigned role. Blank role estimates stay blank. Use `eligible` for the historical outfield comparison. Match by season, gameweek, player code, team and opponent. The published projections and experimental roles have separate sources and may have been generated at different times. Save the workflow run and site revision with the file.
+
+`p_start` includes the published availability multiplier and uses the rounded start rate. `revised_avail` independently applies the current flag handling to the same news and next-round chance. All other forecast fields stay as published, including any earlier mistakes. Once FPL finalizes the week, use confirmed results to evaluate the saved forecasts. Check unresolved players and fixture changes separately before counting absences. Do not substitute a later injury update into an earlier prediction.

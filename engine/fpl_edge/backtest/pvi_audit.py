@@ -54,6 +54,7 @@ def engine_predictions(d, season, gw, cutoff, matchup=None):
     rules = simulate.Rules.historical(season)
     factors = players.league_factors(d.pm, d.shots, d.team_matches, cutoff)
     states = players.build_states(d.pm, d.shots, cutoff, roster)
+
     def run(squad, effect=None):
         return simulate.simulate_gw(squad, fixtures, fitted, factors, rules, 5000,
                                     simulate.MatchSeeds(season, gw), matchup=effect,

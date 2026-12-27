@@ -111,3 +111,11 @@ def test_a_signing_gets_no_rows_for_the_matches_before_he_joined():
         "hg": [1, 2, 0], "ag": [0, 2, 0], "finished": [True, True, True]})
     out = unused_player_rows(bs, fx, set(), "2026-27")
     assert out.groupby("code")["fixture"].apply(list).to_dict() == {101: [3], 102: [1, 2, 3], 103: [1, 2, 3]}
+
+
+@pytest.mark.parametrize("chance, expected", [(0, 0), (50, .5), (75, .75), (None, .9), (float("nan"), .9)])
+def test_next_round_flag_overrides_estimated_return_date(chance, expected):
+    deadlines = [CUTOFF, CUTOFF + pd.Timedelta(days=7)]
+    assert P.availability("i", chance, "Concussion - Expected back 01 Mar", deadlines, REF) == [expected, .9]
+    assert P.availability("d", 75, "Expected back 05 Mar", deadlines, REF) == [.75, .9]
+    assert P.availability("u", 75, "", deadlines, REF) == [0, 0]

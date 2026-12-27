@@ -369,10 +369,14 @@ def availability(status: str, chance: float | None, news: str, deadlines: list[p
     if status == "u":
         return [0.0] * len(deadlines)
     back = return_date(news, now)
-    first = (chance / 100) if chance is not None and not pd.isna(chance) else (0.0 if status in ("i", "s", "n") else 0.5)
+    explicit = pd.notna(chance) and 0 <= chance <= 100
+    first = chance / 100 if explicit else (0.0 if status in ("i", "s", "n") else 0.5)
     out = []
     for k, dl in enumerate(deadlines):
-        if back is not None:
+        if k == 0 and explicit:
+            # The numeric next-round flag is more specific than a date parsed from news.
+            out.append(first)
+        elif back is not None:
             out.append(0.9 if dl.to_pydatetime() >= back else min(first, 0.25) if k == 0 else 0.0)
         elif status == "d":
             out.append(min(1.0, first + 0.25 * k))

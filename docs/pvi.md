@@ -1,6 +1,6 @@
 # Positional vulnerability research
 
-The question is whether this particular player's likely position gives him an unusual advantage against the defence, beyond ordinary fixture difficulty. A high rating is not a prediction of points. This experiment runs separately from Scout and the points engine.
+The question is whether this particular player's likely position gives him an unusual advantage against the defence, beyond ordinary fixture difficulty. A high rating is not a prediction of points. This experiment runs separately from Scout and the points engine. Published points use the [playing time and availability model](availability.md). The style matchup remains visible as context and cannot be switched into projected points by a backtest.
 
 ## Evaluation plan
 
@@ -176,4 +176,4 @@ python -m fpl_edge.backtest.pvi_snapshot pvi-scores.csv gw-forecast.csv
 
 The command creates a new file and refuses to overwrite it. It records every single-fixture player, including players with no assigned role. Blank role estimates stay blank. Use `eligible` for the historical outfield comparison. Match by season, gameweek, player code, team and opponent. The published projections and experimental roles have separate sources and may have been generated at different times. Save the workflow run and site revision with the file.
 
-`p_start` includes the published availability multiplier and uses the rounded start rate. `revised_avail` independently applies the current flag handling to the same news and next-round chance. All other forecast fields stay as published, including any earlier mistakes. Once FPL finalizes the week, use confirmed results to evaluate the saved forecasts. Check unresolved players and fixture changes separately before counting absences. Do not substitute a later injury update into an earlier prediction.
+`p_start` uses the weekly forecast including availability. Older snapshots fall back to the rounded start rate multiplied by availability. `revised_avail` independently applies the current flag handling to the same news and next-round chance. All other forecast fields stay as published, including any earlier mistakes. Once FPL finalizes the week, use confirmed results to evaluate the saved forecasts. Check unresolved players and fixture changes separately before counting absences. Do not substitute a later injury update into an earlier prediction.

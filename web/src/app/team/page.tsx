@@ -69,6 +69,8 @@ export default function TeamPage() {
         clubLimit={meta.rules.squad.club_limit}
         riskReady={riskReady}
         live={meta.state.current_finished ? null : meta.state.current}
+        madeAt={meta.generated_at}
+        deadline={meta.deadlines[String(meta.state.next)] ?? meta.state.next_deadline}
       />
     </>
   );

@@ -9,6 +9,7 @@ import { checkedAt, RankStat, rememberRanks, useOfficialRanks } from "@/componen
 import { EntryBar, saveEntry, useEntry } from "@/components/entry";
 import { MyTeam } from "@/components/planner/my-team";
 import type { TeamLook } from "@/components/planner/plan-view";
+import { AskAI } from "@/components/team/ask-ai";
 import { Compare } from "@/components/team/compare";
 import { NextGameweek } from "@/components/team/next-gameweek";
 import { Season } from "@/components/team/season";
@@ -30,6 +31,8 @@ export function TeamDashboard({
   clubLimit,
   riskReady,
   live,
+  madeAt,
+  deadline,
 }: {
   players: Lite[];
   teams: TeamLook;
@@ -42,6 +45,9 @@ export function TeamDashboard({
   riskReady: boolean;
   /** the gameweek being played, if its matches are not all finished */
   live: number | null;
+  /** when the projections were made, and the next deadline (ISO) */
+  madeAt: string;
+  deadline: string;
 }) {
   const saved = useEntry();
   const [entry, setEntry] = useState<EntryData | null>(null);
@@ -173,6 +179,32 @@ export function TeamDashboard({
               <Stat label="Team value" value={`£${(entry.summary?.value ?? 0).toFixed(1)}m`} sub="market prices, bank included" />
               <Stat label="In the bank" value={`£${entry.bank.toFixed(1)}m`} />
               <Stat label="Free transfers" value={entry.ft} sub="estimated from your history" />
+            </div>
+            <div className="mt-6">
+              {/* a reload can change the squad and the budget: the plan inside starts again with them */}
+              {!busy && (
+                <AskAI
+                  key={entry.id}
+                  entry={entry}
+                  squad={base}
+                  pool={players}
+                  swaps={swaps}
+                  compare={compare}
+                  gws={gws}
+                  fixtures={fixtures}
+                  clubs={clubs}
+                  lines={lines}
+                  xiSize={xiSize}
+                  clubLimit={clubLimit}
+                  madeAt={madeAt}
+                  deadline={deadline}
+                  onChoose={() => {
+                    const field = document.querySelector<HTMLElement>("#compare input");
+                    field?.focus({ preventScroll: true });
+                    document.getElementById("compare")?.scrollIntoView({ block: "start" });
+                  }}
+                />
+              )}
             </div>
           </LitPanel>
 

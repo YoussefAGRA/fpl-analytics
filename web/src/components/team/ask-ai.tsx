@@ -98,7 +98,7 @@ export function AskAI({ entry, onChoose, ...rest }: Omit<AskInput, "kind" | "own
           className="fixed inset-x-0 bottom-0 z-50 flex max-h-[92dvh] flex-col rounded-t-xl bg-stand text-chalk data-open:animate-in data-open:fade-in-0 data-open:slide-in-from-bottom-6 sm:inset-x-auto sm:top-1/2 sm:bottom-auto sm:left-1/2 sm:w-[min(40rem,calc(100vw-2.5rem))] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-xl"
         >
           {/* scrolls inside the rounded box: Chrome leaves the corners unpainted when one box does both */}
-          <div className="min-h-0 overflow-y-auto p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:p-7">
+          <div className="min-h-0 overflow-y-auto p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:my-4 sm:px-7 sm:py-3">
             <Dialog.Title className="heading pr-12 text-3xl text-chalk">Ask your AI</Dialog.Title>
             <Dialog.Description className="mt-2 text-base text-pretty text-chalk-2">
               Copy your squad, our projections and the transfer plan as one text, then paste it into the AI chat you already use. Your name and FPL ID are left out.

@@ -130,6 +130,11 @@ export function TeamDashboard({
         </Link>
       )}
 
+      <Link href="/ask" className="mt-3 flex min-h-14 items-center justify-between gap-3 rounded-[1.75rem] bg-stand px-5 py-2 text-base text-chalk hover:bg-stand-2">
+        <span>Captain, transfers, chips: ask a question about your team</span>
+        <ArrowRight className="size-4 shrink-0 text-chalk-3" aria-hidden />
+      </Link>
+
       {error && (
         <p role="alert" className="mt-4 rounded-lg bg-flare/16 px-4 py-3 text-base text-chalk">
           {error}

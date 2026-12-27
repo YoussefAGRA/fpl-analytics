@@ -228,6 +228,7 @@ Les tests de l'interface ([`ui.yml`](.github/workflows/ui.yml)) tournent sur Git
 | [`docs/methodology.md`](docs/methodology.md) | Modèles, protocole walk-forward, fuite du xP FPL, résultats et limites |
 | [`docs/phase-2-plan.md`](docs/phase-2-plan.md) | Feuille de route, méthodes et mesures de chaque lot |
 | [`docs/phase-3-plan.md`](docs/phase-3-plan.md) | Phase 3 : prédicteur de matchs, points en direct, mini-ligues, vulnérabilité par poste, simplification |
+| [`docs/assistant.md`](docs/assistant.md) | L'assistant « Ask Edge » : modèle, entraînement, mesures et limites |
 | [`docs/data-operations.md`](docs/data-operations.md) | Mise à jour, récupération et restauration des données, règles de travail à côté du robot |
 | [`docs/deployment.md`](docs/deployment.md) | Déploiement Vercel et rafraîchissement automatique |
 | [`engine/reference/README.md`](engine/reference/README.md) | Référence xP FPL avant deadline |

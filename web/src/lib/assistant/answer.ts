@@ -444,7 +444,9 @@ async function chips(h: Helper, r: Reading, a: Asker): Promise<Made> {
       h.t(`valid until GW${i.stop}`, `valable jusqu’à GW${i.stop}`),
     ] };
   });
-  const mine = r.chip ? report.instances.find((i) => i.name === r.chip) : null;
+  // the same chip can be there twice, one for each half of the season: the one to play, else the first
+  const same = report.instances.filter((i) => i.name === r.chip);
+  const mine = same.find((i) => i.recommended != null) ?? same[0];
   const say = (c: { c: ChipKey; gw: number }) => `${CHIP[c.c]} GW${c.gw}`;
   const title = r.chip
     ? mine?.recommended != null

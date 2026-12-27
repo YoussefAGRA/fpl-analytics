@@ -131,6 +131,16 @@ test("transfers and chips say what the optimiser found", async () => {
   expect(h.title).toContain("-4 pays off");
 });
 
+test("the same chip twice, one for each half of the season: the one to play decides", async () => {
+  const play = world.gws[2];
+  const chip = { name: "3xc", start: 1, stop: 19, expiring: false, weeks: world.gws, gains: [{ gw: play, gain: 5.8 }], recommended: null as number | null, lost: false };
+  const twice: Solve = async (s) => ({ ...(await solve(s)), chip_plan: { instances: [chip, { ...chip, start: 20, stop: 38, recommended: play }], recommended: { chips: { "3xc": [play] }, gain: 5.8 }, alternatives: [], seconds: 1 } }) as unknown as Solved;
+  const left = [{ name: "3xc", start: 1, stop: 19 }, { name: "3xc", start: 20, stop: 38 }] as typeof entry.chips_left;
+  const { answer } = await reply("When should I use my triple captain?", "en", (m) => guess(m, net), { ...asker(true), entry: { ...entry, chips_left: left }, solve: twice }, null);
+  expect(answer.title).toBe(`Play your Triple Captain in gameweek ${play}`);
+  expect(answer.lists).toHaveLength(2);
+});
+
 test("what it cannot answer, it says", async () => {
   expect((await talk(["who will win the election"])).answer.title).toMatch(/only know about FPL|not sure/);
   expect((await talk([`captain in gameweek ${world.gws.at(-1)! + 5}`])).answer.title).toContain("no projection");

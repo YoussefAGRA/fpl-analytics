@@ -49,8 +49,8 @@ export function AnswerView({ answer, byId, world, kits, lang }: { answer: Answer
 
       {!!answer.lists?.length && (
         <dl className="mt-5 grid gap-px overflow-hidden rounded-lg bg-line">
-          {answer.lists.map((l) => (
-            <div key={l.label} className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-3 bg-stand px-4 py-3 sm:grid-cols-[9rem_minmax(0,1fr)]">
+          {answer.lists.map((l, i) => (
+            <div key={i} className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-3 bg-stand px-4 py-3 sm:grid-cols-[9rem_minmax(0,1fr)]">
               <dt className="text-base font-semibold text-chalk">{l.label}</dt>
               <dd className="tab text-base text-chalk-2">
                 {l.items.map((x) => (

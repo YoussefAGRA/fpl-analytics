@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { checkShown, watchErrors } from "./helpers";
+import { checkShown, longestCountdown, watchErrors } from "./helpers";
 
 // Lot 11: four daily pages one tap away, everything else behind "More" on a phone and under them in the sidebar.
 
@@ -60,16 +60,13 @@ test.describe("on a desktop", () => {
   });
 
   test("the header holds on one line on a small laptop", async ({ page }) => {
+    await longestCountdown(page);
     await page.setViewportSize({ width: 1024, height: 700 });
     await page.goto("/explore");
     const side = page.locator("nav[aria-label=Main]:visible");
     await expect(side.locator('[aria-current="page"]')).toHaveText("Explore");
     await expect(side.getByRole("link", { name: "Home" })).toBeHidden(); // the logo goes there
-    // the longest countdown: "GW18 in 6d 22h 48m"
-    const right = await page.locator("header time").evaluate((el) => {
-      el.textContent = "6d 22h 48m";
-      return Math.round(el.getBoundingClientRect().right);
-    });
+    const right = await page.locator("header time").evaluate((el) => Math.round(el.getBoundingClientRect().right));
     expect(right).toBeLessThanOrEqual(1024 - 40);
   });
 });

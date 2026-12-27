@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { expect, type Page } from "@playwright/test";
 
 // Checks shared by the interface tests: every page renders, nothing overflows sideways, every target is at least
@@ -64,4 +66,11 @@ export async function checkShown(page: Page, path: string, errors: string[]) {
   expect(await smallTargets(page), `${path} targets under 44 px`).toEqual([]);
   expect(await axeViolations(page), `${path} accessibility`).toEqual([]);
   expect(errors, `${path} console errors`).toEqual([]);
+}
+
+/** sets the browser's clock to when the header's countdown is at its longest, "6d 22h 48m"; call it before opening a page */
+export async function longestCountdown(page: Page) {
+  const meta = JSON.parse(readFileSync(join(__dirname, "../data/meta.json"), "utf8"));
+  const deadline = meta.deadlines[String(meta.state.next)] ?? meta.state.next_deadline;
+  await page.clock.setFixedTime(new Date(deadline).getTime() - ((6 * 24 + 22) * 60 + 48) * 60_000);
 }

@@ -23,13 +23,14 @@ export function Countdown({ gw, to, className }: { gw: number; to: string; class
   if (now === null) return <span className={className} aria-hidden>&nbsp;</span>;
   if (now >= target) return <span className={className}>GW{gw} locked</span>;
   const { d, h, m } = parts(target - now);
-  const text = d > 0 ? `${d}d ${h}h ${m}m` : `${h}h ${m}m`;
   return (
     <>
       <span className="max-[90rem]:hidden">Gameweek {gw} locks in</span>
       <span className="min-[90rem]:hidden">GW{gw} in</span>
       <time dateTime={to} className={className} aria-label={`${d} days ${h} hours ${m} minutes to the deadline`}>
-        {text}
+        {d > 0 ? `${d}d ${h}h` : `${h}h ${m}m`}
+        {/* days ahead the minutes matter little, and on a small laptop the menu needs their room */}
+        {d > 0 && <span className="lg:max-xl:hidden">{` ${m}m`}</span>}
       </time>
     </>
   );

@@ -50,7 +50,7 @@ export function TopNav() {
             aria-current={on ? "page" : undefined}
             data-label={label}
             className={cn(
-              "flex min-h-11 min-w-11 flex-col items-center justify-center rounded-full px-1 text-sm font-medium whitespace-nowrap text-white/80 transition-colors hover:text-white xl:px-1.5 xl:text-base min-[90rem]:px-2",
+              "flex min-h-11 min-w-11 flex-col items-center justify-center rounded-full px-[3px] text-sm font-medium whitespace-nowrap text-white/80 transition-colors hover:text-white xl:px-1.5 xl:text-base min-[90rem]:px-2",
               // room for the bold label, so the links beside it stay put when this one is the open page
               "after:invisible after:h-0 after:overflow-hidden after:font-semibold after:content-[attr(data-label)/'']",
               on && "font-semibold text-white underline decoration-2 underline-offset-8",

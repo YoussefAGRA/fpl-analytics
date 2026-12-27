@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { watchErrors } from "./helpers";
+import { longestCountdown, watchErrors } from "./helpers";
 
 // Lot 23: going from page to page with the mouse, nothing moves but the page itself.
 // Headless browsers hide the scrollbar; a visitor on Windows has one, and it takes room.
@@ -21,20 +21,17 @@ for (const width of [1024, 1280, 1536]) {
   test(`the header stays put from page to page at ${width} px`, async ({ page }) => {
     const errors = watchErrors(page);
     await page.route("**/api/**", (r) => r.fulfill({ status: 502, json: { error: "The FPL website did not answer." } }));
+    await longestCountdown(page);
     await page.setViewportSize({ width, height: 730 });
     await page.goto("/explore", { waitUntil: "networkidle" });
     const header = page.locator("header");
     const seen = LINKS.filter((l) => l !== "Home" || width >= 1280); // on a small laptop the logo is the way home
+    await expect(header.locator("time")).toContainText("6d 22h");
     const first = await places(page);
     // the countdown, at its longest, ends where the page's own content ends
     const over = await header.evaluate((h) => {
       const row = h.firstElementChild!;
-      const time = h.querySelector("time")!;
-      const now = time.textContent;
-      time.textContent = "6d 22h 48m";
-      const right = h.querySelector("p")!.getBoundingClientRect().right;
-      time.textContent = now;
-      return right - (row.getBoundingClientRect().right - parseFloat(getComputedStyle(row).paddingRight));
+      return h.querySelector("p")!.getBoundingClientRect().right - (row.getBoundingClientRect().right - parseFloat(getComputedStyle(row).paddingRight));
     });
     expect(over).toBeLessThanOrEqual(1);
     for (const path of ["/", "/leagues", "/planner", "/", "/ask"]) {

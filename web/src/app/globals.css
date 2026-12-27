@@ -846,6 +846,7 @@
   }
 
   /* the header: clear over a stage, black once the page has moved under it */
+  .topbar:has([data-home]) { background: black; animation: none; }
   .topbar {
     background-image: linear-gradient(rgb(0 0 0 / 0.55), transparent);
   }
@@ -1284,5 +1285,20 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/* The landing page leaves space for this note below the ID form. */
+body:has(.topbar [data-home]) > footer {
+  font-size: 1rem;
+  line-height: 1.4;
+}
+body:has(.topbar [data-home]) > footer p { max-width: 42ch; }
+@media (width >= 64rem) {
+  .topbar:has([data-home]) p { padding-inline: 0; font-size: 1rem; }
+  body:has(.topbar [data-home]) > footer {
+    position: relative;
+    margin-top: -5rem;
+    padding-block: 0;
   }
 }

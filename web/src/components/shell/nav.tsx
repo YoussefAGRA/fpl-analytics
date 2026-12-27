@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { Binoculars, CalendarDays, CircleHelp, ClipboardList, Crown, Ellipsis, House, Radio, Shield, Shirt, Target, Trophy, X, type LucideIcon } from "lucide-react";
+import { Popover } from "radix-ui";
+import { ChevronDown, Binoculars, CalendarDays, CircleHelp, ClipboardList, Crown, Ellipsis, House, Radio, Shield, Shirt, Target, Trophy, X, type LucideIcon } from "lucide-react";
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 
@@ -36,9 +37,10 @@ function active(path: string, href: string) {
 /** Every section in the header, on a screen wide enough for one line. */
 export function TopNav() {
   const path = usePathname();
+  const home = path === "/";
   return (
-    <nav className="hidden items-center lg:flex" aria-label="Main">
-      {[...DAILY, ...TOOLS].map(({ href, label }) => {
+    <nav className={cn("hidden items-center lg:flex", home && "ml-5 gap-4")} aria-label="Main" data-home={home || undefined}>
+      {(home ? DAILY : [...DAILY, ...TOOLS]).map(({ href, label }) => {
         const on = active(path, href);
         return (
           <Link
@@ -54,6 +56,25 @@ export function TopNav() {
           </Link>
         );
       })}
+      {home && (
+        <Popover.Root>
+          <Popover.Trigger className="flex min-h-11 cursor-pointer items-center gap-1 px-2 font-medium text-white/80 hover:text-white">
+            More <ChevronDown aria-hidden size={16} />
+          </Popover.Trigger>
+          <Popover.Portal>
+            <Popover.Content align="start" sideOffset={8} aria-label="More tools"
+              className="z-50 max-h-[var(--radix-popover-content-available-height)] w-56 overflow-auto rounded-lg bg-stand p-2">
+              {TOOLS.filter((item) => item.href !== "/").map(({ href, label, icon: Icon }) => (
+                <Popover.Close key={href} asChild>
+                  <Link href={href} className="flex min-h-11 items-center gap-3 rounded-md px-3 hover:bg-stand-2">
+                    <Icon size={18} aria-hidden />{label}
+                  </Link>
+                </Popover.Close>
+              ))}
+            </Popover.Content>
+          </Popover.Portal>
+        </Popover.Root>
+      )}
     </nav>
   );
 }

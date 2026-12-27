@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
-import { ArrowRight, CircleHelp } from "lucide-react";
+import { ArrowRight, CircleHelp, Hash } from "lucide-react";
 import { Section } from "@/components/bits";
 import { EntryForm, saveEntry, useEntry } from "@/components/entry";
 import { loadLive } from "@/components/live/load";
@@ -12,6 +12,7 @@ import styles from "./home/start.module.css";
 export function FollowTeam({ home = false }: { home?: boolean }) {
   const saved = useEntry();
   const router = useRouter();
+  const [help, setHelp] = useState(false);
   const [editing, setEditing] = useState(false);
   const [loading, setLoading] = useState(false);
   const [navigating, startTransition] = useTransition();
@@ -49,7 +50,7 @@ export function FollowTeam({ home = false }: { home?: boolean }) {
       <div className={styles.entry}>
         <div className={styles.row}>
           <span>FPL ID <strong>{saved}</strong></span>
-          <button type="button" onClick={() => setEditing(true)}>Change<span className="sr-only"> FPL ID</span></button>
+          <button type="button" onClick={() => { setHelp(false); setEditing(true); }}>Change<span className="sr-only"> FPL ID</span></button>
         </div>
         <Link href="/live" className={styles.action}>View live score <ArrowRight size={19} aria-hidden /></Link>
       </div>
@@ -66,23 +67,24 @@ export function FollowTeam({ home = false }: { home?: boolean }) {
         }
         void follow(String(Number(id)));
       }}>
-        <div className={styles.row}>
-          <label htmlFor="home-id">Your FPL ID</label>
-          {saved && <button type="button" onClick={() => { setEditing(false); setError(null); }} disabled={busy}>Cancel</button>}
-        </div>
         <div className={styles.field}>
-          <input id="home-id" name="team" type="text" inputMode="numeric" autoComplete="off"
-            placeholder="e.g. 1234567" readOnly={busy} onChange={() => setError(null)}
+          <Hash aria-hidden size={20} />
+          <input aria-label="Your FPL ID" name="team" type="text" inputMode="numeric" autoComplete="off"
+            placeholder="Enter your FPL ID" readOnly={busy} onChange={() => setError(null)}
             aria-invalid={!!error} aria-describedby={error ? "home-error" : undefined} />
-          <button type="submit" disabled={busy} className={styles.action}>
-            {busy ? "Loading…" : "View live score"} <ArrowRight size={18} aria-hidden />
+          <button type="button" className={styles.hint} onClick={() => setHelp(!help)}
+            aria-expanded={help} aria-controls="id-tip" title="Where’s my ID?" aria-label="Where’s my ID?">
+            <CircleHelp size={21} aria-hidden />
           </button>
         </div>
+        <p id="id-tip" hidden={!help} className={styles.help}>
+          Paste your FPL Points page link or enter the number after <b>/entry/</b>, like /entry/<strong>1234567</strong>/event/17. Your ID is saved on this device.
+        </p>
+        <button type="submit" disabled={busy} className={styles.action}>
+          {busy ? "Loading…" : "View live score"} <ArrowRight size={21} aria-hidden />
+        </button>
         {error && <p id="home-error" role="alert" className={styles.error}>{error}</p>}
-        <details className={styles.help}>
-          <summary><CircleHelp size={15} aria-hidden /> Where’s my ID?</summary>
-          <p>Paste your FPL Points page link or enter the number after <b>/entry/</b>, like /entry/<strong>1234567</strong>/event/17. Your ID is saved on this device.</p>
-        </details>
+        {saved && <button type="button" className={styles.cancel} onClick={() => { setEditing(false); setError(null); }} disabled={busy}>Cancel</button>}
       </form>
     );
   }

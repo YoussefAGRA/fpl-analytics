@@ -34,7 +34,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <TopBar />
           <main>{children}</main>
           <footer className="mx-auto max-w-[87rem] px-5 pt-2 pb-[calc(var(--tab-h)+env(safe-area-inset-bottom)+1.5rem)] text-sm text-chalk-3 lg:px-10 lg:pb-12">
-            Projections from shot-level data. Not affiliated with the Premier League.
+            <p>Projections from shot-level data. Not affiliated with the Premier League.</p>
           </footer>
           <BottomTabs />
         </MotionProvider>

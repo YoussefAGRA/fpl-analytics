@@ -34,7 +34,7 @@ test("a first visit gives the ID on the home page, once", async ({ page }) => {
   const open = page.getByRole("button", { name: "View live score" });
   await expect(open).toBeInViewport({ratio: 1});
   await expect(page.locator("#captain")).toHaveCount(0);
-  await page.getByText("Where’s my ID?").click();
+  await page.getByRole("button", { name: "Where’s my ID?" }).click();
   await expect(page.getByText(/Paste your FPL Points/)).toBeVisible();
   const field = page.getByLabel("Your FPL ID");
   const alert = page.locator("p[role=alert]");

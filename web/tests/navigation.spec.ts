@@ -59,3 +59,20 @@ test.describe("on a desktop", () => {
     await expect(page.getByRole("navigation", { name: "My team views" })).toBeHidden();
   });
 });
+
+test("the desktop homepage keeps daily views and every tool within reach", async ({ page, isMobile }) => {
+  test.skip(isMobile, "phones use the bottom sheet");
+  await page.goto("/");
+  const header = page.getByRole("navigation", { name: "Main" });
+  expect(await header.getByRole("link").allInnerTexts()).toEqual(DAILY);
+  const more = header.getByRole("button", { name: "More" });
+  await more.click();
+  const menu = page.getByRole("dialog", { name: "More tools" });
+  expect(await menu.getByRole("link").evaluateAll((links) => links.map((a) => a.getAttribute("href")))).toEqual(TOOLS.slice(1));
+  await page.keyboard.press("Escape");
+  await expect(more).toBeFocused();
+  await more.click();
+  await menu.getByRole("link", { name: "Scout" }).click();
+  await page.waitForURL("**/scout");
+  await expect(menu).toBeHidden();
+});

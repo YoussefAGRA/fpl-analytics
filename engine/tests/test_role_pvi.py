@@ -13,6 +13,8 @@ def match(day=1, opp=90):
         "pos": ["DEF"] * 4 + ["MID"] * 5 + ["FWD"],
         "npxg": [0.0] * 6 + [0.8, 0, 0, 0.4], "xa": 0.0,
     })
+    pm["npxg_shot"] = pm.npxg
+    pm["sp_xg"] = 0.0
     return pm, pm[roles.KEY].assign(formation="4-2-3-1", position_id=ids)
 
 
@@ -96,3 +98,46 @@ def test_double_is_not_scored_as_two_player_weeks():
     h = roles.observations(pm, lu)
     pred = roles.forecasts(h, pd.Timestamp("2026-01-02", tz="UTC"), "A", [(1, 90), (91, 1)])
     assert outcomes(pred.assign(minutes=360), h.assign(points=4, goals=0, assists=0)).empty
+
+
+def test_phase_vulnerability_is_relative_and_excludes_assists_and_unlinked_shots():
+    pm, lu = match()
+    # One defender takes the set-piece chances, another the open-play chances.
+    pm.loc[[1, 2], "npxg"] = [0.8, 0.2]
+    pm.loc[[1, 2], "npxg_shot"] = [0.6, 0.3]
+    pm.loc[1, "sp_xg"] = 0.6
+    pm.loc[0, "xa"] = 0.5
+    pm.loc[3, "npxg"] = 0.4  # no matching shot
+    h = roles.observations(pm, lu)
+    assert h.dead.sum() == pytest.approx(0.8)
+    assert h.tagged.sum() == pytest.approx(2.2)
+    cutoff = pd.Timestamp("2026-01-02", tz="UTC")
+    cb = roles.defence(h, cutoff).loc[(90, "CB")]
+    assert 0.75 <= cb.open_play < 1 < cb.set_piece <= 1.25
+    assert 0.25 * cb.set_piece + 0.75 * cb.open_play == pytest.approx(1)
+    forecasts = roles.forecasts(h, cutoff, "A", [(1, 90)]).set_index("code")
+    assert forecasts.at[1, "role_factor"] == forecasts.at[2, "role_factor"]
+    assert forecasts.at[1, "split_factor"] > forecasts.at[1, "role_factor"] > forecasts.at[2, "split_factor"]
+    assert forecasts.loc[[0, 3], "shot_share"].eq(0).all()
+    assert forecasts.loc[[0, 3], "split_factor"].equals(forecasts.loc[[0, 3], "role_factor"])
+
+
+def test_phase_mix_uses_only_earlier_shots_and_leaves_unseen_opponents_neutral():
+    pm, lu = match()
+    later, lineup = match(2)
+    later["sp_xg"] = later.npxg_shot
+    h = roles.observations(pd.concat([later, pm]), pd.concat([lineup, lu]))
+    cutoff = later.kickoff.iloc[0]
+    only_first = roles.observations(pm, lu)
+    games = [(1, 90), (91, 1)]
+    rows = roles.forecasts(h, cutoff, "A", games)
+    pd.testing.assert_frame_equal(rows, roles.forecasts(only_first, cutoff, "A", games))
+    assert rows.loc[rows.opp_code.eq(91), ["set_piece", "open_play", "split_factor"]].eq(1).all().all()
+    assert h.loc[h.fixture.eq(2) & h.code.eq(6), "dead_weight"].item() == pytest.approx(0.25 / 7)
+
+
+def test_invalid_set_piece_volume_is_rejected():
+    pm, lu = match()
+    pm.loc[0, "sp_xg"] = 1
+    with pytest.raises(ValueError, match="Invalid set-piece"):
+        roles.observations(pm, lu)

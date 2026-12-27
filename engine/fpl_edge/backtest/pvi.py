@@ -25,7 +25,8 @@ def lineups(store, fixtures):
     return starters.dropna(subset=["code"])
 
 
-METHODS = ["fixture", "style", "role_pvi", "base_pick", "style_pick", "role_pick"]
+PICKS = {"fixture": "base_pick", "style": "style_pick", "role_pvi": "role_pick", "split_pvi": "split_pick"}
+METHODS = [*PICKS, *PICKS.values()]
 
 
 def forecast(d, history, season, cutoff, fixtures):
@@ -41,7 +42,8 @@ def forecast(d, history, season, cutoff, fixtures):
     rows["style"] = rows.fixture * [v.matchup(pp.loc[p.code], teams_v[p.opp_code])[0]
                                     for p in rows.itertuples()]
     rows["role_pvi"] = rows.fixture * rows.role_factor
-    for model, pick in zip(METHODS[:3], METHODS[3:]):
+    rows["split_pvi"] = rows.fixture * rows.split_factor
+    for model, pick in PICKS.items():
         rows[pick] = rows[model] * rows.rate90 * rows.minutes / 450
     return rows
 
@@ -61,12 +63,13 @@ def outcomes(rows, actual):
 
 def summarize(frame):
     print("Eligible player-weeks", len(frame), "unmatched", int(frame.missing.sum()))
-    keys = ["gw", "team_code", "opp_code"]
-    losses = {}
+    keys = ["season", "gw", "team_code", "opp_code"]
+    losses, points = {}, {}
     print("method picks points returns hauls share_cross_entropy")
     for model in METHODS:
         picks = (frame.sort_values([model, "code"], ascending=[False, True])
-                 .groupby(["gw", "pos"]).head(3))
+                 .groupby(["season", "gw", "pos"]).head(3))
+        points[model] = picks.groupby(["season", "gw"]).points.sum()
         ce = "-"
         if model.endswith("_pick"):
             share = frame[model] / frame.groupby(keys)[model].transform("sum")
@@ -74,13 +77,17 @@ def summarize(frame):
             ce = round(float(losses[model].sum() / frame.threat.sum()), 6)
         print(model, len(picks), int(picks.points.sum()), int(picks.returned.sum()), int(picks.haul.sum()), ce)
 
+    for control, candidate in (("role_pvi", "split_pvi"), ("role_pick", "split_pick")):
+        delta = points[candidate] - points[control]
+        print(candidate, "weeks ahead / tied / behind", (delta > 0).sum(), (delta == 0).sum(), (delta < 0).sum())
     # Resample whole weeks so each fixture and its teammates stay together.
-    improvement = losses["base_pick"] - losses["role_pick"]
-    weekly = frame.assign(gain=improvement).groupby("gw")[["gain", "threat"]].sum()
-    sample = np.random.default_rng(7).integers(len(weekly), size=(2000, len(weekly)))
-    gains, mass = weekly.to_numpy()[sample].sum(axis=1).T
-    low, high = np.quantile(gains / mass, [0.025, 0.975])
-    print(f"Role gain over baseline, week bootstrap 95% interval [{low:.6f}, {high:.6f}]")
+    for control, candidate in (("base_pick", "role_pick"), ("role_pick", "split_pick")):
+        improvement = losses[control] - losses[candidate]
+        weekly = frame.assign(gain=improvement).groupby(["season", "gw"])[["gain", "threat"]].sum()
+        sample = np.random.default_rng(7).integers(len(weekly), size=(2000, len(weekly)))
+        gains, mass = weekly.to_numpy()[sample].sum(axis=1).T
+        low, high = np.quantile(gains / mass, [0.025, 0.975])
+        print(f"{candidate} gain over {control}, week bootstrap 95% interval [{low:.6f}, {high:.6f}]")
 
 
 def replay(d, history, season):
@@ -114,7 +121,7 @@ def main():
     history = roles.observations(pm, lu)
     print("Identified starts and usable starts per season")
     print(history.groupby("season")[["role", "expected"]].count())
-    forecasts = []
+    forecasts, scored = [], []
     for season in sorted(lu.season.unique()):
         results = []
         for scores, actual in replay(d, history, season):
@@ -123,12 +130,17 @@ def main():
                 results.append(actual)
         if results:
             print(season, len(results), "finished weeks")
+            scored.extend(results)
             summarize(pd.concat(results, ignore_index=True))
+    if scored:
+        print("All seasons")
+        summarize(pd.concat(scored, ignore_index=True))
     if not forecasts:
         raise ValueError("No eligible gameweeks in cache")
     if args.scores:
         columns = ["season", "gw", "deadline", "upcoming", "code", "team_code", "opp_code", "home",
-                   "pos", "role", "role_factor", "eligible", *METHODS]
+                   "pos", "role", "role_factor", "open_play", "set_piece", "shot_share", "set_share",
+                   "split_factor", "eligible", *METHODS]
         df = pd.concat(forecasts, ignore_index=True)
         df["eligible"] = df.minutes.ge(270) & ~df.duplicated(["season", "gw", "code"], keep=False)
         df[columns].to_csv(args.scores, index=False, float_format="%.9g")

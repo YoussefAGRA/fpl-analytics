@@ -43,7 +43,7 @@ def observations(pm: pd.DataFrame, lineups: pd.DataFrame) -> pd.DataFrame:
     # Never choose between conflicting appearances or infer a club from two unused rows.
     h = pm.loc[pm.pos.isin(PRIOR)]
     cols = KEY + ["team_code", "opp_code", "kickoff", "pos", "minutes", "npxg", "xa"]
-    cols.extend(c for c in ("points", "goals", "assists", "event") if c in h)
+    cols.extend(c for c in ("npxg_shot", "sp_xg", "points", "goals", "assists", "event") if c in h)
     h = h[cols].drop_duplicates()
     played = h.groupby(KEY).minutes.transform("max").gt(0)
     h = h.loc[~played | h.minutes.gt(0)]
@@ -67,6 +67,25 @@ def observations(pm: pd.DataFrame, lineups: pd.DataFrame) -> pd.DataFrame:
     starters = h.loc[known & complete]
     totals = starters.groupby(MATCH)[["threat", "weight"]].transform("sum")
     h["expected"] = starters.weight * totals.threat / totals.weight
+    return _shot_phases(h, past.exposure)
+
+
+def _shot_phases(h: pd.DataFrame, past_exposure: pd.Series) -> pd.DataFrame:
+    """Use shot-feed proportions, preserving the existing non-penalty xG scale."""
+    # The two feeds have different xG estimates. Unlinked shots and xA stay pooled.
+    shot = h.npxg_shot.fillna(0)
+    sp = h.sp_xg.fillna(0)
+    if ((sp < 0) | (shot < 0) | (sp > shot + 1e-8)).any():
+        raise ValueError("Invalid set-piece xG within non-penalty shots")
+    h["tagged"] = h.npxg.where(shot.gt(0), 0).fillna(0)
+    h["dead"] = h.tagged * (sp / shot.where(shot.gt(0))).fillna(0).clip(0, 1)
+    # What mix of shooters did the defence face? Estimate volume and style from
+    # earlier games only. One xG of prior mass, 25% from dead balls.
+    cols = ["tagged", "dead"]
+    prior = h.groupby("code")[cols].cumsum() - h[cols]
+    exposure = h.exposure / (past_exposure + 6)
+    h["shot_weight"] = exposure * (prior.tagged + 1)
+    h["dead_weight"] = exposure * (prior.dead + 0.25)
     return h
 
 
@@ -79,6 +98,17 @@ def defence(history: pd.DataFrame, cutoff: pd.Timestamp) -> pd.DataFrame:
     table = hist.groupby(["opp_code", "role"]).agg(
         actual=("actual", "sum"), baseline=("baseline", "sum"), starts=("code", "size"))
     table["factor"] = ((table.actual + 6) / (table.baseline + 6)).clip(0.75, 1.25)
+    # Split the *mix* of non-penalty shots within each opponent and role.
+    # Preserve the pooled rating for a player with the expected shot mix.
+    cols = ["tagged", "dead", "shot_weight", "dead_weight"]
+    phases = hist[cols].mul(w, axis=0).groupby([hist.opp_code, hist.role]).sum()
+    ref = phases.dead_weight / phases.shot_weight
+    shift = (phases.dead - ref * phases.tagged) / (phases.tagged + 6)
+    # Cap both relative changes together so they still cancel at the reference mix.
+    bound = 0.25 * np.minimum(ref, 1 - ref)
+    shift = shift.clip(-bound, bound)
+    table["set_piece"] = 1 + shift / ref
+    table["open_play"] = 1 - shift / (1 - ref)
     return table
 
 
@@ -89,7 +119,9 @@ def forecasts(history: pd.DataFrame, cutoff: pd.Timestamp, season: str, fixtures
     recent = current.groupby("code").tail(5)
     players = recent.groupby("code").agg(team_code=("team_code", "last"), pos=("pos", "last"),
                                          minutes=("minutes", "sum"))
-    volume = h.groupby("code").tail(20).groupby("code")[["threat", "exposure"]].sum()
+    volume = h.groupby("code").tail(20).groupby("code")[["threat", "exposure", "tagged", "dead"]].sum()
+    players["set_share"] = (volume.dead + 0.25) / (volume.tagged + 1)
+    players["shot_share"] = (volume.tagged / volume.threat.where(volume.threat.gt(0))).fillna(0)
     players["rate90"] = (volume.threat + 6 * players.pos.map(PRIOR)) / (volume.exposure + 6)
     # Each side of a double gets a separate forecast.
     schedule = [(team, opp, team == home) for home, away in fixtures for team, opp in ((home, away), (away, home))]
@@ -102,11 +134,17 @@ def forecasts(history: pd.DataFrame, cutoff: pd.Timestamp, season: str, fixtures
     mix = starts.groupby(["code", "team_code", "role"]).w.sum().reset_index()
     match = rows.merge(mix, on=["code", "team_code"]).join(table, on=["opp_code", "role"])
     match["effect"] = match.w * (match.factor.fillna(1) - 1)
+    for phase in ("open_play", "set_piece"):
+        match[phase] = match.w * (match[phase].fillna(1) - 1)
     keys = ["code", "opp_code", "home"]
-    effect = match.groupby(keys)[["effect", "w"]].sum()
-    effect["role_factor"] = 1 + effect.effect / (effect.w + 1)
+    effect = match.groupby(keys)[["effect", "w", "open_play", "set_piece"]].sum()
+    for col in ("effect", "open_play", "set_piece"):
+        effect[col] = 1 + effect[col] / (effect.w + 1)
     likely = mix.sort_values(["w", "role"]).drop_duplicates(["code", "team_code"], keep="last")
     rows = rows.merge(likely[["code", "team_code", "role"]], on=["code", "team_code"], how="left")
-    rows = rows.join(effect.role_factor, on=keys)
-    rows["role_factor"] = rows.role_factor.fillna(1.0)
+    factors = effect.drop(columns="w").rename(columns={"effect": "role_factor"})
+    rows = rows.join(factors, on=keys).fillna(dict.fromkeys(factors.columns, 1.0))
+    # Only the tagged shooting share is adjusted. Match-level xA has no phase label.
+    tilt = rows.set_share * (rows.set_piece - 1) + (1 - rows.set_share) * (rows.open_play - 1)
+    rows["split_factor"] = rows.role_factor * (1 + rows.shot_share * tilt)
     return rows

@@ -46,6 +46,7 @@ export default function ScoutPage() {
     });
   const mu = getMatchups();
   const fixtures = mu.index ?? [];
+  const tactical = fixtures[0]?.tactical !== undefined;
   const perPlayer = Map.groupBy(fixtures, (r) => r.id);
   const vulnerable: VulnPoint[] = fixtures.flatMap((r) => {
     const p = players.get(r.id);
@@ -70,6 +71,7 @@ export default function ScoutPage() {
       opp: teams.get(r.opp)?.short ?? "?",
       home: r.home,
       index: r.index,
+      tactical: r.tactical,
       rate: r.rate,
       mult: r.mult,
       np: p.npxg90,
@@ -112,7 +114,7 @@ export default function ScoutPage() {
       {vulnerable.length > 0 && (
         <Section
           title="Positional vulnerability"
-          sub={`GW${mu.gw} · Players selected by over 1% of managers. Higher PVI means an easier matchup.`}
+          sub={`GW${mu.gw} · Players selected by over 1% of managers. ${tactical ? "PVI compares a player’s shot patterns with the chances their opponent allows. 50 is neutral." : "Fixture ratings include opponent strength."}`}
           id="vulnerability"
         >
           <VulnerabilityChart points={vulnerable} gw={mu.gw} />
@@ -120,7 +122,10 @@ export default function ScoutPage() {
             <summary className="flex min-h-11 cursor-pointer items-center gap-2 font-medium text-chalk before:content-['+'] group-open:before:content-['−']">
               How PVI and projections work
             </summary>
-            <p>A PVI of 90 means the matchup ranks above roughly 90% of possible fixtures for that position. The comparison includes all teams, home and away, and uses the opponent’s defensive record and the player’s shooting style.</p>
+            {tactical ? <>
+              <p>We compare each player’s share of shots and non-penalty xG with the league. We then check whether the opponent allows an unusual share in the same areas, accounting for the teams they faced. PVI combines these patterns. A higher score means a better fit. Use xP to compare expected points. The shortlist starts at 60. PVI scores are on a 0–100 scale and do not represent probabilities.</p>
+              <p className="mt-2">We use a year of completed matches, giving recent games more weight. Small samples lean towards 50. We separate set pieces, counters and headers from other shots. Shot locations show where chances ended. We can’t track off-ball runs or passes behind the line.</p>
+            </> : <p>This earlier index ranks each fixture by opponent strength and shooting style.</p>}
             <p className="mt-2">The model learns playing time from past lineups and substitutions. Match simulations estimate gameweek points (xP), the chance of a goal or assist and the chance of scoring at least eight points. Venue and opponent strength already count in xP. PVI adds no extra points.</p>
             <p className="mt-2">Each dot represents one fixture. In double gameweeks, the forecasts cover both matches. The per-90 views exclude penalties from expected goals.</p>
           </details>

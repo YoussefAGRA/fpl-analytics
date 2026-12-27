@@ -364,8 +364,19 @@ export type CaptainData = {
 };
 
 export type MatchupRow = { id: number; code: number; opp: number; mult: number; delta: number; xp: number; reasons: Reason[] };
-/** vulnerability index of one outfield player's next match: 0 hardest, 100 softest; rate and mult are its two parts */
-export type VulnerabilityRow = { id: number; opp: number; home: boolean; index: number; rate: number; mult: number };
+export type ShotPattern = {
+  shots: number; total: number; big: number; goals: number; xg: number; matches: number;
+  mix: number; baseline: number;
+};
+export type TacticalFit = {
+  channel: "six" | "box_c" | "box_l" | "box_r" | "edge" | "outside" | "open_header" | "break" | "set_header" | "set_other" | "direct_fk";
+  player: ShotPattern; opponent: ShotPattern; supported: boolean;
+};
+export type VulnerabilityRow = {
+  id: number; opp: number; home: boolean; index: number; rate: number; mult: number;
+  /** Absent on older snapshots. Null means no measurable overlap. */
+  tactical?: TacticalFit | null;
+};
 /** index is missing from snapshots published before lot 10 */
 export type MatchupData = { gw: number; applied: boolean; rows: MatchupRow[]; index?: VulnerabilityRow[] };
 

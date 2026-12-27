@@ -244,10 +244,25 @@ test("chips stay under GW net and a league squad opens without switching the sav
   expect(reads).toBe(0);
   await button.scrollIntoViewIfNeeded();
   await button.click();
-  const squad = page.getByRole("dialog", { name: "Away XI" });
+  const desktop = page.viewportSize()!.width >= 1024;
+  const squad = page.getByRole(desktop ? "region" : "dialog", { name: "Away XI" });
   await expect(squad.locator("[data-pitch-card]")).toHaveCount(15);
   await expect(squad.getByRole("img", { name: /Away Forward.*18 points/ })).toBeVisible();
   await expect(squad).toContainText("1,054");
+  if (desktop) {
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(table).toBeHidden();
+    const home = page.getByRole("region", { name: "Test XI" });
+    const left = (await home.locator(".turf").boundingBox())!;
+    const right = (await squad.locator(".turf").boundingBox())!;
+    expect(left.x + left.width).toBeLessThan(right.x);
+    expect(left.y).toBeCloseTo(right.y, 0);
+    expect(left.width).toBeCloseTo(right.width, 0);
+    await expect(home.locator("[data-pitch-card]")).toHaveCount(15);
+    await home.getByRole("button", { name: /Overall rank/ }).click();
+    await expect(page.getByRole("dialog", { name: "Season history" })).toContainText("123,456");
+    await page.keyboard.press("Escape");
+  }
   await checkShown(page, "mini-league squad", errors);
   await squad.getByRole("button", { name: /Overall rank/ }).click();
   await expect(page.getByRole("dialog", { name: "Season history" })).toContainText("43,210");
@@ -255,7 +270,14 @@ test("chips stay under GW net and a league squad opens without switching the sav
   await squad.getByRole("button", { name: /^Transfers/ }).click();
   await expect(page.getByRole("dialog", { name: /GW16 transfers/ })).toContainText("+5 pts");
   await page.getByRole("button", { name: "Close", exact: true }).click();
-  await squad.getByRole("button", { name: "Close squad" }).click();
+  if (desktop) {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(page.getByRole("dialog", { name: "Away XI" })).toBeVisible();
+    await page.setViewportSize({ width: 1366, height: 768 });
+    await expect(squad).toBeVisible();
+    await expect(squad.locator("[data-pitch-card]").last()).toBeInViewport();
+  }
+  await squad.getByRole("button", { name: desktop ? "Standings" : "Close squad" }).click();
   await expect(button).toBeFocused();
   await expect(button).toBeInViewport();
   expect(await page.evaluate(() => localStorage.getItem("fpl-edge:entry"))).toBe("123");
@@ -279,9 +301,11 @@ test("a failed squad load can be retried without losing the standings", async ({
   await page.route("**/api/live/456", (r) => r.fulfill({ status: 502, json: {} }), { times: 1 });
   await page.goto("/live");
   await page.getByRole("button", { name: /Visitors/ }).click();
-  const dialog = page.getByRole("dialog");
-  await dialog.getByRole("button", { name: "Retry" }).click();
-  await expect(dialog).toContainText("Free Hit");
+  const panel = page.getByRole(page.viewportSize()!.width >= 1024 ? "region" : "dialog", { name: "Visitors" });
+  await panel.getByRole("button", { name: "Retry" }).click();
+  await expect(panel).toContainText("Free Hit");
+  await panel.getByRole("button", { name: /Overall rank/ }).focus();
   await page.keyboard.press("Escape");
+  await expect(panel).toHaveCount(0);
   await expect(page.locator("#live-team")).toHaveText("Test XI");
 });

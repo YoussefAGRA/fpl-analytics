@@ -223,5 +223,5 @@
 .board[data-live-board] .caption { margin-bottom: 2px; }
 
 @media (min-width: 640px) {
-  .board[data-live-board] .slot { max-width: 86px; }
+  .board[data-live-board] .slot { max-width: var(--live-card-width, 86px); }
 }

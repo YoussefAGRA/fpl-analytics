@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
-import { X } from "lucide-react";
+import { ArrowLeft, X } from "lucide-react";
 import { useOfficialRanks } from "@/components/official-ranks";
 import type { LeagueTeam } from "@/lib/league";
 import type { LiveView } from "@/lib/live";
@@ -26,10 +26,11 @@ export function LiveSquad({ view, clubs }: { view: LiveView; clubs: Clubs }) {
 }
 
 /** Inspect a league entry without changing the saved team or its shared rank data. */
-export function SquadDialog({ team, own, clubs, close }: {
-  team: LeagueTeam; own: LiveView; clubs: Clubs; close: () => void;
+export function LeagueSquad({ team, own, clubs, close, inline }: {
+  inline: boolean; team: LeagueTeam; own: LiveView; clubs: Clubs; close: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const back = useRef<HTMLButtonElement>(null);
   const title = useId();
   const [remote, setRemote] = useState<LiveView | null>(null);
   const [failed, setFailed] = useState(false);
@@ -38,10 +39,15 @@ export function SquadDialog({ team, own, clubs, close }: {
   const view = mine ? own : remote;
 
   useLayoutEffect(() => {
+    if (inline) {
+      back.current?.focus({ preventScroll: true });
+      back.current?.scrollIntoView({ block: "start" });
+      return;
+    }
     const dialog = ref.current!;
     dialog.showModal();
     return () => dialog.close();
-  }, []);
+  }, [inline]);
 
   // Follow the Live page's refresh cycle. Closing the sheet cancels any pending request.
   useEffect(() => {
@@ -63,6 +69,43 @@ export function SquadDialog({ team, own, clubs, close }: {
     return () => controller.abort();
   }, [mine, team.id, own.gw, own.updated, retry]);
 
+  const content = (
+    <>
+      {failed && <div role="status" className="flex items-center justify-between gap-3 py-4 text-sm text-chalk-2">
+        {view ? "Refresh failed. Showing the last squad." : "This squad is unavailable."}
+        <button type="button" className="btn-2" onClick={() => { setFailed(false); setRetry(retry + 1); }}>Retry</button>
+      </div>}
+      {!view && !failed && <p role="status" className="py-8 text-center text-chalk-2">Loading squad…</p>}
+      {view && <>
+        <LiveSquad view={view} clubs={clubs} />
+        <div className="mt-3 flex flex-wrap justify-evenly gap-2 text-sm text-chalk-2">
+          {view.chip && <b className="text-signal">{CHIPS[view.chip] ?? view.chip}</b>}
+          <span>Season <b className="text-chalk">{fmt(view.total)}</b></span>
+          <span>Bench <b className="text-chalk">{view.benchPoints}</b></span>
+          <span>To start <b className="text-chalk">{view.counts.upcoming}</b></span>
+        </div>
+      </>}
+    </>
+  );
+
+  if (inline) return (
+    <section aria-labelledby={title} data-comparison
+      onKeyDown={(e) => {
+        if (e.key === "Escape" && !(e.target as HTMLElement).closest("dialog")) close();
+      }}>
+      <div className="mb-2 flex h-11 items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h2 id={title} className="heading truncate text-2xl">{team.team}</h2>
+          <p className="truncate text-xs text-chalk-2">{team.manager} · GW {own.gw}</p>
+        </div>
+        <button ref={back} type="button" onClick={close} className="btn-2 shrink-0 scroll-mt-20">
+          <ArrowLeft size={16} aria-hidden /> Standings
+        </button>
+      </div>
+      {content}
+    </section>
+  );
+
   return (
     <dialog ref={ref} className={`${styles.dialog} ${styles.squad}`} aria-labelledby={title}
       onCancel={(e) => { if (e.target === e.currentTarget) close(); }}
@@ -77,20 +120,7 @@ export function SquadDialog({ team, own, clubs, close }: {
           <button type="button" aria-label="Close squad" onClick={close}><X size={21} /></button>
         </header>
         <div className={styles.content}>
-          {failed && <div role="status" className="flex items-center justify-between gap-3 py-4 text-sm text-chalk-2">
-            {view ? "Refresh failed. Showing the last squad." : "This squad is unavailable."}
-            <button type="button" className="btn-2" onClick={() => { setFailed(false); setRetry(retry + 1); }}>Retry</button>
-          </div>}
-          {!view && !failed && <p role="status" className="py-8 text-center text-chalk-2">Loading squad…</p>}
-          {view && <>
-            <LiveSquad view={view} clubs={clubs} />
-            <div className="mt-3 flex flex-wrap justify-evenly gap-2 text-sm text-chalk-2">
-              {view.chip && <b className="text-signal">{CHIPS[view.chip] ?? view.chip}</b>}
-              <span>Season <b className="text-chalk">{fmt(view.total)}</b></span>
-              <span>Bench <b className="text-chalk">{view.benchPoints}</b></span>
-              <span>To start <b className="text-chalk">{view.counts.upcoming}</b></span>
-            </div>
-          </>}
+          {content}
         </div>
       </div>
     </dialog>

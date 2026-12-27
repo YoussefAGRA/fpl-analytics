@@ -7,6 +7,7 @@ import { EntryBar, saveEntry, useEntry } from "@/components/entry";
 import { CHIPS, fmt, UpdatedBar, useRefresh, type Club } from "@/components/live/parts";
 import { Standings } from "./standings";
 import { LiveSquad } from "./live-squad";
+import styles from "./score.module.css";
 import { TeamBadge } from "@/components/team-badge";
 import { kickoffLabel } from "@/lib/format";
 import type { LiveView } from "@/lib/live";
@@ -108,7 +109,7 @@ export function LiveBoard({ clubs }: { clubs: Record<number, Club> }) {
       </>}
       {error && <p role="alert" className="mb-4 rounded-lg bg-flare/16 px-4 py-3 text-base text-chalk">{error}</p>}
       {view && c && <>
-        <div className="-mt-3 grid items-start gap-6 lg:mt-0 lg:grid-cols-[1.05fr_1fr] lg:gap-8">
+        <div className={cn(styles.boards, "-mt-3 grid items-start gap-6 lg:mt-0 lg:grid-cols-2 lg:gap-8")}>
           <section aria-labelledby="live-team" className="min-w-0">
             <div className="mb-2 flex items-center justify-between gap-2 lg:min-h-11">
               <h1 id="live-team" className="heading truncate text-2xl lg:text-3xl">{view.team}</h1>

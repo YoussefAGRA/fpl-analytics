@@ -1,3 +1,6 @@
+/* Fit both starting elevens and benches on shorter laptop screens. */
+.boards:has([data-comparison]) { --live-card-width: clamp(54px, 14svh - 46px, 86px); }
+
 .summary, .league { container-type: inline-size; }
 
 .stats {

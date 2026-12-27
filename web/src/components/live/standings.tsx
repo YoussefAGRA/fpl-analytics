@@ -1,51 +1,75 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { LEAGUE_KEY, type LeagueTeam, type LeagueView } from "@/lib/league";
 import type { LiveView } from "@/lib/live";
-import { SquadDialog } from "./live-squad";
+import { LeagueSquad } from "./live-squad";
 import { CHIP_SHORT, CHIPS, fmt, type Club } from "./parts";
 import styles from "./score.module.css";
 
+// Match the Live page's two-column breakpoint, including when a window is resized.
+const wideScreen = () => window.matchMedia("(min-width: 64rem)");
+function watchWidth(change: () => void) {
+  const media = wideScreen();
+  media.addEventListener("change", change);
+  return () => media.removeEventListener("change", change);
+}
+
 export function Standings({ view, clubs }: { view: LiveView; clubs: Record<number, Club> }) {
   const [selected, setSelected] = useState<LeagueTeam | null>(null);
+  const wide = useSyncExternalStore(watchWidth, () => wideScreen().matches, () => false);
+  const comparing = wide && selected != null && selected.id !== view.id;
+  const opener = useRef<HTMLButtonElement | null>(null);
+  const open: OpenTeam = (team, button) => {
+    opener.current = button;
+    setSelected(team);
+  };
+  useLayoutEffect(() => {
+    if (selected || !opener.current) return;
+    opener.current.focus({ preventScroll: true });
+    opener.current.scrollIntoView({ block: "nearest" });
+    opener.current = null;
+  }, [selected]);
+
   const [preferred, setPreferred] = useState(() => {
     try { return Number(window.localStorage.getItem(LEAGUE_KEY)); }
     catch { return 0; }
   });
   const league = view.leagues.find((l) => l.id === preferred) ?? view.leagues[0];
   return (
-    <section aria-labelledby="live-league" className="min-w-0">
-      <div className="mb-2 flex items-center justify-between">
-        <h2 id="live-league" className="heading text-2xl lg:text-3xl">Mini-league</h2>
-        <Link href="/leagues" className="inline-flex min-h-11 items-center text-sm font-semibold text-chalk-2 hover:text-chalk">
-          All leagues <ChevronRight size={16} aria-hidden />
-        </Link>
-      </div>
-      {league ? <div className="overflow-hidden rounded-xl bg-stand">
-        <div className="flex items-center justify-between gap-2 border-b border-line px-4 py-2">
-          {view.leagues.length > 1 ? (
-            <select aria-label="Mini-league" value={league.id} onChange={(e) => {
-              setPreferred(Number(e.target.value));
-              try { window.localStorage.setItem(LEAGUE_KEY, e.target.value); } catch { /* Storage is optional. */ }
-            }} className="min-h-11 min-w-0 truncate rounded-lg bg-stand-2 px-3 text-base font-semibold">
-              {view.leagues.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
-            </select>
-          ) : <h3 className="min-w-0 truncate py-2 font-semibold">{league.name}</h3>}
-          <span className="shrink-0 text-xs font-semibold text-chalk-2">GW {view.gw}</span>
+    <div className="min-w-0">
+      <section aria-labelledby="live-league" hidden={comparing}>
+        <div className="mb-2 flex items-center justify-between">
+          <h2 id="live-league" className="heading text-2xl lg:text-3xl">Mini-league</h2>
+          <Link href="/leagues" className="inline-flex min-h-11 items-center text-sm font-semibold text-chalk-2 hover:text-chalk">
+            All leagues <ChevronRight size={16} aria-hidden />
+          </Link>
         </div>
-        <Table key={`${league.id}-${view.gw}`} league={league.id} entry={view.id} gw={view.gw} updated={view.updated} open={setSelected} />
-      </div> : <p className="rounded-xl bg-stand p-5 text-sm text-chalk-2">No classic mini-leagues found for this team.</p>}
-      {selected && <SquadDialog key={selected.id} team={selected} own={view} clubs={clubs} close={() => setSelected(null)} />}
-    </section>
+        {league ? <div className="overflow-hidden rounded-xl bg-stand">
+          <div className="flex items-center justify-between gap-2 border-b border-line px-4 py-2">
+            {view.leagues.length > 1 ? (
+              <select aria-label="Mini-league" value={league.id} onChange={(e) => {
+                setPreferred(Number(e.target.value));
+                try { window.localStorage.setItem(LEAGUE_KEY, e.target.value); } catch { /* Storage is optional. */ }
+              }} className="min-h-11 min-w-0 truncate rounded-lg bg-stand-2 px-3 text-base font-semibold">
+                {view.leagues.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
+              </select>
+            ) : <h3 className="min-w-0 truncate py-2 font-semibold">{league.name}</h3>}
+            <span className="shrink-0 text-xs font-semibold text-chalk-2">GW {view.gw}</span>
+          </div>
+          <Table key={`${league.id}-${view.gw}`} league={league.id} entry={view.id} gw={view.gw} updated={view.updated} open={open} wide={wide} />
+        </div> : <p className="rounded-xl bg-stand p-5 text-sm text-chalk-2">No classic mini-leagues found for this team.</p>}
+      </section>
+      {selected && <LeagueSquad inline={comparing} key={selected.id} team={selected} own={view} clubs={clubs} close={() => setSelected(null)} />}
+    </div>
   );
 }
 
-type OpenTeam = (team: LeagueTeam) => void;
+type OpenTeam = (team: LeagueTeam, button: HTMLButtonElement) => void;
 
-function Table({ league, entry, gw, updated, open }: { league: number; entry: number; gw: number; updated: string; open: OpenTeam }) {
+function Table({ league, entry, gw, updated, open, wide }: { wide: boolean; league: number; entry: number; gw: number; updated: string; open: OpenTeam }) {
   const [data, setData] = useState<LeagueView | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [retry, setRetry] = useState(0);
@@ -81,7 +105,7 @@ function Table({ league, entry, gw, updated, open }: { league: number; entry: nu
               <th>{data.month?.slice(0, 3) ?? "Month"}</th><th>Total</th>
             </tr></thead>
             <tbody>
-              {data.teams.map((t) => <Row key={t.id} team={t} mine={t.id === entry} open={open} />)}
+              {data.teams.map((t) => <Row key={t.id} team={t} mine={t.id === entry} inline={wide && t.id !== entry} open={open} />)}
               {data.outside && <Row team={data.outside} mine open={open} />}
             </tbody>
           </table>
@@ -99,7 +123,7 @@ function Table({ league, entry, gw, updated, open }: { league: number; entry: nu
   );
 }
 
-function Row({ team: t, mine, open }: { team: LeagueTeam; mine: boolean; open: OpenTeam }) {
+function Row({ team: t, mine, open, inline }: { inline?: boolean; team: LeagueTeam; mine: boolean; open: OpenTeam }) {
   const rank = t.liveRank ?? t.rank;
   const delta = rank && t.lastRank ? t.lastRank - rank : 0;
   return (
@@ -108,7 +132,7 @@ function Row({ team: t, mine, open }: { team: LeagueTeam; mine: boolean; open: O
         {delta !== 0 && <small className={delta > 0 ? "text-signal" : "text-[#ff818a]"}>{delta > 0 ? "↑" : "↓"}{Math.abs(delta)}</small>}
       </td>
       <th scope="row">
-        <button type="button" className={styles.openTeam} aria-haspopup="dialog" onClick={() => open(t)}>
+        <button type="button" className={styles.openTeam} aria-haspopup={inline ? undefined : "dialog"} onClick={(e) => open(t, e.currentTarget)}>
           <span className={styles.identity}>
             {mine && <span className="sr-only">Your team, </span>}
             <bdi>{t.team}</bdi> <span>· <bdi>{t.manager}</bdi></span>

@@ -2,6 +2,8 @@
 
 Page `/ask` : on pose une question sur son équipe FPL, en français ou en anglais, et le site répond. Rien n'est payant et aucun service d'IA extérieur n'est appelé.
 
+**En maintenance depuis le 2026-12-27, à la demande de l'utilisateur.** La page affiche un avis et « My team » n'y mène plus. Pour rouvrir : mettre `ASK_OPEN` à `true` dans `web/src/lib/assistant/open.ts`. Le modèle, les réponses et leurs tests restent en place.
+
 ## Trois parties
 
 1. **Lire la question** (`web/src/lib/assistant/understand.ts`). Dans le navigateur, le code repère les joueurs, les clubs, les prix, les journées et les chips, même avec une faute de frappe, puis les remplace par `xplayer`, `xclub`, `xmoney`, `xnum`. Un nouveau joueur est donc compris sans réentraîner le modèle.

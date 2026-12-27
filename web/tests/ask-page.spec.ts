@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
-import { checkShown, watchErrors } from "./helpers";
+import { ASK_OPEN } from "../src/lib/assistant/open";
+import { checkPage, checkShown, watchErrors } from "./helpers";
 import { makeEntry, snapshot } from "./team";
 
 // Lot 20: the assistant's page. FPL and the optimiser are mocked: nothing leaves the test.
@@ -29,6 +30,21 @@ async function checkEnd(page: Page, what: string, errors: string[]) {
   await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));
   await checkShown(page, what, errors);
 }
+
+test("under maintenance: a notice, other pages to go to, and no way in from My team", async ({ page, isMobile }) => {
+  test.skip(ASK_OPEN, "the assistant is open");
+  await checkPage(page, "/ask");
+  await expect(page.getByRole("heading", { name: "Under maintenance" })).toBeVisible();
+  await expect(page.getByRole("textbox")).toHaveCount(0);
+  expect(await page.getByRole("main").getByRole("link").evaluateAll((as) => as.map((a) => a.getAttribute("href")))).toEqual(["/captain", "/planner", "/scout", "/teams"]);
+  await shot(page, "maintenance", isMobile);
+  await mock(page, true);
+  await page.goto("/team", { waitUntil: "networkidle" });
+  await expect(page.getByRole("main").locator('a[href="/ask"]')).toHaveCount(0);
+});
+
+test.describe("the open assistant", () => {
+test.skip(!ASK_OPEN, "under maintenance (src/lib/assistant/open.ts)");
 
 test("a conversation with a saved team", async ({ page, isMobile }) => {
   const errors = watchErrors(page);
@@ -126,4 +142,5 @@ test("My team leads to it", async ({ page }) => {
   await page.getByRole("link", { name: /ask a question about your team/ }).click();
   await page.waitForURL("**/ask");
   await expect(page.getByRole("heading", { name: "Ask Edge" })).toBeVisible();
+});
 });

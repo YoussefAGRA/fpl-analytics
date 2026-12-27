@@ -15,6 +15,7 @@ import { Season } from "@/components/team/season";
 import { LitPanel } from "@/components/stage";
 import { SquadTable } from "@/components/team/squad-table";
 import { applySwaps, bestXI, budgetAfter, horizonPoints, type Fixtures, type Lines, type Lite, type Swap } from "@/components/team/squad";
+import { ASK_OPEN } from "@/lib/assistant/open";
 import type { EntryData } from "@/lib/types";
 
 export type Clubs = Record<number, { short: string; name: string }>;
@@ -130,10 +131,12 @@ export function TeamDashboard({
         </Link>
       )}
 
-      <Link href="/ask" className="mt-3 flex min-h-14 items-center justify-between gap-3 rounded-[1.75rem] bg-stand px-5 py-2 text-base text-chalk hover:bg-stand-2">
-        <span>Captain, transfers, chips: ask a question about your team</span>
-        <ArrowRight className="size-4 shrink-0 text-chalk-3" aria-hidden />
-      </Link>
+      {ASK_OPEN && (
+        <Link href="/ask" className="mt-3 flex min-h-14 items-center justify-between gap-3 rounded-[1.75rem] bg-stand px-5 py-2 text-base text-chalk hover:bg-stand-2">
+          <span>Captain, transfers, chips: ask a question about your team</span>
+          <ArrowRight className="size-4 shrink-0 text-chalk-3" aria-hidden />
+        </Link>
+      )}
 
       {error && (
         <p role="alert" className="mt-4 rounded-lg bg-flare/16 px-4 py-3 text-base text-chalk">

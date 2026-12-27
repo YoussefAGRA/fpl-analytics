@@ -171,6 +171,10 @@ Historique du lot 1.1 : fait le 2026-12-18 sur la branche `lot-1-calibration` (c
 
 **Lot 20 (assistant « Ask Edge ») : FUSIONNÉ dans main le 2026-12-27 avec accord (« Fusionne-le »), avance rapide `aa81b6c..db26a50`. Production vérifiée : 14 pages, et quatre questions posées avec une vraie équipe, sans erreur. La branche distante est gardée.** Page `/ask` : un petit modèle entraîné pour le site comprend les questions en français et en anglais, et les réponses sont calculées avec les prévisions, l'équipe du lecteur et l'optimiseur. Gratuit, sans service extérieur. Examen : 97,1 % de 209 questions ; familles de tournures jamais vues : 66,9 % au premier choix, 85,6 % dans les trois premiers. Détails, entraînement et limites : `docs/assistant.md`.
 
+**Lot 21 (page `/ask` toujours en anglais) : FUSIONNÉ dans main le 2026-12-27 avec accord (`420eab5`).** Seule une réponse suit la langue de sa question.
+
+**Lot 22 (`/ask` en maintenance) : branche `lot-22-ask-maintenance` (2026-12-27), à la demande de l'utilisateur, qui reprendra l'assistant en dernier.** Pour rouvrir : `ASK_OPEN` à `true` dans `web/src/lib/assistant/open.ts`.
+
 **Lot 19 (bouton « Ask your AI ») : NON fusionné.** Il copie un texte à coller dans un autre chatbot ; l'utilisateur voulait son propre assistant (lot 20). La branche `lot-19-ask-your-ai` est gardée.
 
 **Lot 18 (lien Explore) : FUSIONNÉ dans main le 2026-12-27 avec accord (`aa81b6c`).** Achraaaff a poussé le 26 et le 27 décembre un nouvel accueil (`/`, FPL Live) et déplacé l'ancien sur `/explore`, sans lien dans le menu. Le lot ajoute « Explore » au menu (en-tête, menu « More » de l'accueil, panneau « More » du téléphone). Entre 1024 et 1279 px, « Home » quitte l'en-tête, faute de place : le logo y mène déjà. `freshness.spec.ts` cherche maintenant la date des prévisions sur `/explore` : le test échouait sur `/` depuis `dd84316`.

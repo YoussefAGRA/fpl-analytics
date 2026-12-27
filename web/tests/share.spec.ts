@@ -43,3 +43,26 @@ test("a page shared on its own keeps its title and has the card too", async ({ r
     expect(meta(html, "og:image"), url).toContain("/opengraph-image/");
   }
 });
+
+test("the header and install icons carry the Edge artwork", async ({ page, request }) => {
+  await page.goto("/live");
+  const logo = page.getByRole("banner").getByRole("link", { name: /FPL Edge.*home/ }).locator("img");
+  await expect(logo).toBeVisible();
+  await expect.poll(() => logo.evaluate((el) => (el as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+  const manifest = await (await request.get("/manifest.webmanifest")).json();
+  expect(manifest.icons).toEqual(expect.arrayContaining([
+    expect.objectContaining({ sizes: "192x192" }),
+    expect.objectContaining({ sizes: "512x512", purpose: "maskable" }),
+  ]));
+  const icons = new Map<string, string>([["/apple-icon", "180x180"], ["/icon/32", "32x32"]]);
+  for (const icon of manifest.icons) icons.set(icon.src, icon.sizes);
+  for (const [src, dimensions] of icons) {
+    const res = await request.get(src);
+    expect(res.status()).toBe(200);
+    const img = sharp(await res.body());
+    const { width, height, format } = await img.metadata();
+    expect(format).toBe("png");
+    expect(`${width}x${height}`).toBe(dimensions);
+    expect((await img.stats()).channels[0].stdev).toBeGreaterThan(40);
+  }
+});

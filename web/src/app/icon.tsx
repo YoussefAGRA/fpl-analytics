@@ -7,5 +7,5 @@ export function generateImageMetadata() {
 
 export default async function Icon({ id }: { id: Promise<string> }) {
   const n = Number(await id);
-  return new ImageResponse(<Mark size={n} />, { width: n, height: n });
+  return new ImageResponse(<Mark size={n} variant={n === 32 ? "light" : "dark"} />, { width: n, height: n });
 }

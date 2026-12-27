@@ -309,3 +309,31 @@ test("a failed squad load can be retried without losing the standings", async ({
   await expect(panel).toHaveCount(0);
   await expect(page.locator("#live-team")).toHaveText("Test XI");
 });
+
+test("live rows spread two forwards out and still fit five midfielders", async ({ page, isMobile }) => {
+  const lineup = players.map((p) => p.id === 11 ? { ...p, pos: "MID", name: "Mid F" } : p);
+  await page.route("**/api/live/123", (r) => r.fulfill({ json: { ...view, players: lineup } }));
+  await page.addInitScript(() => localStorage.setItem("fpl-edge:entry", "123"));
+  await page.goto("/live");
+  const field = page.locator(".turf");
+  await expect(field.locator("[data-pitch-card]")).toHaveCount(11);
+  for (const width of isMobile ? [390, 320] : [1366, 1024]) {
+    await page.setViewportSize({ width, height: isMobile ? 844 : 768 });
+    const rows = await field.evaluate((pitch) => {
+      const bounds = pitch.getBoundingClientRect();
+      return [...pitch.children].map((row) => [...row.querySelectorAll("[data-pitch-card]")].map((card) => {
+        const box = card.getBoundingClientRect();
+        return { left: box.left - bounds.left, right: box.right - bounds.left, width: box.width, pitch: bounds.width };
+      }));
+    });
+    expect(rows.map((r) => r.length)).toEqual([1, 3, 5, 2]);
+    for (const row of rows) {
+      expect(row[0].left).toBeGreaterThan(0);
+      expect(row.at(-1)!.right).toBeLessThan(row[0].pitch);
+      for (let i = 1; i < row.length; i++) expect(row[i].left - row[i - 1].right).toBeGreaterThan(5);
+    }
+    const [first, second] = rows[3];
+    expect(second.left - first.right).toBeGreaterThan(first.pitch * 0.15);
+    expect(first.width).toBeGreaterThanOrEqual(Math.min(78, first.pitch * 0.2));
+  }
+});

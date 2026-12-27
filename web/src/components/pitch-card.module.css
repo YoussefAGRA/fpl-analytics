@@ -41,8 +41,10 @@
   position: relative;
   z-index: 1;
   display: flex;
-  justify-content: center;
-  gap: clamp(4px, 1.6cqw, 24px);
+  width: min(100%, 1120px);
+  margin-inline: auto;
+  justify-content: space-evenly;
+  gap: clamp(6px, 2.4cqw, 24px);
 }
 
 .bench {
@@ -74,7 +76,7 @@
   container-type: inline-size;
   min-width: 0;
   flex: 1 1 0;
-  max-width: clamp(58px, 21cqw, 118px);
+  max-width: clamp(62px, 22cqw, 128px);
   border-radius: 14px;
 }
 
@@ -135,14 +137,6 @@
 }
 
 .photo + .initials { display: none; }
-
-@container (min-width: 560px) {
-  .row {
-    width: min(100%, 1024px);
-    margin-inline: auto;
-    justify-content: space-evenly;
-  }
-}
 
 .name, .status {
   display: block;
@@ -215,13 +209,40 @@
   a.slot:is(:hover, :focus-visible) .card { transform: translateY(-3px); }
 }
 
-/* Keep the live summary, XI and bench together, including match status under each score. */
-.board[data-live-board] .slot { max-width: clamp(53px, min(18cqw, 7.4svh), 86px); }
-.board[data-live-board] .field { gap: 6px; }
-.board[data-live-board] .field, .board[data-live-board] .bench { padding-block: 6px; }
-.board[data-live-board] .label { padding-top: 24cqw; }
-.board[data-live-board] .caption { margin-bottom: 2px; }
+/* Give the portrait more width while keeping the status and score clear of the next row. */
+.board[data-live-board] .slot { max-width: min(21cqw, 102px); }
+.board[data-live-board] .field {
+  gap: clamp(10px, 1.9cqw, 14px);
+  padding-block: 8px;
+}
+.board[data-live-board] .bench { padding-block: 5px; }
+.board[data-live-board] .card { padding-top: 45cqw; }
+.board[data-live-board] .label {
+  padding-block: 20cqw 4px;
+  background: linear-gradient(transparent 6cqw, #08090c9e 27cqw, #08090c 56cqw);
+}
+.board[data-live-board] :is(.status, .value) { margin-top: 1px; }
+.board[data-live-board] .caption { margin-bottom: 1px; }
 
-@media (min-width: 640px) {
-  .board[data-live-board] .slot { max-width: var(--live-card-width, 86px); }
+/* Beside another pitch, keep points and match time on one line so both benches stay in view. */
+@media (min-width: 64rem) {
+  .board[data-live-board] .slot { max-width: min(17.2cqw, var(--live-card-width, 102px)); }
+  .board[data-live-board] .label {
+    display: grid;
+    grid-template-columns: auto minmax(0, max-content);
+    justify-content: center;
+    gap: 2px 5px;
+    padding: 17cqw 4px 5px;
+    background: linear-gradient(transparent 4cqw, #08090cb3 24cqw, #08090c 45cqw);
+  }
+  .board[data-live-board] .name { grid-column: 1 / -1; }
+  .board[data-live-board] .value {
+    min-width: 25px;
+    font-size: clamp(14px, 17cqw, 18px);
+    padding: 1px 4px;
+  }
+  .board[data-live-board] .status {
+    font-size: clamp(10px, 12cqw, 13px);
+    font-stretch: 75%;
+  }
 }

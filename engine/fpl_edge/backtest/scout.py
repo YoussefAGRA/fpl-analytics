@@ -51,22 +51,24 @@ def replay(d):
             team_fx.setdefault(f.away_code, []).append((f.home_code, False, f.fixture))
         profiles = vulnerability.team_profiles(d.shots, d.pm, cutoff, teams)
         style = vulnerability.player_profiles(d.shots, cutoff, list(pl.code))
-        rows = stages.vulnerability_rows(states.set_index("code"), pl, style, profiles, model, teams, team_fx)
+        rows = stages.vulnerability_rows(states.set_index("code"), pl, style, profiles, model, teams, team_fx,
+                                         shots=d.shots, cutoff=cutoff)
         if not rows:
             continue
         chart = pd.DataFrame(rows).rename(columns={"index": "pvi", "id": "code"})
         chart = chart[~chart.code.duplicated(keep=False)].set_index("code")
-        chart = chart.join(pl.set_index("code")[["pos", "minutes"]])
+        chart = chart.join(pl.set_index("code")[["pos", "minutes", "team_code"]])
         minimum = max(m for m in (0, 180, 450) if m <= chart.minutes.max() / 2)
         chart = chart[chart.minutes.ge(minimum)]
         lf = players.league_factors(d.pm, d.shots, d.team_matches, cutoff)
         pairs = list(zip(games.home_code, games.away_code))
         pred = simulate.simulate_gw(states, pairs, model, lf, simulate.Rules.historical(season),
                                     5000, simulate.MatchSeeds(season, int(gw)), track_returns=True)["summary"]
-        chart = chart.join(pred.set_index("code")[["xpts", "p_8plus", "p_return"]])
+        chart = chart.join(pred.set_index("code")[["xpts", "p_8plus", "p_return", "exp_minutes"]])
         actual = d.pm[d.pm.season.eq(season) & d.pm.event.eq(gw)]
         returns = (actual.goals + actual.assists).gt(0).groupby(actual.code).any()
         chart = chart.join(observed[["points"]], how="inner").join(returns.rename("returned"))
+        chart = chart.join(actual.groupby("code").npxg.sum()).fillna({"npxg": 0.0})
         yield chart.assign(season=season, gw=gw, haul=chart.points.ge(8)).reset_index()
 
 
@@ -74,15 +76,19 @@ def report(df):
     keys = ["season", "gw", "pos"]
     def summary(label, frame):
         print("SCOUT", label, len(frame), frame.groupby(keys).ngroups, "points/xP, return/prob, haul/prob",
-              frame[["points", "xpts", "returned", "p_return", "haul", "p_8plus"]].mean().round(4).to_dict())
+              frame[["points", "xpts", "returned", "p_return", "haul", "p_8plus", "npxg"]].mean().round(4).to_dict())
 
     summary("all", df)
     for band, part in df.groupby(pd.cut(df.pvi, [-1, 39, 59, 79, 100]), observed=True):
         summary(str(band), part)
     # Match the number of picks per position, including weeks with fewer than three favourable fixtures.
+    for metric in ["fixture_index", "pvi"]:
+        counts = df[df[metric].ge(60)].groupby(["season", "gw", "team_code"]).size()
+        print("SCOUT", metric, "teams with 5+ flagged", int(counts.ge(5).sum()), "players flagged", counts.sum())
+    df = df[df.exp_minutes.ge(45)]
     soft = df[df.pvi.ge(60)]
     quota = soft.groupby(keys).size().clip(upper=3).rename("quota")
-    for label, pool, metric in (("index", df, "pvi"), ("model", df, "xpts"), ("shortlist", soft, "xpts")):
+    for label, pool, metric in (("legacy", df, "fixture_index"), ("index", df, "pvi"), ("model", df, "xpts"), ("shortlist", soft, "xpts")):
         ranked = pool.sort_values([metric, "code"], ascending=[False, True]).join(quota, on=keys)
         summary(label, ranked[ranked.groupby(keys).cumcount().lt(ranked.quota)])
 

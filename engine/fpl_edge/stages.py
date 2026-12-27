@@ -30,7 +30,7 @@ from .models import hidden_value as HV
 from .models import market as M
 from .models import players as P
 from .models import simulate as S
-from .models import vulnerability as V
+from .models import tactical, vulnerability as V
 from .sources import fpl
 
 log = logging.getLogger(__name__)
@@ -176,22 +176,24 @@ def simulate_horizon(states: pd.DataFrame, fx_by_gw: dict[int, pd.DataFrame], se
 
 
 def vulnerability_rows(st: pd.DataFrame, pl: pd.DataFrame, pprof: pd.DataFrame, profiles: dict, dc,
-                       teams: list[int], next_fx: dict[int, list]) -> list[dict]:
-    """The next gameweek's vulnerability index (V.pairing_index), one row per outfield player and match.
-
-    Publish only players above 1% ownership. Keep the full positional reference population.
-    st: player states by code; next_fx: team ->
-    [(opponent, at home, fixture)]. `rate` (what the opponent concedes there) and `mult` (the player's style
-    against it) are the two parts of the index, 1 = average."""
+                       teams: list[int], next_fx: dict[int, list], *, shots=None, cutoff=None) -> list[dict]:
+    """Publish outfield players above 1%. Keep the legacy pairing for comparison."""
     played = pl[(pl["minutes"] > 0) & (pl["pos"] != "GKP") & pl["code"].isin(st.index)].set_index("code")
     rate = V.conceded_rates(dc, teams)
     covered = played.loc[played["selected_by"].gt(1.0)]
     pairs = [(int(c), int(o), not home) for c, t in zip(covered.index, covered["team_code"])
              for (o, home, _) in next_fx.get(int(t), [])]
     index = V.pairing_index(pprof, played[["pos", "team_code"]], profiles, rate, pairs)
-    return [{"id": int(played.at[c, "id"]), "opp": o, "home": not opp_home, "index": index[(c, o, opp_home)],
+    rows = [{"id": int(played.at[c, "id"]), "opp": o, "home": not opp_home, "index": index[(c, o, opp_home)],
              "rate": round(rate[(o, opp_home)], 3), "mult": round(V.matchup(pprof.loc[c], profiles[o])[0], 3)}
             for c, o, opp_home in pairs if (c, o, opp_home) in index]
+    if shots is not None:
+        fits = tactical.pairings(shots, cutoff, [(c, o) for c, o, _ in pairs])
+        codes = covered.reset_index().set_index("id")["code"]
+        for row in rows:
+            row["fixture_index"] = row["index"]
+            row.update(fits[codes.at[row["id"]], row["opp"]])
+    return rows
 
 
 def build(store, now: datetime | None = None, n_sims: int | None = None) -> dict:
@@ -416,7 +418,7 @@ def build(store, now: datetime | None = None, n_sims: int | None = None) -> dict
                       "xp": nx.at[c, "xpts"], "reasons": why[(c, o)]})
     mrows.sort(key=lambda r: -r["mult"])
     matchups = {"gw": g0, "applied": False, "rows": mrows,
-                "index": vulnerability_rows(st, pl, pprof, profiles, dc, teams, team_fx[g0])}
+                "index": vulnerability_rows(st, pl, pprof, profiles, dc, teams, team_fx[g0], shots=shots, cutoff=cutoff)}
 
     # ------------------------------------------------------------ hidden value
     flagged = hv[hv["flag"].notna()]

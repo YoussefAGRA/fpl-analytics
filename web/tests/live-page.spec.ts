@@ -350,7 +350,8 @@ test("live rows spread two forwards out and still fit five midfielders", async (
     }
     const [first, second] = rows[3];
     expect(second.left - first.right).toBeGreaterThan(first.pitch * 0.15);
-    expect(first.width).toBeGreaterThanOrEqual(Math.min(78, first.pitch * 0.2));
+    // 77, not 78: the scrollbar keeps its room (lot 23), as it always took on a Windows laptop
+    expect(first.width).toBeGreaterThanOrEqual(Math.min(77, first.pitch * 0.2));
   }
 });
 

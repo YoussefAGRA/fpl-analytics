@@ -128,6 +128,15 @@
     -webkit-tap-highlight-color: transparent;
     text-size-adjust: 100%;
   }
+  /* The scrollbar keeps its place on a short page too: without it, going from a long page to a short one (or a page
+     filling up) moved the whole site sideways. */
+  html {
+    scrollbar-gutter: stable;
+  }
+  /* so an open dialog, which hides the scrollbar, has no gap to make up for */
+  body[data-scroll-locked] {
+    margin-right: 0 !important;
+  }
   /* Keep native page scrolling, but hide the indicator in the installed touch app. */
   @media (display-mode: standalone) and (pointer: coarse) {
     html {
@@ -989,9 +998,19 @@
   }
 }
 
+/* the top of the page only moves: fading it too left a black screen after every click */
+@keyframes rise-lit {
+  from {
+    translate: 0 10px;
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .page-enter > * {
     animation: rise 400ms var(--swift) backwards;
+  }
+  .page-enter > :first-child {
+    animation-name: rise-lit;
   }
   .page-enter > :nth-child(2) {
     animation-delay: 60ms;
@@ -1295,7 +1314,6 @@ body:has(.topbar [data-home]) > footer {
 }
 body:has(.topbar [data-home]) > footer p { max-width: 42ch; }
 @media (width >= 64rem) {
-  .topbar:has([data-home]) p { padding-inline: 0; font-size: 1rem; }
   body:has(.topbar [data-home]) > footer {
     position: relative;
     margin-top: -5rem;

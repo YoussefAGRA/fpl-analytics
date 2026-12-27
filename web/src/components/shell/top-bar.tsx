@@ -14,7 +14,7 @@ export function TopBar() {
   const deadline = meta.deadlines[String(gw)] ?? meta.state.next_deadline;
   return (
     <header className="topbar relative z-40 pt-[env(safe-area-inset-top)] lg:sticky lg:top-0">
-      <div className="mx-auto flex h-[var(--bar)] max-w-[87rem] items-center gap-3 px-5 lg:px-10 xl:gap-6">
+      <div className="mx-auto flex h-[var(--bar)] max-w-[87rem] items-center gap-3 px-5 lg:gap-1.5 lg:px-10 xl:gap-4">
         <Link href="/" className="-ml-1 flex min-h-11 shrink-0 items-center rounded-md mix-blend-screen">
           <Image src={logo} alt="FPL Edge" preload sizes="96px" className="h-11 w-[5.5rem] object-cover contrast-110 lg:w-24" />
           <span className="sr-only">, home</span>

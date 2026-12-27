@@ -111,7 +111,11 @@
 .row button:hover, .hint:hover, .explore:hover, .cancel:hover { color: var(--mint); }
 
 @media (width >= 1024px) {
-  .start { --gutter: max(2.5rem, (100% - 82rem) / 2); }
+  .start {
+    --gutter: max(2.5rem, (100% - 82rem) / 2);
+    /* the ball leaves the screen in the dark: the scrollbar's room beside it would cut it with a straight line */
+    mask-image: linear-gradient(to left, transparent, #000 5rem);
+  }
 }
 @media (768px <= width < 1024px) and (orientation: landscape) {
   .start { min-height: calc(var(--available) - var(--tab-h)); padding-block: 16px; }
@@ -180,6 +184,12 @@
   .explore:hover svg { transform: translate(2px, -2px); }
   .action:active, .explore:active, .row button:active, .hint:active, .cancel:active { transform: scale(.98); }
 }
+/* Opened from the menu, the page is there at once: its own opening is for the first page of a visit. */
+:global(.page-enter) > .start,
+:global(.page-enter) > .start :is(h1, p, .row, .field, .action, .hint, .explore, .field input) {
+  animation: none;
+}
+:global(.page-enter) > .start .art { animation-duration: 300ms; }
 @keyframes reveal { from { opacity: 0; } to { opacity: 1; } }
 @keyframes arrive { from { opacity: 0; translate: 0 16px; } to { opacity: 1; translate: 0 0; } }
 @keyframes settle { from { scale: 1.05; rotate: 4deg; } to { scale: 1; rotate: 0deg; } }

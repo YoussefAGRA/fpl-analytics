@@ -5,6 +5,7 @@ import { Section, PageTitle } from "@/components/bits";
 import { checkedAt, rememberRanks, useOfficialRanks } from "@/components/official-ranks";
 import { EntryBar, saveEntry, useEntry } from "@/components/entry";
 import { CHIPS, fmt, UpdatedBar, useRefresh, type Club } from "@/components/live/parts";
+import { loadLive } from "./load";
 import { Standings } from "./standings";
 import { LiveSquad } from "./live-squad";
 import styles from "./score.module.css";
@@ -54,11 +55,9 @@ export function LiveBoard({ clubs }: { clubs: Record<number, Club> }) {
   const fetchLive = useCallback(async (entryId: string) => {
     setBusy(true);
     try {
-      const r = await fetch(`/api/live/${entryId}`, { cache: "no-store" });
-      const data = await r.json().catch(() => ({ error: "The FPL website did not answer. Try again shortly." }));
-      if (!r.ok) throw new Error(data.error ?? "Could not load that team.");
+      const data = await loadLive(entryId);
       rememberRanks(data.id, data);
-      setView(data as LiveView);
+      setView(data);
       setError(null);
       return true;
     } catch (err) {

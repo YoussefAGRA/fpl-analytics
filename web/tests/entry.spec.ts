@@ -15,6 +15,12 @@ async function serve(page: Page) {
     const url = new URL(r.request().url()).pathname;
     asked.push(url);
     const id = url.split("/").pop()!;
+    if (url.startsWith("/api/live/") && teams[id]) return r.fulfill({ json: {
+      id: Number(id), team: teams[id], manager: "Manager", gw: 16, net: 46, points: 46, total: 1000,
+      players: [], matches: [], history: [], leagues: [], counts: { done: 0, live: 0, upcoming: 0 },
+      anyLive: false, finished: true, nextKickoff: null, updated: "2026-12-21T20:03:00Z",
+    } });
+    if (url.startsWith("/api/live/")) return r.fulfill({ status: 404, json: { error: "No FPL team with that ID." } });
     if (url.startsWith("/api/entry/") && teams[id]) return r.fulfill({ json: makeEntry(Number(id), teams[id]) });
     if (url.startsWith("/api/entry/")) return r.fulfill({ status: 404, json: { error: "No FPL team with that ID." } });
     return r.fulfill({ status: 502, json: { error: "Not part of this test." } });
@@ -25,30 +31,69 @@ async function serve(page: Page) {
 test("a first visit gives the ID on the home page, once", async ({ page }) => {
   const asked = await serve(page);
   await page.goto("/", { waitUntil: "networkidle" });
-  const box = page.locator("section", { has: page.locator("#follow") }).or(page.locator("section#follow")).first();
+  const open = page.getByRole("button", { name: "View live score" });
+  await expect(open).toBeInViewport({ratio: 1});
+  await expect(page.locator("#captain")).toHaveCount(0);
+  await page.getByText("Where’s my ID?").click();
+  await expect(page.getByText(/Paste your FPL Points/)).toBeVisible();
   const field = page.getByLabel("Your FPL ID");
   const alert = page.locator("p[role=alert]");
 
   await field.fill("my team");
-  await page.getByRole("button", { name: "Follow" }).click();
+  await open.click();
   await expect(alert).toContainText("Enter the number");
   expect(asked).toEqual([]);
 
   // a number FPL does not know is not remembered
   await field.fill("999");
-  await page.getByRole("button", { name: "Follow" }).click();
+  await open.click();
   await expect(alert).toContainText("No FPL team with that ID");
   expect(await saved(page)).toBeNull();
 
   await field.fill("123");
-  await page.getByRole("button", { name: "Follow" }).click();
+  await open.click();
   await page.waitForURL("**/live");
   expect(await saved(page)).toBe("123");
-  await expect.poll(() => asked).toContain("/api/live/123");
+  await expect(page.locator("#live-team")).toHaveText("Test XI");
+  expect(asked).toEqual(["/api/live/999", "/api/live/123"]);
 
   await page.goto("/", { waitUntil: "networkidle" });
-  await expect(box).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "View live score" })).toBeVisible();
   await expect(field).toHaveCount(0);
+});
+
+test("the saved shortcut, changing teams and pasting an FPL Points link", async ({ page }) => {
+  await serve(page);
+  await page.addInitScript((k) => window.localStorage.setItem(k, "123"), KEY);
+  await page.goto("/");
+  await page.getByRole("link", { name: "View live score" }).click();
+  await expect(page.locator("#live-team")).toHaveText("Test XI");
+  await page.goBack();
+  await page.getByRole("button", { name: "Change FPL ID" }).click();
+  const field = page.getByLabel("Your FPL ID");
+  await field.fill("999");
+  await field.press("Enter");
+  await expect(page.locator("p[role=alert]")).toContainText("No FPL team");
+  expect(await saved(page)).toBe("123");
+  await field.fill("https://fantasy.premierleague.com/entry/456/event/16");
+  await field.press("Enter");
+  await page.waitForURL("**/live");
+  await expect(page.locator("#live-team")).toHaveText("Second XI");
+  expect(await saved(page)).toBe("456");
+});
+
+test("leaving a slow lookup cancels the request without changing the saved team", async ({ page }) => {
+  await page.route("**/api/live/123", () => {});
+  await page.goto("/");
+  const request = page.waitForRequest("**/api/live/123");
+  await page.getByLabel("Your FPL ID").fill("123");
+  await page.getByRole("button", { name: "View live score" }).click();
+  const started = await request;
+  const aborted = page.waitForEvent("requestfailed", { predicate: (r) => r === started, timeout: 5000 });
+  await page.getByRole("link", { name: /Explore GW/ }).click();
+  await page.waitForURL("**/explore");
+  await aborted;
+  expect(await saved(page)).toBeNull();
 });
 
 for (const path of ["/team", "/planner"]) {

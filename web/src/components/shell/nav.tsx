@@ -17,7 +17,7 @@ const DAILY: Item[] = [
   { href: "/fixtures", label: "Fixtures", note: "Scores and predictions", icon: CalendarDays },
 ];
 const TOOLS: Item[] = [
-  { href: "/", label: "Home", note: "The week at a glance", icon: House },
+  { href: "/", label: "Home", note: "Your team and weekly projections", icon: House },
   { href: "/captain", label: "Captain", note: "Armband options", icon: Crown },
   { href: "/planner", label: "Planner", note: "Transfers and chips", icon: ClipboardList },
   { href: "/scout", label: "Scout", note: "Player projections", icon: Binoculars },

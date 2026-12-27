@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 // Lot 5.1: the first page of a visit shows at once; a page opened from a link rises in block by block and its
-// numerals count up; with reduced motion nothing moves.
+// headline stays the same; with reduced motion nothing moves.
 
 /** the link shown at this size outside the page itself: the bottom bar or the header on a phone, the sidebar on a desktop */
 const tab = (page: Page, href: string) => page.locator(`:is(nav, header, aside) a[href="${href}"]:visible`).first();
@@ -18,7 +18,7 @@ test.describe("with motion", () => {
   test("first page at once, then an entrance on each page opened from a link", async ({ page }) => {
     await page.goto("/", { waitUntil: "networkidle" });
     expect(await shown(page)).toEqual({ entering: false, opacity: 1 });
-    const value = (await page.locator("main .num").first().textContent())!;
+    const value = (await page.locator("main h1").first().textContent())!;
 
     await tab(page, "/leagues").click();
     await page.waitForURL("**/leagues");
@@ -29,7 +29,7 @@ test.describe("with motion", () => {
     await tab(page, "/").click();
     await page.waitForURL((u) => u.pathname === "/");
     expect((await shown(page)).entering).toBe(true);
-    await expect(page.locator("main .num").first()).toHaveText(value);
+    await expect(page.locator("main h1").first()).toHaveText(value);
   });
 });
 
@@ -38,13 +38,13 @@ test.describe("with reduced motion", () => {
 
   test("nothing moves", async ({ page }) => {
     await page.goto("/", { waitUntil: "networkidle" });
-    const value = (await page.locator("main .num").first().textContent())!;
+    const value = (await page.locator("main h1").first().textContent())!;
     await tab(page, "/leagues").click();
     await page.waitForURL("**/leagues");
     expect(await shown(page)).toEqual({ entering: false, opacity: 1 });
     await tab(page, "/").click();
     await page.waitForURL((u) => u.pathname === "/");
     expect(await shown(page)).toEqual({ entering: false, opacity: 1 });
-    expect(await page.locator("main .num").first().textContent()).toBe(value);
+    expect(await page.locator("main h1").first().textContent()).toBe(value);
   });
 });

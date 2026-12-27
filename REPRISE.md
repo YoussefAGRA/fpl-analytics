@@ -169,7 +169,7 @@ Historique du lot 1.1 : fait le 2026-12-18 sur la branche `lot-1-calibration` (c
 16. ~~Lot 16 (date des prévisions)~~ : fusionné le 2026-12-22 (`55cc03c`).
 17. ~~Lot 17 (guide en 3D)~~ : fusionné le 2026-12-23 (`0869262`).
 
-**Lot 20 (assistant « Ask Edge ») : prêt sur la branche `lot-20-assistant` (2026-12-27), à fusionner avec accord.** Page `/ask` : un petit modèle entraîné pour le site comprend les questions en français et en anglais, et les réponses sont calculées avec les prévisions, l'équipe du lecteur et l'optimiseur. Gratuit, sans service extérieur. Examen : 97,1 % de 209 questions ; familles de tournures jamais vues : 66,9 % au premier choix, 85,6 % dans les trois premiers. Détails, entraînement et limites : `docs/assistant.md`.
+**Lot 20 (assistant « Ask Edge ») : FUSIONNÉ dans main le 2026-12-27 avec accord (« Fusionne-le »), avance rapide `aa81b6c..db26a50`. Production vérifiée : 14 pages, et quatre questions posées avec une vraie équipe, sans erreur. La branche distante est gardée.** Page `/ask` : un petit modèle entraîné pour le site comprend les questions en français et en anglais, et les réponses sont calculées avec les prévisions, l'équipe du lecteur et l'optimiseur. Gratuit, sans service extérieur. Examen : 97,1 % de 209 questions ; familles de tournures jamais vues : 66,9 % au premier choix, 85,6 % dans les trois premiers. Détails, entraînement et limites : `docs/assistant.md`.
 
 **Lot 19 (bouton « Ask your AI ») : NON fusionné.** Il copie un texte à coller dans un autre chatbot ; l'utilisateur voulait son propre assistant (lot 20). La branche `lot-19-ask-your-ai` est gardée.
 

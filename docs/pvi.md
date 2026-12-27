@@ -43,3 +43,29 @@ With the populated store locally, run `python -m fpl_edge.backtest.pvi --scores 
 The role adjustment reduced cross-entropy from 2.015647 to 2.014176 in 2025/26 and from 1.990889 to 1.987018 in 2026/27. The approximate 95% intervals for improvement by whole-week resampling were [−0.000396, 0.003390] and [0.001526, 0.006227]. These small changes describe chance distribution. Weeks can remain correlated and the improvement did not translate to higher overall FPL points.
 
 **Decision** Keep the model experimental. Compare future forecasts frozen before deadlines, starting at GW18. Investigate open play and set-piece contributions separately before promoting any changes to Scout or xP.
+
+## Separating open play from set pieces
+
+This replay adds two challengers. Compare `split_pvi` against `role_pvi` for pure matchups and `split_pick` against `role_pick` when weighting by minutes and player threat. The control, selection rules, points and chance-share targets are unchanged.
+
+- **Shooting only.** Corners, direct free kicks and other designated set plays count as set pieces. Open play includes fast breaks. Penalties and own goals are excluded upstream. Use the fraction of non-penalty shot xG from set pieces to divide each player's FPL non-penalty xG. This keeps the two feeds on one scale. Unlinked xG and match-level expected assists retain the original role rating. The effect measures shooting opportunities, not delivery quality or the number of corners conceded.
+- **Defence.** Within each opponent and role, estimate the expected set-piece share of shots faced. Weight historical starters' earlier shooting rates by minutes played, using six matches of prior exposure with one total xG, a quarter from set pieces. Include players with no shots. Use the same 120-day half-life as the pooled model. For reference share r, observed set-piece xG S and total linked non-penalty xG T, estimate the share change as `(S - r × T) / (T + 6)`. Bound its magnitude to `0.25 × min(r, 1 − r)`. Divide by r for the relative set-piece change and by 1 − r with opposite sign for open play. The two effects cancel at the reference mix, so the split does not count an opponent's overall weakness twice.
+- **Player.** Mix the phase factors over the same recent starting roles as the control. Estimate shooting mix over the last 20 match rows with the same one-xG prior. Apply the change only to the fraction of threat that is tagged shot xG. The constants are fixed assumptions. If no shots can be linked, the original rating stands.
+- **Reading the CSV.** `open_play` and `set_piece` are multipliers relative to the pooled role. `set_share` is the estimated fraction of linked shot xG from set pieces. `shot_share` is the fraction of total threat covered. `split_factor` combines them with the existing `role_factor`. A high set-piece multiplier alone is insufficient to recommend a player.
+
+### Split replay results
+
+[Replay of the same 44 gameweeks](https://github.com/YoussefAGRA/fpl-analytics/actions/runs/52109266985). Compared all 30,348 score rows with the saved first replay, including ineligible players and the upcoming GW18 preview. Every field from the original export matched. The evaluation still covers 7,353 eligible player-weeks and 396 selections per method.
+
+| Ranking | 2025/26 points | 2026/27 points | Total | Goal or assist | 8+ points |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Scout style | 1,107 | 394 | 1,501 | 100 | 65 |
+| Pooled role | 1,109 | 369 | 1,478 | 101 | 61 |
+| Split role | 1,126 | 371 | 1,497 | 101 | 64 |
+| Scout style with threat and minutes | 1,297 | 459 | 1,756 | 122 | 86 |
+| Pooled role with threat and minutes | 1,263 | 441 | 1,704 | 118 | 78 |
+| Split role with threat and minutes | 1,263 | 473 | 1,736 | 117 | 80 |
+
+The split replaced 31 of 396 matchup picks, including 18 defenders. It won 12 weeks, tied 24 and lost eight against pooled roles. With player threat and minutes, it replaced 17 picks and won six weeks, tied 34 and lost four. All 32 extra points for the latter comparison came from 2026/27.
+
+The primary chance-share check got slightly worse. Cross-entropy increased from 2.006834 to 2.007255. The estimated improvement interval was [−0.000736, −0.000098] with 2,000 paired whole-week resamples. The sample was reused for development and weeks may be correlated. This is evidence against promoting the split, even though the top picks scored more points. Keep it available in the manual research workflow. Scout and projected points stay unchanged.

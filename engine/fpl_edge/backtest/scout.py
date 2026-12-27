@@ -1,8 +1,9 @@
 """Compare the Scout chart and model on one ownership-filtered pool per deadline."""
+import numpy as np
 import pandas as pd
 
 from .. import stages
-from ..models import data, dixon_coles as dc, participation, players, simulate, vulnerability
+from ..models import data, dixon_coles as dc, participation, players, simulate, tactical, vulnerability
 from ..store import Store
 from .availability import weeks
 
@@ -69,7 +70,43 @@ def replay(d):
         returns = (actual.goals + actual.assists).gt(0).groupby(actual.code).any()
         chart = chart.join(observed[["points"]], how="inner").join(returns.rename("returned"))
         chart = chart.join(actual.groupby("code").npxg.sum()).fillna({"npxg": 0.0})
+        # Attach outcomes *after* freezing scores. A shotless appearance counts.
+        target = d.shots[d.shots.season.eq(season) & d.shots.fixture.isin(games.fixture)]
+        target = target[tactical.eligible(target)]
+        by_area = target.assign(channel=tactical.channels(target)).groupby(["code", "channel"])
+        chart["played"] = observed.minutes
+        for metric, values in (("attempts", by_area.size()), ("danger", by_area.xg.sum())):
+            chart = chart.join(values.unstack(fill_value=0).reindex(
+                index=chart.index, columns=tactical.CHANNELS, fill_value=0).add_prefix(metric + "_"))
         yield chart.assign(season=season, gw=gw, haul=chart.points.ge(8)).reset_index()
+
+
+def pattern_check(df):
+    """Descriptive outcome control. Compare the same shot type for each player
+    against their other non-flagged fixtures at that club in the same season.
+    The control can include later games and never enters a rating.
+    """
+    keys = ["season", "team_code", "code"]
+    pool = df[df.played.ge(45)]
+    flagged = pool[pool.pvi.ge(60)].copy()
+    control = pool[pool.pvi.lt(60)].groupby(keys)
+    flagged = flagged.join(control.played.sum().rename("minutes_other"), on=keys)
+    flagged = flagged[flagged.minutes_other.ge(270)]
+    if flagged.empty:
+        return
+    channel = flagged.tactical.map(lambda row: row["channel"])
+    for metric in ["attempts", "danger"]:
+        columns = [metric + "_" + area for area in tactical.CHANNELS]
+        totals = control[columns].sum()
+        matches = flagged[columns]
+        reference = flagged[keys].join(totals, on=keys)[columns]
+        chosen = matches.columns.get_indexer(metric + "_" + channel)
+        idx = np.arange(len(flagged)), chosen
+        observed = matches.to_numpy()[idx]
+        expected = reference.to_numpy()[idx] * flagged.played / flagged.minutes_other
+        rate = 90 / flagged.played.sum()
+        print("SCOUT pattern", metric, len(flagged), "observed/control per90",
+              round(observed.sum() * rate, 4), round(expected.sum() * rate, 4))
 
 
 def report(df):
@@ -79,6 +116,7 @@ def report(df):
               frame[["points", "xpts", "returned", "p_return", "haul", "p_8plus", "npxg"]].mean().round(4).to_dict())
 
     summary("all", df)
+    pattern_check(df)
     for band, part in df.groupby(pd.cut(df.pvi, [-1, 39, 59, 79, 100]), observed=True):
         summary(str(band), part)
     # Match the number of picks per position, including weeks with fewer than three favourable fixtures.

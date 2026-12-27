@@ -12,7 +12,7 @@ CHANNELS = ("six", "box_c", "box_l", "box_r", "edge", "outside",
             "open_header", "break", "set_header", "set_other", "direct_fk")
 
 
-def _channels(sh):
+def channels(sh):
     head = sh.body.eq("head")
     dead = sh.situation.isin(SET_PIECE)
     return np.select([sh.situation.eq("direct_fk"), dead & head, dead,
@@ -36,6 +36,11 @@ def _stats(a, i, share, reference):
                 baseline=round(float(reference), 4))
 
 
+def eligible(shots):
+    return (shots.situation.isin(SET_PIECE | {"open_play", "fast_break"})
+            & shots.outcome.ne("own_goal") & shots.zone.isin(CHANNELS))
+
+
 def pairings(shots, cutoff, pairs):
     """One record per (player, opposition). Only completed, pre-deadline data."""
     pairs = set(pairs)
@@ -43,11 +48,10 @@ def pairings(shots, cutoff, pairs):
     if not pairs or shots.empty:
         return result
     s = shots.loc[shots.kickoff.lt(cutoff) & shots.kickoff.ge(cutoff - pd.Timedelta(days=365))
-                  & shots.situation.isin(SET_PIECE | {"open_play", "fast_break"})
-                  & shots.outcome.ne("own_goal") & shots.zone.isin(CHANNELS)].copy()
+                  & eligible(shots)].copy()
     if s.empty:
         return result
-    s["channel"] = _channels(s)
+    s["channel"] = channels(s)
     s["goal"] = s.outcome.eq("goal")
     s["big"] = s.xg.ge(.25)
     # Kickoff uniquely identifies a match within a player or club's schedule.

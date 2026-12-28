@@ -230,3 +230,29 @@ The [Scout replay](https://github.com/YoussefAGRA/fpl-analytics/actions/runs/521
 Across the whole pool, PVI 80–100 averaged 3.36 points and PVI 0–39 averaged 2.64. These groups differ in team strength and player quality. A gap between them cannot establish that the style adjustment adds predictive value. Model picks averaged 4.75 projected points and 4.67 realised points. Their estimated 24.1% chance of scoring eight or more points was a little high against the observed 22.0%.
 
 Use the Scout option in the PVI research workflow or run `python -m fpl_edge.backtest.scout` with the engine cache. The replay estimates previous ownership from the latest completed round in which every club played once, dividing recorded selections by 15 to estimate the number of managers. This can miss transfers, thin records and changes near 1%. It uses the default minutes floor, earlier roster records and prices, simulated points and no historical injury flags, live penalty orders or odds. Unmatched records and doubles are excluded. The replay breaks score ties by player code. These are descriptive historical results for individual picks. They do not measure returns on a constrained squad or prove that the shortlist beats ranking by xP.
+
+## Final box-touch and role test
+
+[Locked implementation](https://github.com/YoussefAGRA/fpl-analytics/commit/eed414b) · [Historical replay](https://github.com/YoussefAGRA/fpl-analytics/actions/runs/52194096953)
+
+**Decision rule set before the run.** Continue only to a prospective trial if adding opponent-specific information reduces within-team chance-share loss by at least 0.5% versus the personal model, the lower end of the paired 95% gameweek bootstrap interval is above zero, the candidate beats the original share baseline, and the tactical adjustment adds at least 0.10 realised FPL points per pick versus xP. Otherwise stop predictive work on this version. There is no search over weights or thresholds on the evaluation season.
+
+**Comparison.** Start with the player’s projected minutes times their estimated non-penalty xG and xA per 90. Fit a regularised conditional logit model on 2025/26 for each player’s share of their teammates’ realised non-penalty xG plus xA. The first stage adds box touches and typical box involvement for the player’s starting roles, comparing up to five recent starts against up to twenty at that club. The second stage freezes the first and learns the incremental value of the defence’s box touches and chance volume allowed by role, an interaction with individual box involvement, and the shot-pattern index. Role frequencies use only past starts. All starters in complete outfield lineups contribute to opponent estimates, including players below the publication threshold. Box touches record involvement on the ball. Unreceived runs are unobserved.
+
+**Evaluation.** Use the earlier Scout replay pool with the pre-deadline ownership proxy above 1% and the chart’s season-minutes filter. Keep zero-minute outcomes. Singletons cannot distinguish teammates and contribute only to the picks check. Calculate chance-share cross-entropy on multi-player team groups, weighting by realised chance volume. Lower is better. Resample whole gameweeks 10,000 times with replacement, keeping both methods paired. Compare up to three picks per position per gameweek with at least 45 projected minutes. For that check only the second stage reallocates simulated attacking points among eligible teammates. The team budget is fixed and all other components stay unchanged. No ratings are written to the website.
+
+**Limitations.** 2026/27 was excluded from coefficient fitting, but earlier studies have already examined this season. This is a retrospective test using corrected archives, with limited weeks, imperfect historical ownership, and no historical injury feed. The interval reflects variation across recorded matchweeks. It does not capture training uncertainty or data revisions.
+
+Run with the box_roles option in the PVI research workflow or from engine with the cached data and `python -m fpl_edge.backtest.box_roles`.
+
+### Result and decision
+
+**Stop predictive PVI work with the present inputs.** Training covered 4,508 player-weeks across 33 rounds. Evaluation covered 1,470 player-weeks in 11 subsequent rounds, including 1,459 in the within-team test.
+
+| Model | Chance-share loss |
+| --- | ---: |
+| Player rates and projected minutes | 1.8518318 |
+| Also personal box touches and recent roles | 1.8511672 |
+| Also opponent-specific matchups | 1.8514397 |
+
+Personal information reduced loss by about 0.036%. Adding matchups then worsened it by 0.0147%, improving four of 11 weeks. The 95% interval for improvement was −0.0710% to +0.0464%, below the 0.5% minimum. The tactical ranking scored 473 points compared with 479 for xP over 99 selections, a difference of −0.061 per pick. Only one selection changed, so the points difference tells us little on its own. Neither test supports using these matchups in projection or recommendation logic. The descriptive comparison remains available on the research branch.

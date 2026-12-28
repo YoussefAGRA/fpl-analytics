@@ -551,9 +551,9 @@ test("importance and feed track the selected mini-league across score refreshes"
       gw: view.gw, me: 123, id: solo ? 2 : 1, matches: view.matches, updated: view.updated,
       teams: solo ? [team] : [team, { ...team, id: 124, net: 41 }, { ...team, id: 125, net: 39 }],
       impact: [
-        { id: 1, name: "Haaland", team: MCI, mine: 2, rivals: 0.5, events: polls > 1 ? [goal] : [],
+        { id: 1, name: "Haaland", places: { current: 2, points: 4, without: 3, next: { points: 3, rank: 1 }, goal: 1, assist: 1, ten: 1 }, team: MCI, mine: 2, rivals: 0.5, events: polls > 1 ? [goal] : [],
           remaining: [{ state: "live", opponent: CHE, home: true }] },
-        { id: 2, name: "João Pedro", team: CHE, mine: 0, rivals: 1, events: [{ fixture: 2, stat: "assists", points: 3 }],
+        { id: 2, name: "João Pedro", places: { current: 2, points: 3, without: 1, next: { points: 5, rank: 3 }, goal: 2, assist: 2, ten: 3 }, team: CHE, mine: 0, rivals: 1, events: [{ fixture: 2, stat: "assists", points: 3 }],
           remaining: [{ state: "upcoming", opponent: MCI, home: false }] },
       ],
     } });
@@ -562,9 +562,15 @@ test("importance and feed track the selected mini-league across score refreshes"
   await page.goto("/live");
   const league = page.getByRole("region", { name: "Mini-league", exact: true });
   await league.getByRole("button", { name: "Importance" }).click();
-  await expect(league.getByRole("listitem").filter({ hasText: "Haaland" })).toContainText("+150%");
-  await expect(league.getByRole("listitem").filter({ hasText: "João Pedro" })).toContainText("−100%");
+  await expect(league.getByRole("listitem").filter({ hasText: "Haaland" })).toContainText("+1 place");
+  await expect(league.getByRole("listitem").filter({ hasText: "João Pedro" })).toContainText("−1 place");
+  await expect(league).not.toContainText("%");
+  await expect(league).toContainText("#2 → #1");
   await checkShown(page, "importance", errors);
+  await league.getByRole("button", { name: "Goal", exact: true }).click();
+  await expect(league).not.toContainText("João Pedro");
+  await league.getByRole("button", { name: "GW so far" }).click();
+  await expect(league).toContainText("#3 → #2");
   await league.getByRole("button", { name: "My feed" }).click();
   await expect(league).toContainText("−3.0 pts");
   await page.getByRole("button", { name: "Refresh live scores and ranks" }).click();

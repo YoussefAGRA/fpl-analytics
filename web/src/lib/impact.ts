@@ -9,23 +9,60 @@ export type ImpactPlayer = {
   mine: number;
   rivals: number;
   events: Points[];
+  places?: Places;
+  bench?: boolean;
   remaining: { opponent: number; home: boolean; state: "live" | "waiting" | "upcoming" }[];
 };
 
-type Squad = { team: { id: number }; multiplier: Map<number, number> | null };
+type Squad = { team: { id: number; total: number }; multiplier: Map<number, number> | null };
+type Scoring = { goal: number; assist: number };
+type Places = {
+  current: number;
+  points: number;
+  without: number;
+  goal: number;
+  assist: number;
+  ten: number;
+  next: { points: number; rank: number } | null;
+};
+
+/** Re-score the same player for everyone, keeping other returns and lineups fixed.
+ * As in rankTeams, tied point totals share a place. A single average multiplier
+ * cannot tell us which teams actually pass the reader. */
+export function rankScenarios(id: number, points: number, scoring: Scoring, reader: Squad, others: Squad[]): Places {
+  const mine = reader.multiplier!.get(id) ?? 0;
+  const gaps = others.map(r => ({
+    lead: r.team.total - reader.team.total,
+    rate: (r.multiplier!.get(id) ?? 0) - mine,
+  }));
+  const rank = (delta: number) => 1 + gaps.filter(g => g.lead + delta * g.rate > 0).length;
+  const current = rank(0);
+  // A rival ahead stops counting at equality. A rival behind has to pass us.
+  const crossings = gaps.flatMap(({ lead, rate }) => {
+    if (lead > 0 && rate < 0) return [Math.ceil(lead / -rate)];
+    if (lead <= 0 && rate > 0) return [Math.floor(-lead / rate) + 1];
+    return [];
+  });
+  const first = crossings.sort((a, b) => a - b).find(n => rank(n) !== current);
+  return { current, points, without: rank(-points), goal: rank(scoring.goal), assist: rank(scoring.assist),
+    ten: rank(10), next: first ? { points: first, rank: rank(first) } : null };
+}
+
 type Game = {
   matches: LiveMatch[];
   fixtures: FplFixture[];
+  bonus: Map<number, number>;
   live: Map<number, FplLiveElement>;
 };
 
 /** Reuse the league's scored picks. The comparison excludes the reader even in a two-team league. */
 export function playerImpact(
   reader: Squad, shown: Squad[], game: Game, bonus: Map<number, Map<number, number>>,
-  info: (id: number) => { team: number; name: string },
+  info: (id: number) => { team: number; name: string } & Scoring,
 ): ImpactPlayer[] {
   const mine = reader.multiplier;
-  const others = shown.flatMap(r => r.team.id !== reader.team.id && r.multiplier ? [r.multiplier] : []);
+  const rivalsRead = shown.filter(r => r.team.id !== reader.team.id && r.multiplier);
+  const others = rivalsRead.map(r => r.multiplier!);
   if (!mine || !others.length) return [];
   const rivals = ownership(others);
   const players: ImpactPlayer[] = [];
@@ -33,7 +70,8 @@ export function playerImpact(
   for (const id of new Set([...mine.keys(), ...others.flatMap(t => [...t.keys()])])) {
     const mult = mine.get(id) ?? 0;
     const avg = rivals.get(id) ?? 0;
-    const { name, team } = info(id);
+    const details = info(id);
+    const { name, team } = details;
     const live = game.live.get(id);
     const events: Points[] = [];
     for (const { fixture, stats } of live?.explain ?? []) {
@@ -56,7 +94,9 @@ export function playerImpact(
         else if (!playing?.minutes) remaining.push({ opponent, home, state: "waiting" });
       }
     }
-    players.push({ id, name, team, mine: mult, rivals: avg, events, remaining });
+    const points = (live?.stats.total_points ?? 0) + (game.bonus.get(id) ?? 0);
+    const places = rankScenarios(id, points, details, reader, rivalsRead);
+    players.push({ id, name, team, mine: mult, rivals: avg, events, remaining, places, bench: mine.has(id) && mult === 0 });
   }
   return players;
 }

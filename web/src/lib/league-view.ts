@@ -1,4 +1,5 @@
 import "server-only";
+import { getMeta } from "./data";
 import { entry, entryPicks, previousWeeks, leagueTable, mapLimit } from "./fpl";
 import { playerImpact } from "./impact";
 import { matchPlayers, ownership, rankTeams, totalBefore, type LeagueList, type LeagueTeam, type LeagueView } from "./league";
@@ -87,6 +88,7 @@ export async function buildLeague(id: number, me: number | null, summary = false
   const reader = me == null ? null : (read.find((r) => r.team.id === me && r.multiplier != null) ?? null);
   const bonus = bonusByMatch(g.fixtures, g.awarded);
   const live = [...g.live.values()];
+  const { goal, assist } = getMeta().rules.scoring;
   const info = (el: number) => {
     const e = boot.elements.get(el);
     return { name: e?.name ?? `#${el}`, pos: POS_OF_TYPE[e?.type ?? 3], team: g.code(e?.team ?? -1) };
@@ -102,7 +104,10 @@ export async function buildLeague(id: number, me: number | null, summary = false
     outside: read.length > table.rows.length ? read[table.rows.length].team : null,
     me: reader ? me : null,
     average: known.length ? known.reduce((t, r) => t + r.team.points, 0) / known.length : null,
-    impact: summary && reader ? playerImpact(reader, shown, g, bonus, info) : undefined,
+    impact: summary && reader ? playerImpact(reader, shown, g, bonus, el => {
+      const player = info(el);
+      return { ...player, goal: (goal as Record<string, number>)[player.pos], assist: Number(assist) };
+    }) : undefined,
     matches: g.matches.map((m) => ({
       ...m,
       players: summary || m.state === "upcoming" ? [] : matchPlayers(m.id, live, bonus.get(m.id) ?? new Map(), owned, reader?.multiplier ?? null, info),

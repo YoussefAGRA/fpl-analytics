@@ -502,6 +502,8 @@ export type EntryData = {
   history?: EntryHistoryRow[];
   picks?: { gw: number; order: number[]; captain: number | null; vice: number | null; chip: string | null };
   detail?: Record<string, SquadDetail>;
+  /** the squad as the planner draws it, to name the players before any plan */
+  people?: Record<number, { name: string; team: number; pos: PlayerRow["pos"]; price: number; photo: string | null; xp: number[] }>;
 };
 
 export type SeasonCalendar = {

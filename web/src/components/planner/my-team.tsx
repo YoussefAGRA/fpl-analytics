@@ -1,9 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { X } from "lucide-react";
+import { ChevronDown, X } from "lucide-react";
 import { EntryBar, saveEntry, useEntry } from "@/components/entry";
 import { ChipPlan } from "@/components/planner/chip-plan";
+import { PlanSummary } from "@/components/planner/plan-summary";
 import { PlanView, type Person, type TeamLook } from "@/components/planner/plan-view";
 import type { ChipPlan as ChipPlanData, EntryData as Entry, PlanResult } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -34,24 +35,68 @@ function settingsFor(entry?: Entry, previous?: Opts): Opts {
 const CHIP_NAME: Record<string, string> = { wildcard: "Wildcard", freehit: "Free Hit", bboost: "Bench Boost", "3xc": "Triple Captain" };
 const POS_ORDER = { GKP: 0, DEF: 1, MID: 2, FWD: 3 } as const;
 
-function Segmented<T extends string | number>({ label, value, options, onChange }: { label: string; value: T; options: { v: T; l: string }[]; onChange: (v: T) => void }) {
+const FIELD_LABEL = "text-base font-semibold text-chalk";
+const FIELD_HINT = "mt-1.5 text-sm text-chalk-3";
+
+/** `fit`: as wide as its choices, for a list whose length varies (a single long pill looked like a broken button) */
+function Segmented<T extends string | number>({
+  label,
+  hint,
+  value,
+  options,
+  onChange,
+  fit = false,
+}: {
+  label: string;
+  hint?: string;
+  value: T;
+  options: { v: T; l: string }[];
+  onChange: (v: T) => void;
+  fit?: boolean;
+}) {
+  const id = useId();
   return (
-    <div>
-      <div className="mb-1 text-xs text-chalk-3">{label}</div>
-      <div role="radiogroup" aria-label={label} className="seg bg-stand-2">
+    <div className="min-w-0">
+      <div className={FIELD_LABEL}>{label}</div>
+      <div role="radiogroup" aria-label={label} aria-describedby={hint ? id : undefined} className={cn("seg mt-2 bg-stand-2", fit && "w-fit max-w-full flex-wrap")}>
         {options.map((o) => (
-          <button
-            key={String(o.v)}
-            role="radio"
-            aria-checked={value === o.v}
-            onClick={() => onChange(o.v)}
-            className="flex-1 px-2 text-sm"
-          >
+          <button key={String(o.v)} type="button" role="radio" aria-checked={value === o.v} onClick={() => onChange(o.v)} className={cn("text-sm", fit ? "px-4" : "flex-1 px-1")}>
             {o.l}
           </button>
         ))}
       </div>
+      {hint && <p id={id} className={FIELD_HINT}>{hint}</p>}
     </div>
+  );
+}
+
+function Money({ label, hint, step, value, onChange }: { label: string; hint: string; step: number; value: number; onChange: (v: number) => void }) {
+  const id = useId();
+  return (
+    <div className="min-w-0">
+      <label htmlFor={id} className={cn("block", FIELD_LABEL)}>{label}</label>
+      <input
+        id={id}
+        type="number"
+        inputMode="decimal"
+        step={step}
+        min={0}
+        value={value}
+        onChange={(e) => onChange(Math.max(0, Number(e.target.value)))}
+        aria-describedby={`${id}-hint`}
+        className="mt-2 min-h-11 w-full rounded-md bg-stand-2 px-3 tab text-chalk focus:ring-2 focus:ring-armband focus:outline-none"
+      />
+      <p id={`${id}-hint`} className={FIELD_HINT}>{hint}</p>
+    </div>
+  );
+}
+
+function Toggle({ open, controls, onClick, children }: { open: boolean; controls: string; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button type="button" aria-expanded={open} aria-controls={controls} onClick={onClick} className="btn-2">
+      <span>{children}</span>
+      <ChevronDown className={cn("size-4 transition-transform", open && "rotate-180")} aria-hidden />
+    </button>
   );
 }
 
@@ -59,18 +104,30 @@ function Segmented<T extends string | number>({ label, value, options, onChange 
  *  ID form and no automatic plan; the plan runs when asked. */
 export function MyTeam({ teams, riskReady, preset }: { teams: TeamLook; riskReady: boolean; preset?: Entry }) {
   const saved = useEntry();
-  const minBankId = useId();
+  const panelId = useId();
+  const steadyId = useId();
   const [entry, setEntry] = useState<Entry | null>(preset ?? null);
   const [plan, setPlan] = useState<Plan | null>(null);
   // Keep the player controls usable while the recommendations are hidden or a retry fails.
   const [people, setPeople] = useState<Plan["people"] | null>(null);
   const [changed, setChanged] = useState(false);
+  /** what is unfolded under the main questions */
+  const [panel, setPanel] = useState<"settings" | "players" | null>(null);
+  const [tap, setTap] = useState<"keep" | "sell">("keep");
   const [busy, setBusy] = useState<"entry" | "plan" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [current, setCurrent] = useState(() => settingsFor(preset));
   const { ft, bank, horizon, hits, chip, compare, minBank, steady, keep, toSell, exclude } = current;
   const request = useRef<AbortController | null>(null);
   useEffect(() => () => request.current?.abort(), []);
+  // the answer comes below the settings: bring it up when it would land out of sight
+  const answer = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = answer.current;
+    if (!plan || !el || el.getBoundingClientRect().top < window.innerHeight * 0.6) return;
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el.scrollIntoView({ block: "start", behavior: still ? "auto" : "smooth" });
+  }, [plan]);
 
   function change(patch: Partial<Opts>) {
     if ((Object.keys(patch) as (keyof Opts)[]).every((key) => current[key] === patch[key])) return;
@@ -116,7 +173,7 @@ export function MyTeam({ teams, riskReady, preset }: { teams: TeamLook; riskRead
           locked: opts.keep,
           banned: [...opts.toSell, ...opts.exclude],
           chip: opts.chip === "none" ? null : opts.chip,
-          compare_chips: opts.compare,
+          compare_chips: opts.compare && opts.chip === "none" && (e.chips_left ?? []).some((c) => c.start <= e.gw + opts.horizon - 1),
           chips_available: e.chips_available,
           chips_left: e.chips_left,
         }),
@@ -170,15 +227,32 @@ export function MyTeam({ teams, riskReady, preset }: { teams: TeamLook; riskRead
     return () => window.clearTimeout(t);
   }, [preset, saved, load]);
 
-  const chipOptions = [{ v: "none", l: "None" }, ...(entry?.chips_available ?? []).map((c) => ({ v: c, l: CHIP_NAME[c] ?? c }))];
-  // tap a squad player: kept every week, then sold, then left to the plan
+  const known: Record<number, Person> = { ...entry?.people, ...people };
+  const left = entry?.chips_left ?? [];
+  const inPlan = entry ? left.filter((c) => c.start <= entry.gw + horizon - 1) : [];
+  const canPlanChips = inPlan.length > 0;
+  const planChips = compare && canPlanChips;
+  const chipOptions = [
+    { v: "none", l: "No chip" },
+    ...(canPlanChips ? [{ v: "best", l: "Find the best weeks" }] : []),
+    ...(entry?.chips_available ?? []).map((c) => ({ v: c, l: `${CHIP_NAME[c] ?? c} now` })),
+  ];
+  const nextChips = left.length ? Math.min(...left.map((c) => c.start)) : null;
+  const chipHint = !entry
+    ? ""
+    : entry.chips_available.length
+      ? `“Now” means gameweek ${entry.gw}.${canPlanChips ? " Finding the best weeks takes about 30 seconds more." : ""}`
+      : nextChips == null
+        ? "You have no chips left to play."
+        : `You have no chip to play in GW${entry.gw}: your next ones open in GW${nextChips}.${canPlanChips ? " Finding their best weeks takes about 30 seconds more." : ""}`;
+  const tweaks = entry ? [ft !== entry.ft, bank !== entry.bank, minBank > 0, riskReady && steady].filter(Boolean).length : 0;
+
   const stateOf = (id: number) => (keep.includes(id) ? "keep" : toSell.includes(id) ? "sell" : null);
-  function cycle(id: number) {
-    const s = stateOf(id);
-    change({
-      keep: s === null ? [...keep, id] : keep.filter((x) => x !== id),
-      toSell: s === "keep" ? [...toSell, id] : toSell.filter((x) => x !== id),
-    });
+  /** a tap gives the player the chosen order, or takes it back */
+  function mark(id: number) {
+    const next = stateOf(id) === tap ? null : tap;
+    const without = (ids: number[]) => ids.filter((x) => x !== id);
+    change({ keep: next === "keep" ? [...without(keep), id] : without(keep), toSell: next === "sell" ? [...without(toSell), id] : without(toSell) });
   }
   function excludeAndPlan(id: number) {
     if (!entry || exclude.includes(id)) return;
@@ -186,8 +260,14 @@ export function MyTeam({ teams, riskReady, preset }: { teams: TeamLook; riskRead
     setCurrent(next);
     void runPlan(entry, next);
   }
-  const named = (id: number) => people?.[id]?.name ?? `#${id}`;
-  const squadByLine = entry && people ? [...entry.squad].sort((a, b) => (POS_ORDER[people[a]?.pos ?? "FWD"] - POS_ORDER[people[b]?.pos ?? "FWD"]) || (people[b]?.price ?? 0) - (people[a]?.price ?? 0)) : [];
+  function planWithChips() {
+    if (!entry) return;
+    const next = { ...current, chip: "none", compare: true };
+    setCurrent(next);
+    void runPlan(entry, next);
+  }
+  const named = (id: number) => known[id]?.name ?? `#${id}`;
+  const squadByLine = (entry?.squad ?? []).filter((id) => known[id]).toSorted((a, b) => (POS_ORDER[known[a]?.pos ?? "FWD"] - POS_ORDER[known[b]?.pos ?? "FWD"]) || (known[b]?.price ?? 0) - (known[a]?.price ?? 0));
 
   return (
     <div className="space-y-4">
@@ -200,137 +280,157 @@ export function MyTeam({ teams, riskReady, preset }: { teams: TeamLook; riskRead
       )}
 
       {/* the room the settings will take, so that the drafts below do not jump when the saved team arrives */}
-      {!entry && !error && saved !== "" && <div className="min-h-[51rem] rounded-lg bg-stand/50 sm:min-h-[38rem] lg:min-h-[25.5rem]" aria-hidden />}
+      {!entry && !error && saved !== "" && <div className="min-h-[46rem] rounded-lg bg-stand/50 sm:min-h-[37.5rem] md:min-h-[31.25rem] lg:min-h-[29.75rem]" aria-hidden />}
 
       {entry && busy !== "entry" && (
-        <div className="rounded-lg bg-stand p-4">
-          {preset ? (
-            <p className="text-base text-chalk-2">
-              Settings for the plan, from gameweek {entry.gw}. Free transfers and bank come from your FPL history; change them if they are wrong.
+        <div className="rounded-lg bg-stand p-4 lg:p-6">
+          {!preset && <h3 className="heading text-2xl">{entry.team}</h3>}
+          <div className="flex flex-wrap items-center gap-x-3 text-base text-chalk-2">
+            <p>
+              You have <strong className="font-semibold text-chalk">{ft} free transfer{ft === 1 ? "" : "s"}</strong> and{" "}
+              <strong className="font-semibold text-chalk">£{bank.toFixed(1)}m</strong> for gameweek {entry.gw}.
             </p>
-          ) : (
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <div>
-                <h3 className="heading text-2xl">{entry.team}</h3>
-                <p className="text-sm text-chalk-2">
-                  {entry.manager}, planning from gameweek {entry.gw}
-                </p>
-              </div>
-              {entry.unknown.length > 0 && <p className="text-sm text-chalk">{entry.unknown.length} player(s) could not be matched.</p>}
-            </div>
-          )}
-          <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_0.8fr_1fr]">
-            <Segmented label="Free transfers (estimated)" value={ft} options={[0, 1, 2, 3, 4, 5].map((v) => ({ v, l: String(v) }))} onChange={(ft) => change({ ft })} />
-            <label className="block">
-              <span className="mb-1 block text-xs text-chalk-3">In the bank (£m)</span>
-              <input
-                type="number"
-                step={0.1}
-                min={0}
-                value={bank}
-                onChange={(e) => change({ bank: Number(e.target.value) })}
-                className="min-h-11 w-full rounded-md bg-stand-2 px-3 tab text-chalk focus:outline-none focus:ring-2 focus:ring-armband"
-              />
-            </label>
-            <Segmented label="Gameweeks ahead" value={horizon} options={[{ v: 3, l: "3" }, { v: 6, l: "6" }]} onChange={(horizon) => change({ horizon })} />
-            <Segmented label="Hits allowed in the plan" value={hits} options={[{ v: 0, l: "None" }, { v: 1, l: "1" }, { v: 2, l: "2" }, { v: 4, l: "4" }]} onChange={(hits) => change({ hits })} />
+            <button type="button" onClick={() => setPanel("settings")} className="min-h-11 text-chalk-2 underline decoration-chalk-3 underline-offset-4 hover:text-chalk">
+              Not right?
+            </button>
           </div>
-          <div className={cn("mt-3 grid gap-3", riskReady && "sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)]")}>
-            <div>
-              <label htmlFor={minBankId} className="mb-1 block text-xs text-chalk-3">
-                Keep in the bank at the end (£m)
-              </label>
-              <input
-                id={minBankId}
-                type="number"
-                step={0.5}
-                min={0}
-                value={minBank}
-                onChange={(e) => change({ minBank: Math.max(0, Number(e.target.value)) })}
-                aria-describedby="min-bank-note"
-                className="min-h-11 w-full rounded-md bg-stand-2 px-3 tab text-chalk focus:outline-none focus:ring-2 focus:ring-armband"
+          {entry.unknown.length > 0 && <p className="text-sm text-chalk">{entry.unknown.length} player(s) could not be matched.</p>}
+
+          <div className="mt-3 grid gap-x-8 gap-y-5 md:grid-cols-2">
+            <Segmented
+              label="How far ahead?"
+              hint={`Gameweeks ${entry.gw} to ${entry.gw + horizon - 1}`}
+              value={horizon}
+              options={[{ v: 3, l: "3 gameweeks" }, { v: 6, l: "6 gameweeks" }]}
+              onChange={(horizon) => change({ horizon })}
+            />
+            <Segmented
+              label="Extra transfers?"
+              hint="Each one beyond your free transfers costs 4 points"
+              value={hits}
+              options={[{ v: 0, l: "None" }, { v: 1, l: "Up to 1" }, { v: 2, l: "Up to 2" }, { v: 4, l: "Up to 4" }]}
+              onChange={(hits) => change({ hits })}
+            />
+          </div>
+          <div className="mt-5">
+            {chipOptions.length > 1 ? (
+              <Segmented
+                label="Use a chip?"
+                hint={chipHint}
+                fit
+                value={chip !== "none" ? chip : planChips ? "best" : "none"}
+                options={chipOptions}
+                onChange={(v) => change({ chip: v === "best" ? "none" : v, compare: v === "best" })}
               />
-              <p id="min-bank-note" className="mt-1 text-xs text-chalk-3">
-                Money saved for a move after GW{entry.gw + horizon - 1}
-              </p>
-            </div>
-            {riskReady && (
-              <div className="sm:pt-5">
-                <label className="flex min-h-11 cursor-pointer items-center gap-2 text-base text-chalk-2">
-                  <input type="checkbox" checked={steady} onChange={(e) => change({ steady: e.target.checked })} aria-describedby="steady-note" className="size-4 accent-chalk" />
-                  Prefer steady scorers
-                </label>
-                <p id="steady-note" className="text-xs text-chalk-3">
-                  Picks players whose points vary less from week to week. It costs about 1% of expected points; the points shown stay expected points.
-                </p>
-              </div>
+            ) : (
+              <p className="text-base text-chalk-2">{chipHint}</p>
             )}
           </div>
-          <div className="mt-3 grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
-            <Segmented label={`Chip in gameweek ${entry.gw}`} value={chip} options={chipOptions} onChange={(chip) => change({ chip })} />
-            <label className="flex min-h-11 cursor-pointer items-center gap-2 text-base text-chalk-2">
-              <input type="checkbox" checked={compare} onChange={(e) => change({ compare: e.target.checked })} className="size-4 accent-chalk" />
-              Plan my chips (about 30 s)
-            </label>
+
+          <div className="mt-5 flex flex-wrap gap-2">
+            <Toggle open={panel === "settings"} controls={panelId} onClick={() => setPanel(panel === "settings" ? null : "settings")}>
+              More settings{tweaks > 0 && ` (${tweaks} changed)`}
+            </Toggle>
+            {squadByLine.length > 0 && (
+              <Toggle open={panel === "players"} controls={panelId} onClick={() => setPanel(panel === "players" ? null : "players")}>
+                Keep or sell a player{keep.length + toSell.length > 0 && ` (${keep.length + toSell.length})`}
+              </Toggle>
+            )}
           </div>
-          {people && (
-            <div className="mt-4 border-t border-line pt-3">
-              <div className="text-xs text-chalk-3">Your players</div>
-              <p className="mt-1 text-sm text-chalk-2">Tap a player to keep him every week, again to sell him now, a third time to leave him to the plan.</p>
-              <ul className="mt-2 flex flex-wrap gap-2">
-                {squadByLine.map((id) => {
-                  const s = stateOf(id);
-                  return (
-                    <li key={id}>
-                      <button
-                        type="button"
-                        onClick={() => cycle(id)}
-                        aria-label={`${named(id)}: ${s === "keep" ? "kept every week" : s === "sell" ? "sold now" : "left to the plan"}`}
-                        className={cn(
-                          "flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm",
-                          s === "keep" ? "border-chalk bg-stand-2 text-chalk" : s === "sell" ? "border-flare bg-flare/15 text-chalk" : "border-transparent bg-stand-2 text-chalk-2 hover:text-chalk",
-                        )}
-                      >
-                        <span className="text-xs text-chalk-3">{people[id]?.pos ?? ""}</span>
-                        <span className="max-w-[8rem] truncate">{named(id)}</span>
-                        {s && <span className={cn("rounded-sm px-1 text-xs font-bold text-night", s === "keep" ? "bg-chalk" : "bg-flare")}>{s === "keep" ? "Keep" : "Sell"}</span>}
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-              {exclude.length > 0 && (
-                <div className="mt-3">
-                  <div className="text-xs text-chalk-3">Never buy</div>
-                  <ul className="mt-1 flex flex-wrap gap-2">
-                    {exclude.map((id) => (
+
+          <div id={panelId}>
+            {panel === "settings" && (
+              <div className="mt-3 grid items-start gap-x-8 gap-y-5 rounded-lg bg-night/40 p-4 md:grid-cols-2">
+                <Segmented
+                  label="Free transfers"
+                  hint="Worked out from your FPL history"
+                  value={ft}
+                  options={[0, 1, 2, 3, 4, 5].map((v) => ({ v, l: String(v) }))}
+                  onChange={(ft) => change({ ft })}
+                />
+                <Money label="In the bank (£m)" hint="What you can spend on top of your sales" step={0.1} value={bank} onChange={(bank) => change({ bank })} />
+                <Money
+                  label="Keep in the bank (£m)"
+                  hint={`Money you want left after GW${entry.gw + horizon - 1}`}
+                  step={0.5}
+                  value={minBank}
+                  onChange={(minBank) => change({ minBank })}
+                />
+                {riskReady && (
+                  <div>
+                    <label className="flex min-h-11 cursor-pointer items-center gap-3 text-base text-chalk">
+                      <input type="checkbox" checked={steady} onChange={(e) => change({ steady: e.target.checked })} aria-describedby={steadyId} className="size-5 accent-chalk" />
+                      Prefer steady scorers
+                    </label>
+                    <p id={steadyId} className="text-sm text-chalk-3">
+                      Fewer ups and downs from week to week, for about 1% fewer expected points
+                    </p>
+                  </div>
+                )}
+              </div>
+            )}
+            {panel === "players" && (
+              <div className="mt-3 rounded-lg bg-night/40 p-4">
+                <Segmented
+                  label="When I tap a player"
+                  hint={tap === "keep" ? "The plan will never sell the players you tap. Tap again to undo." : "The plan will sell the players you tap. Tap again to undo."}
+                  fit
+                  value={tap}
+                  options={[{ v: "keep", l: "Keep" }, { v: "sell", l: "Sell" }]}
+                  onChange={setTap}
+                />
+                <ul className="mt-4 flex flex-wrap gap-2">
+                  {squadByLine.map((id) => {
+                    const s = stateOf(id);
+                    return (
                       <li key={id}>
                         <button
                           type="button"
-                          onClick={() => change({ exclude: exclude.filter((i) => i !== id) })}
-                          aria-label={`Allow ${named(id)} again`}
-                          className="btn-2"
+                          onClick={() => mark(id)}
+                          aria-label={`${named(id)}: ${s === "keep" ? "kept every week" : s === "sell" ? "sold now" : "left to the plan"}`}
+                          className={cn(
+                            "flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm",
+                            s === "keep" ? "border-chalk bg-stand-2 text-chalk" : s === "sell" ? "border-flare bg-flare/15 text-chalk" : "border-transparent bg-stand-2 text-chalk-2 hover:text-chalk",
+                          )}
                         >
-                          <span className="max-w-[8rem] truncate line-through decoration-flare">{named(id)}</span>
-                          <X className="size-4 text-chalk-3" aria-hidden />
+                          <span className="text-xs text-chalk-3">{known[id]?.pos ?? ""}</span>
+                          <span className="max-w-[8rem] truncate">{named(id)}</span>
+                          {s && <span className={cn("rounded-sm px-1 text-xs font-bold text-night", s === "keep" ? "bg-chalk" : "bg-flare")}>{s === "keep" ? "Keep" : "Sell"}</span>}
                         </button>
                       </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
+                    );
+                  })}
+                </ul>
+              </div>
+            )}
+          </div>
+
+          {exclude.length > 0 && (
+            <div className="mt-4">
+              <div className="text-sm text-chalk-2">Never buy (press to allow again)</div>
+              <ul className="mt-2 flex flex-wrap gap-2">
+                {exclude.map((id) => (
+                  <li key={id}>
+                    <button
+                      type="button"
+                      onClick={() => change({ exclude: exclude.filter((i) => i !== id) })}
+                      aria-label={`Allow ${named(id)} again`}
+                      className="btn-2"
+                    >
+                      <span className="max-w-[8rem] truncate line-through decoration-flare">{named(id)}</span>
+                      <X className="size-4 text-chalk-3" aria-hidden />
+                    </button>
+                  </li>
+                ))}
+              </ul>
             </div>
           )}
           {changed && (
-            <p role="status" className="mt-4 text-sm text-chalk-2">
-              Settings changed. Select Plan transfers to update your recommendations.
+            <p role="status" className="mt-5 text-base text-chalk">
+              Settings changed. Press Plan transfers for a new plan.
             </p>
           )}
-          <button
-            onClick={() => runPlan(entry, current)}
-            disabled={busy !== null}
-            className="btn mt-4 w-full disabled:opacity-60 sm:w-auto"
-          >
+          <button onClick={() => runPlan(entry, current)} disabled={busy !== null} className={cn("btn w-full disabled:opacity-60 sm:w-auto", changed ? "mt-2" : "mt-5")}>
             {busy === "plan" ? "Planning" : "Plan transfers"}
           </button>
         </div>
@@ -339,7 +439,7 @@ export function MyTeam({ teams, riskReady, preset }: { teams: TeamLook; riskRead
       {busy === "plan" && (
         <div className="rounded-lg bg-stand p-4" aria-live="polite">
           <p className="text-base text-chalk">
-            {compare && chip === "none" && (entry?.chips_left?.length ?? 0) > 0
+            {planChips && chip === "none"
               ? "Searching every legal squad for the best transfers, then the best weeks for your chips. This can take half a minute."
               : "Searching every legal squad for the best transfers. This takes a few seconds."}
           </p>
@@ -350,29 +450,36 @@ export function MyTeam({ teams, riskReady, preset }: { teams: TeamLook; riskRead
       )}
 
       {plan && (
-        <div className="space-y-4">
+        <div ref={answer} className="scroll-mt-6 space-y-4 lg:scroll-mt-24">
           {plan.note && <p className="text-base text-chalk">{plan.note}</p>}
+          <PlanSummary plan={plan} people={plan.people} />
           {plan.status !== "optimal" && (
             <p className="text-sm text-chalk-3">
               {plan.proven_gap != null
-                ? `Best plan found within the time limit: no plan can beat it by more than ${(plan.proven_gap * 100).toFixed(1)}%. A shorter horizon solves faster.`
-                : "Best plan found within the time limit: the solver stopped before proving it optimal, so a slightly better plan may exist. A shorter horizon solves faster."}
+                ? `The search ran out of time: a better plan may exist, by ${(plan.proven_gap * 100).toFixed(1)}% at most. Planning 3 gameweeks is quicker.`
+                : "The search ran out of time: a slightly better plan may exist. Planning 3 gameweeks is quicker."}
             </p>
           )}
+          <h3 className="heading pt-4 text-2xl text-chalk">Your team each gameweek</h3>
           <PlanView plan={plan} people={plan.people} teams={teams} gws={plan.gws} onExclude={busy === null ? excludeAndPlan : undefined} />
           {plan.chip_plan && <ChipPlan data={plan.chip_plan} people={plan.people} teams={teams} gws={plan.gws} />}
           {!plan.chip_plan && !plan.chips && (entry?.chips_left ?? []).some((c) => c.start <= plan.gws[plan.gws.length - 1]) && (
-            <p className="rounded-lg bg-stand p-4 text-base text-chalk-2">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-stand p-4 lg:px-6">
+              <p className="text-base text-chalk-2">
               {(() => {
                 const last = plan.gws[plan.gws.length - 1];
                 const soon = (entry?.chips_left ?? []).filter((c) => c.stop <= last);
                 const names = [...new Set(soon.map((c) => CHIP_NAME[c.name] ?? c.name))].join(", ");
                 return soon.length
                   ? `${names} expire${soon.length > 1 ? "" : "s"} after GW${Math.max(...soon.map((c) => c.stop))}, inside this plan. `
-                  : "You have chips left to play. ";
+                  : "You have chips to play in these gameweeks. ";
               })()}
-              Tick “Plan my chips” to find the best week for each.
-            </p>
+              Want to know the best week for each?
+              </p>
+              <button type="button" onClick={planWithChips} disabled={busy !== null} className="btn-2">
+                Find the best weeks (about 30 s)
+              </button>
+            </div>
           )}
           {!plan.chip_plan && plan.chips && Object.keys(plan.chips).length > 0 && (
             <div className="rounded-lg bg-stand p-4">

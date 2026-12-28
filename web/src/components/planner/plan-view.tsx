@@ -61,7 +61,7 @@ export function PlanView({
             >
               <span className="text-base font-semibold">GW{w.gw}</span>
               <span className="text-xs font-normal text-chalk-2">
-                {!showTransfers ? `${w.xp.toFixed(1)} pts` : w.chip ? CHIP[w.chip] ?? w.chip : isNew(i, w) ? "New squad" : w.transfers ? `${w.transfers} transfer${w.transfers > 1 ? "s" : ""}` : "Roll"}
+                {!showTransfers ? `${w.xp.toFixed(1)} pts` : w.chip ? CHIP[w.chip] ?? w.chip : isNew(i, w) ? "New squad" : w.transfers ? `${w.transfers} transfer${w.transfers > 1 ? "s" : ""}` : "No transfer"}
                 {showTransfers && w.hits ? `, −${w.hits * 4}` : ""}
               </span>
             </button>
@@ -115,17 +115,18 @@ export function PlanView({
               </div>
             </div>
           )}
-          {moves && !week.chip && week.in.length === 0 && plan.plan.length > 1 && <p className="text-chalk-2">No transfer: roll the free transfer.</p>}
+          {moves && onExclude && week.in.length > 0 && <p className="text-sm text-chalk-3">Not a player you want? The cross plans again without them.</p>}
+          {moves && !week.chip && week.in.length === 0 && plan.plan.length > 1 && <p className="text-chalk-2">No transfer this week: a free transfer you do not use is kept, up to five.</p>}
           <dl className="grid grid-cols-2 gap-y-1 border-t border-line pt-3 text-chalk-2">
             <dt>Captain</dt>
             <dd className="truncate text-right text-chalk">{name(week.captain)}</dd>
-            <dt>Vice</dt>
+            <dt>Vice-captain</dt>
             <dd className="truncate text-right text-chalk">{name(week.vice)}</dd>
             {showTransfers && (
               <>
                 <dt>Free transfers</dt>
                 <dd className="text-right tab text-chalk">{week.ft}</dd>
-                <dt>Hits</dt>
+                <dt>Points spent</dt>
                 <dd className="text-right tab text-chalk">{week.hits ? `−${week.hits * 4}` : "0"}</dd>
               </>
             )}

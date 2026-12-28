@@ -868,7 +868,7 @@
         background-color: transparent;
         animation: topbar linear both;
         animation-timeline: scroll(root);
-        animation-range: 0 10rem;
+        animation-range: 0 2.5rem; /* black before the first title reaches it: text showed through the menu */
       }
     }
   }
@@ -975,7 +975,7 @@
 
 @keyframes topbar {
   to {
-    background-color: rgb(0 0 0 / 0.92);
+    background-color: #000;
   }
 }
 

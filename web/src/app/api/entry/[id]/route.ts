@@ -132,6 +132,13 @@ export async function GET(_req: Request, ctx: RouteContext<"/api/entry/[id]">) {
         chips_available: [...new Set(available)],
         chips_left: left,
         chips_used: used,
+        // the planner names the players before any plan
+        people: Object.fromEntries(
+          squad.flatMap((el) => {
+            const p = players.get(el);
+            return p ? [[el, { name: p.name, team: p.team, pos: p.pos, price: p.price, photo: p.photo, xp: p.xp ?? [] }]] : [];
+          }),
+        ),
         // lot 4: the season so far, the last team picked and the squad's projections
         summary: { points: entry.points, ...entry.ranks, value: (last?.value ?? 0) / 10 },
         // while a gameweek is played, FPL's history row stays at 0 points: the entry's live summary has the running figures

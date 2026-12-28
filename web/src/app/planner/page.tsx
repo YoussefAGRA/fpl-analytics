@@ -57,13 +57,13 @@ export default function PlannerPage() {
     <>
       <PageTitle
         title="Planner"
-        sub={`Transfers solved exactly over gameweeks ${meta.horizon[0]} to ${meta.horizon.at(-1)}: budget, three per club, formations, free transfers, hits and selling prices all respected`}
+        sub={`Who to sell, who to buy and who to captain, from gameweek ${meta.horizon[0]} to ${meta.horizon.at(-1)}`}
       >
         <ProjectionsDate />
       </PageTitle>
       <SectionTabs group="team" />
 
-      <Section title="My team" sub="Load your squad and get the transfer plan that maximises projected points, hits included" id="my-team" className="mt-0 lg:mt-0">
+      <Section title="My team" sub="Press Plan transfers: the choices already made suit most teams" id="my-team" className="mt-0 lg:mt-0">
         <MyTeam teams={look} riskReady={riskReady} />
       </Section>
 
@@ -75,7 +75,7 @@ export default function PlannerPage() {
         <>
           <Section
             title="Chip calendar"
-            sub="Double and blank gameweeks in the window, and how much a Free Hit team could score in each"
+            sub="Chips pay most when clubs play twice (a double) or not at all (a blank)"
             id="chips"
           >
             <div className="scroll-x">
@@ -84,7 +84,7 @@ export default function PlannerPage() {
                   <li key={s.gw} className="rounded-lg bg-stand p-3 lg:p-4">
                     <div className="heading text-xl">GW{s.gw}</div>
                     <div className="text-xs text-chalk-3">{s.fixtures} matches</div>
-                    <div className="mt-2 text-xs text-chalk-3">Free Hit XI</div>
+                    <div className="mt-2 text-xs text-chalk-3">Best team, points</div>
                     <div className="num mt-1 text-2xl text-chalk">{num(s.free_hit_xp)}</div>
                     {s.doubles.length > 0 && (
                       <div className="mt-2">
@@ -168,7 +168,7 @@ export default function PlannerPage() {
 
           <Section
             title="Wildcard draft"
-            sub={`The best £${planner.budget.toFixed(1)}m squad from scratch, with its own transfer plan for the following weeks`}
+            sub={`Playing your Wildcard? This is the best squad for £${planner.budget.toFixed(1)}m, and the transfers to make after it`}
             id="wildcard"
           >
             {planner.wildcard.plan?.length ? (
@@ -178,7 +178,7 @@ export default function PlannerPage() {
             )}
           </Section>
 
-          <Section title="Free Hit, week by week" sub="The best one-week team for each gameweek, on the full budget" id="free-hit">
+          <Section title="Free Hit, week by week" sub="Playing your Free Hit? This is the best team for a single gameweek, on the full budget" id="free-hit">
             {fhPlans.length ? <PlanView plan={freeHit} people={people} teams={look} gws={planner.gws} showTransfers={false} /> : <EmptyNote>No Free Hit drafts in this snapshot.</EmptyNote>}
           </Section>
         </>

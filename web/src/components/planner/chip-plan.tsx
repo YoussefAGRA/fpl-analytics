@@ -93,10 +93,9 @@ export function ChipPlan({ data, people, teams, gws }: { data: ChipPlanData; peo
         </table>
       </div>
       <p className="mt-2 text-xs text-chalk-3">
-        Each cell: extra expected points of that chip in that week alone, against the plan without chips (a Wildcard: over the whole window). White: the
-        recommended week, chosen by solving the full plan with the chips in place. A dot: outside the chip&apos;s window. A dash: not
-        estimated (a Wildcard that can wait).
-        {waits.length > 0 && " Chips that can wait are only placed on a double or a blank gameweek: their value later is beyond the six-week projections."}
+        Extra points expected from playing that chip that week; for a Wildcard, over all these weeks. White: the week to play it. A dot: the chip is
+        not open that week. A dash: not worked out, because this Wildcard can wait.
+        {waits.length > 0 && " Chips that can wait are only advised for a double or blank gameweek, where they usually pay more."}
       </p>
 
       {data.alternatives.length > 0 && (

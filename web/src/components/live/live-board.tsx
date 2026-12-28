@@ -1,11 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { RefreshCw } from "lucide-react";
+import { PullRefresh } from "./pull-refresh";
 import { Section, PageTitle } from "@/components/bits";
 import { checkedAt, rememberRanks, useOfficialRanks } from "@/components/official-ranks";
 import { EntryBar, saveEntry, useEntry } from "@/components/entry";
 import { CHIPS, fmt, UpdatedBar, useRefresh, type Club } from "@/components/live/parts";
-import { loadLive } from "./load";
+import { LiveLoadError, loadLive } from "./load";
 import { Standings } from "./standings";
 import { LiveSquad } from "./live-squad";
 import styles from "./score.module.css";
@@ -52,19 +54,39 @@ export function LiveBoard({ clubs }: { clubs: Record<number, Club> }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchLive = useCallback(async (entryId: string) => {
+  const [retryId, setRetryId] = useState<string | null>(null);
+  const request = useRef<{ id: string; controller: AbortController } | null>(null);
+  useEffect(() => () => {
+    request.current?.controller.abort();
+    request.current = null;
+  }, []);
+  const fetchLive = useCallback(async (entryId: string, manual = false) => {
+    if (request.current?.id === entryId) return false;
+    request.current?.controller.abort();
+    const controller = new AbortController();
+    request.current = { id: entryId, controller };
     setBusy(true);
     try {
-      const data = await loadLive(entryId);
+      const data = await loadLive(entryId, {
+        signal: AbortSignal.any([controller.signal, AbortSignal.timeout(25_000)]), refresh: manual,
+      });
+      if (controller.signal.aborted) return false;
       rememberRanks(data.id, data);
       setView(data);
+      setRetryId(null);
       setError(null);
       return true;
     } catch (err) {
-      setError((err as Error).message);
+      if (controller.signal.aborted) return false;
+      setRetryId(err instanceof LiveLoadError && err.status < 500 ? null : entryId);
+      setError(err instanceof TypeError || (err as Error).name === "TimeoutError"
+        ? "Couldn’t reach FPL. Check your connection and try again." : (err as Error).message);
       return false;
     } finally {
-      setBusy(false);
+      if (request.current?.controller === controller) {
+        request.current = null;
+        setBusy(false);
+      }
     }
   }, []);
 
@@ -81,12 +103,32 @@ export function LiveBoard({ clubs }: { clubs: Record<number, Club> }) {
     return () => window.clearTimeout(t);
   }, [saved, fetchLive]);
 
+  // A failed cold start has no gameweek clock to drive the usual polling.
+  useEffect(() => {
+    if (view || busy || !saved || retryId !== saved) return;
+    const retry = () => {
+      if (navigator.onLine && document.visibilityState === "visible") void fetchLive(saved);
+    };
+    const timer = window.setTimeout(retry, 30_000);
+    window.addEventListener("online", retry);
+    document.addEventListener("visibilitychange", retry);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("online", retry);
+      document.removeEventListener("visibilitychange", retry);
+    };
+  }, [view, busy, retryId, saved, fetchLive]);
+
   const viewId = view?.id;
   const ranks = useOfficialRanks(viewId, view);
   const refresh = useCallback(() => {
     if (viewId != null) void fetchLive(String(viewId));
   }, [viewId, fetchLive]);
-  useRefresh(view, busy, refresh);
+  const manual = useCallback(() => {
+    const id = viewId == null ? saved : String(viewId);
+    if (id) void fetchLive(id, true);
+  }, [viewId, saved, fetchLive]);
+  useRefresh(view, busy, refresh, true);
 
   async function follow(id: string) {
     const ok = await fetchLive(id);
@@ -102,21 +144,26 @@ export function LiveBoard({ clubs }: { clubs: Record<number, Club> }) {
 
   return (
     <div>
+      {!busy && (view || saved) && <PullRefresh refresh={manual} />}
       {!view && <>
-        <PageTitle title="Live" sub="Follow your points, automatic substitutions and mini-league. Scores refresh every minute during matches." />
+        <PageTitle title="Live" sub="Follow your points, automatic substitutions and mini-league. Scores refresh automatically during matches." />
         {entry}
       </>}
-      {error && <p role="alert" className="mb-4 rounded-lg bg-flare/16 px-4 py-3 text-base text-chalk">{error}</p>}
+      {error && <p role="alert" className="mb-4 rounded-lg bg-flare/16 px-4 py-3 text-base text-chalk">{error}{view && " Showing the last available scores."}</p>}
       {view && c && <>
         <div className={cn(styles.boards, "-mt-3 grid items-start gap-6 lg:mt-0 lg:grid-cols-2 lg:gap-8")}>
           <section aria-labelledby="live-team" className="min-w-0">
             <div className="mb-2 flex items-center justify-between gap-2 lg:min-h-11">
-              <h1 id="live-team" className="heading truncate text-2xl lg:text-3xl">{view.team}</h1>
+              <h1 id="live-team" className="heading mr-auto truncate text-2xl lg:text-3xl">{view.team}</h1>
               <span className="shrink-0 text-sm font-semibold text-chalk-2">
                 {view.chip && <span className="mr-2 text-signal">{CHIPS[view.chip] ?? view.chip}</span>}
                 {view.anyLive && <span className="mr-1.5 inline-block size-2 rounded-full bg-signal" />}
                 GW {view.gw}
               </span>
+              <button type="button" className="grid size-11 shrink-0 place-items-center rounded-full bg-stand text-chalk-2 hover:text-chalk max-lg:-my-1.5"
+                aria-label="Refresh live scores and ranks" onClick={manual} disabled={busy}>
+                <RefreshCw aria-hidden size={17} className={busy ? "animate-spin text-signal" : ""} />
+              </button>
             </div>
             <LiveSquad key={view.id} view={view} clubs={clubs} />
             <div className="mt-3 flex flex-wrap justify-evenly gap-2 text-sm text-chalk-2" aria-label="Players">
@@ -134,7 +181,8 @@ export function LiveBoard({ clubs }: { clubs: Record<number, Club> }) {
                 {entry}
               </div>
             </details>
-            <UpdatedBar view={view} busy={busy} onRefresh={refresh} />
+            <UpdatedBar view={view} busy={busy} onRefresh={manual} livePage />
+            <p className="mt-1 text-xs text-chalk-3">Official ranks update when FPL publishes them.</p>
           </section>
           <Standings key={view.id} view={view} clubs={clubs} />
         </div>

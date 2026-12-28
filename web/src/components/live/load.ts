@@ -4,16 +4,23 @@ import type { LiveView } from "@/lib/live";
 // in this tab only, and fall back to a fresh read if navigation was interrupted.
 let handoff: { id: string; view: LiveView; expires: number } | null = null;
 
-export async function loadLive(id: string, navigation?: { signal: AbortSignal }): Promise<LiveView> {
+export class LiveLoadError extends Error {
+  constructor(message: string, readonly status: number) { super(message); }
+}
+
+export async function loadLive(id: string, options?: { signal?: AbortSignal; handoff?: boolean; refresh?: boolean }): Promise<LiveView> {
   const pending = handoff;
   handoff = null;
-  if (!navigation && pending?.id === id && pending.expires > Date.now()) return pending.view;
+  if (!options?.handoff && !options?.refresh && pending?.id === id && pending.expires > Date.now()) return pending.view;
 
-  const response = await fetch(`/api/live/${id}`, { cache: "no-store", signal: navigation?.signal });
+  const response = await fetch(`/api/live/${id}`, {
+    cache: "no-store", signal: options?.signal,
+    headers: options?.refresh ? { "X-Live-Refresh": "1" } : undefined,
+  });
   const data = await response.json().catch(() => null);
   if (!response.ok || data?.id !== Number(id)) {
-    throw new Error(data?.error ?? "Could not load that team. Try again shortly.");
+    throw new LiveLoadError(data?.error ?? "Could not load that team. Try again shortly.", response.status);
   }
-  if (navigation && !navigation.signal.aborted) handoff = { id, view: data, expires: Date.now() + 15_000 };
+  if (options?.handoff && !options.signal?.aborted) handoff = { id, view: data, expires: Date.now() + 15_000 };
   return data;
 }

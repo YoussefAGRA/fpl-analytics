@@ -2,11 +2,11 @@ import "server-only";
 import type { OfficialRanks } from "./types";
 import type { FplFixture, FplLiveElement, FplPick } from "./live";
 
-// Read-through cache for the public FPL API (lot 8). Live views poll every minute: each server instance asks FPL at
+// Read-through cache for the public FPL API (lot 8). Live views share requests. Each server instance asks FPL at
 // most once per key and time-to-live, and concurrent requests share one call. Nothing is written anywhere.
 const FPL = "https://fantasy.premierleague.com/api";
 const HEADERS = { "User-Agent": "FPL Edge (live scores)", Accept: "application/json" };
-const memo = new Map<string, { at: number; until: number; value: Promise<unknown> }>();
+const memo = new Map<string, { at: number; until: number; pending: boolean; value: Promise<unknown> }>();
 const MAX_KEYS = 3000;
 
 export class FplError extends Error {
@@ -26,19 +26,19 @@ async function get<T>(path: string): Promise<T> {
 export function cached<T>(key: string, maxAge: number, load: () => Promise<T>): Promise<T> {
   const now = Date.now();
   const hit = memo.get(key);
-  if (hit && now - hit.at < maxAge * 1000) return hit.value as Promise<T>;
+  if (hit && (hit.pending || now - hit.at < maxAge * 1000)) return hit.value as Promise<T>;
   if (memo.size >= MAX_KEYS) prune(now);
   const value = load();
-  const slot = { at: now, until: now + maxAge * 1000, value };
+  const slot = { at: now, until: now + maxAge * 1000, pending: true, value };
   memo.delete(key); // so that the newest answers are last
   memo.set(key, slot);
-  value.catch(() => memo.get(key) === slot && memo.delete(key)); // a failed call is not remembered
+  value.then(() => { slot.pending = false; }, () => memo.get(key) === slot && memo.delete(key)); // a failed call is not remembered
   return value;
 }
 
 /** drop what has expired, then the oldest answers if that is not enough */
 function prune(now: number) {
-  for (const [k, v] of memo) if (v.until <= now) memo.delete(k);
+  for (const [k, v] of memo) if (!v.pending && v.until <= now) memo.delete(k);
   for (const k of memo.keys()) {
     if (memo.size < MAX_KEYS * 0.8) break;
     memo.delete(k);
@@ -94,10 +94,11 @@ export const bootstrap = () =>
     };
   });
 
-export const gwFixtures = (gw: number) => cached(`fixtures:${gw}`, 30, () => get<FplFixture[]>(`/fixtures/?event=${gw}`));
+const LIVE_TTL = 10;
+export const gwFixtures = (gw: number, maxAge = LIVE_TTL) => cached(`fixtures:${gw}`, maxAge, () => get<FplFixture[]>(`/fixtures/?event=${gw}`));
 
-export const gwLive = (gw: number) =>
-  cached(`live:${gw}`, 30, async () => {
+export const gwLive = (gw: number, maxAge = LIVE_TTL) =>
+  cached(`live:${gw}`, maxAge, async () => {
     const r = await get<{ elements: FplLiveElement[] }>(`/event/${gw}/live/`);
     return new Map(r.elements.map((e) => [e.id, e]));
   });
@@ -137,7 +138,7 @@ export type Entry = {
 };
 
 /** Live and My Team share the same rank source and freshness window. */
-export const entry = (id: number, maxAge = 30) =>
+export const entry = (id: number, maxAge = LIVE_TTL) =>
   cached<Entry>(`entry:${id}`, maxAge, async () => {
     const e = await get<RawEntry>(`/entry/${id}/`);
     return {

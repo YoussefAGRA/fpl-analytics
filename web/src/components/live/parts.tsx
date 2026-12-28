@@ -23,7 +23,11 @@ export const clock = (iso: string) => new Intl.DateTimeFormat("en-GB", { hour: "
 export function status(p: LivePlayer, matches: Map<number, LiveMatch>): { text: string; live: boolean } {
   const own = p.matches.map((id) => matches.get(id)).filter((m): m is LiveMatch => m != null);
   const playing = own.find((m) => m.state === "live");
-  if (playing) return { text: `Live ${playing.minutes}'`, live: true };
+  if (playing) {
+    const minutes = p.appearance?.minutes ?? (own.length === 1 ? p.minutes : 0);
+    const live = p.appearance?.active ?? (minutes > 0 && playing.minutes <= minutes + 2);
+    return { text: `${live ? "Live " : ""}${minutes}'`, live };
+  }
   const next = own.find((m) => m.state === "upcoming");
   if (next && p.minutes === 0) return { text: kickoffLabel(next.kickoff), live: false };
   if (p.state === "blank") return { text: "No match", live: false };
@@ -55,7 +59,7 @@ export function LivePitch({ view, clubs, matches }: { view: LiveView; clubs: Rec
     const time = status(p, matches);
     const fixtures = remaining(p, matches, clubs);
     // In a double gameweek keep any points already earned beside the remaining fixture.
-    const waiting = fixtures.length > 0 && !time.live && !p.minutes && !p.points;
+    const waiting = fixtures.length > 0 && p.state !== "live" && !p.minutes && !p.points;
     const next = fixtures[waiting ? 1 : 0];
     const points = p.counting ? p.points * Math.max(1, p.mult) : p.points;
     return (
@@ -69,10 +73,10 @@ export function LivePitch({ view, clubs, matches }: { view: LiveView; clubs: Rec
         change={p.sub === "in" ? "On" : p.sub === "out" ? "Off" : undefined}
         badges={<Returns player={p} />}
         fixture={waiting ? <Fixture match={fixtures[0]} /> : undefined}
-        status={{ live: time.live, text: next ? <Fixture match={next} /> : waiting ? fixtures[0].time : time.text }}
+        status={{ live: time.live, text: p.state === "live" ? time.text : next ? <Fixture match={next} /> : waiting ? fixtures[0].time : time.text }}
         onInspect={() => setSelected(p.id)}
         description={[p.name, p.pos, playedOpponents(p, matches, clubs), p.captain ? (p.mult === 3 ? "triple captain" : "captain") : p.vice ? "vice-captain" : "",
-          p.sub === "in" ? "came on" : p.sub === "out" ? "went off" : "", !fixtures.length || time.live ? time.text : "",
+          p.sub === "in" ? "came on" : p.sub === "out" ? "went off" : "", !fixtures.length || p.state === "live" ? time.text : "",
           `${points} points${p.counting ? "" : " on bench"}`, ...scoring(p.breakdown, p.bonus),
           ...fixtures.map((m) => m.description)].filter(Boolean).join(", ")}
       />
@@ -92,42 +96,47 @@ export function LivePitch({ view, clubs, matches }: { view: LiveView; clubs: Rec
   );
 }
 
-/**
- * Reads again every minute while a match is on; otherwise once, a minute after the next kick-off (if within a day).
- * A tab in the background waits, and catches up when it comes back. `busy` re-arms the timer after each attempt, so
- * that one refusal from FPL does not end the updates.
- */
-export function useRefresh(view: { anyLive: boolean; nextKickoff: string | null; updated: string } | null, busy: boolean, refresh: () => void) {
+const LIVE_SECONDS = 15;
+
+/** Check for delayed starts, final corrections and rollover even between matches. */
+export function useRefresh(view: { anyLive: boolean; nextKickoff: string | null; updated: string } | null,
+  busy: boolean, refresh: () => void, livePage = false) {
   useEffect(() => {
     if (!view || busy) return;
-    let delay: number | null = null;
-    if (view.anyLive) delay = 60_000;
-    else if (view.nextKickoff) {
-      const wait = Date.parse(view.nextKickoff) + 60_000 - Date.now();
-      if (wait < 86_400_000) delay = Math.max(wait, 60_000);
-    }
-    if (delay == null) return;
-    const timer = window.setTimeout(() => {
-      if (document.visibilityState === "visible") refresh();
-    }, delay);
+    const interval = livePage ? LIVE_SECONDS * 1000 : 60_000;
+    const kickoff = view.nextKickoff ? Date.parse(view.nextKickoff) : NaN;
+    const untilStart = kickoff + 5000 - Date.now();
+    const idle = livePage ? 300_000 : Infinity;
+    const delay = view.anyLive ? interval : Number.isFinite(untilStart)
+      ? Math.min(idle, untilStart > 0 ? untilStart : interval) : idle;
+    const visible = () => document.visibilityState === "visible" && navigator.onLine;
+    let overdue = false;
+    const timer = Number.isFinite(delay) && delay < 86_400_000
+      ? window.setTimeout(() => { if (visible()) refresh(); else overdue = true; }, delay) : undefined;
     const onShow = () => {
-      if (document.visibilityState === "visible" && Date.now() - Date.parse(view.updated) > 60_000) refresh();
+      if (visible() && (overdue || Date.now() - Date.parse(view.updated) >= interval)) refresh();
     };
+    const online = () => { if (visible()) refresh(); };
     document.addEventListener("visibilitychange", onShow);
+    window.addEventListener("pageshow", onShow);
+    window.addEventListener("online", online);
     return () => {
       window.clearTimeout(timer);
       document.removeEventListener("visibilitychange", onShow);
+      window.removeEventListener("pageshow", onShow);
+      window.removeEventListener("online", online);
     };
-  }, [view, busy, refresh]);
+  }, [view, busy, refresh, livePage]);
 }
 
 /** when the figures were read, when they will be read again, and a button to do it now */
-export function UpdatedBar({ view, busy, onRefresh }: { view: { anyLive: boolean; finished: boolean; updated: string }; busy: boolean; onRefresh: () => void }) {
+export function UpdatedBar({ view, busy, onRefresh, livePage }: { livePage?: boolean; view: { anyLive: boolean; finished: boolean; updated: string }; busy: boolean; onRefresh: () => void }) {
   return (
     <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
       <p className="text-xs text-chalk-3" aria-live="polite">
-        Updated {clock(view.updated)}
-        {view.anyLive ? " · refreshes every minute while matches are on" : view.finished ? "" : " · refreshes at the next kick-off"}
+        {livePage ? "Checked" : "Updated"} {clock(view.updated)}
+        {view.anyLive ? livePage ? ` · every ${LIVE_SECONDS}s during matches` : " · refreshes every minute while matches are on"
+          : view.finished ? livePage ? " · checking for corrections" : "" : " · refreshes at the next kick-off"}
       </p>
       <button
         type="button"

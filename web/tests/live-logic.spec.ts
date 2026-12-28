@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import {
+  appearance,
   bonusAwarded,
   bonusFromBps,
   liveTotal,
@@ -198,4 +199,34 @@ test("a live hit counts once across the closed week, summary and pending picks f
   const missing = { ...entry, points: null };
   expect(seasonTotal(missing, pending, 15)).toBe(992);
   expect(seasonTotal(missing, { ...pending, rank: 42, total_points: 977 }, 0)).toBe(977);
+});
+
+test("the fixture clock never replaces an individual's minutes", () => {
+  const match = fixture({ minutes: 85 });
+  const player = (minutes: number, starts = 1) => ({
+    id: 10, stats: { minutes, starts, total_points: 2, bonus: 0 }, explain: [],
+  });
+  expect(appearance([match], player(65))).toEqual({ minutes: 65, active: false });
+  expect(appearance([match], player(0, 0))).toEqual({ minutes: 0, active: false });
+  expect(appearance([match], player(18, 0))).toEqual({ minutes: 18, active: true });
+  expect(appearance([match], player(84))).toEqual({ minutes: 84, active: true });
+  const sentOff = { ...player(85), explain: [{ fixture: 1, stats: [{ identifier: "red_cards", value: 1, points: -3 }] }] };
+  expect(appearance([match], sentOff)?.active).toBe(false);
+  const double = [fixture({ id: 2, finished: true }), match];
+  expect(appearance(double, player(90))).toEqual({ minutes: 0, active: false });
+  const minutes = (value: number) => [{ identifier: "minutes", value, points: 2 }];
+  expect(appearance(double, { ...player(155), explain: [
+    { fixture: 2, stats: minutes(90) }, { fixture: 1, stats: minutes(65) },
+  ] })).toEqual({ minutes: 65, active: false });
+});
+
+test("playing count excludes withdrawn and unused players without early autosubs", () => {
+  const { players, picks } = team({
+    2: { state: "live", minutes: 65, appearance: { minutes: 65, active: false } },
+    3: { state: "live", minutes: 0, points: 0, appearance: { minutes: 0, active: false } },
+    4: { state: "live", minutes: 12, appearance: { minutes: 12, active: true } },
+  });
+  const scored = scoreTeam(picks, null, players, LINES);
+  expect(scored.counts).toEqual({ done: 9, live: 1, upcoming: 1 });
+  expect(scored.subs).toEqual([]);
 });

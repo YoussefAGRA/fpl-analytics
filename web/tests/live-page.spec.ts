@@ -99,7 +99,7 @@ test("one refusal from FPL does not end the updates", async ({ page }) => {
   await page.route("**/api/live/*", (r) => {
     calls += 1;
     if (calls === 2) return r.fulfill({ status: 502, json: { error: "The FPL website did not answer." } });
-    return r.fulfill({ json: { ...view, net: calls === 1 ? 46 : 51 } });
+    return r.fulfill({ json: { ...view, points: calls === 1 ? 50 : 55, net: calls === 1 ? 46 : 51 } });
   });
   await page.clock.install({ time: new Date(view.updated) });
   await page.addInitScript(() => window.localStorage.setItem("fpl-edge:entry", "123"));
@@ -107,10 +107,10 @@ test("one refusal from FPL does not end the updates", async ({ page }) => {
   await page.clock.runFor(1000);
   const head = page.locator("section", { has: page.locator("#live-team") });
   await expect(head).toContainText("46");
-  await page.clock.runFor(61_000);
+  await page.clock.runFor(16_000);
   await expect(page.locator("p[role=alert]")).toContainText("did not answer");
   await expect(head).toContainText("46"); // the last figures stay
-  await page.clock.runFor(61_000);
+  await page.clock.runFor(16_000);
   await expect(page.locator("p[role=alert]")).toHaveCount(0);
   await page.clock.runFor(2000); // the figures count up
   await expect(head).toContainText("51");
@@ -395,4 +395,97 @@ test("a packed card preserves the bonus, armband and return counts beside a seco
   await expect(details).toContainText("Defensive contribution 12");
   await expect(details).toContainText("Goal ×2");
   await expect(details).not.toContainText("provisional");
+});
+
+test("cards and details use personal minutes, including zero on the bench", async ({ page }) => {
+  const team = players.map(p => p.id === 5 ? { ...p, name: "João Pedro", minutes: 65, appearance: { minutes: 65, active: false } }
+    : p.id === 15 ? { ...p, minutes: 0, points: 0, appearance: { minutes: 0, active: false } } : p);
+  await page.route("**/api/live/123", r => r.fulfill({ json: { ...view, players: team,
+    matches: view.matches.map(m => m.state === "live" ? { ...m, minutes: 85 } : m) } }));
+  await page.addInitScript(() => localStorage.setItem("fpl-edge:entry", "123"));
+  await page.goto("/live");
+  const pitch = page.locator("[data-pitch-card]");
+  const sub = pitch.filter({ hasText: "João Pedro" });
+  await expect(page.locator("#live-matches")).toContainText("Live 85'");
+  await expect(sub.getByText("65'", { exact: true })).toBeVisible();
+  await expect(pitch.filter({ hasText: "Fwd D" }).getByText("0'", { exact: true })).toBeVisible();
+  await expect(pitch.filter({ hasText: "Fwd D" })).not.toHaveAttribute("data-live");
+  await sub.click();
+  await expect(page.getByRole("dialog")).toContainText("65'");
+  await expect(page.getByRole("dialog")).not.toContainText("Live 85'");
+});
+
+test("automatic polling checks rank, pauses when hidden and catches up on return", async ({ page }) => {
+  let calls = 0;
+  await page.clock.install({ time: new Date(view.updated) });
+  await page.route("**/api/live/123", r => {
+    calls++;
+    return r.fulfill({ json: { ...view, rank: 120000 + calls, rankCheckedAt: new Date(Date.parse(view.updated) + calls * 15000).toISOString() } });
+  });
+  await page.addInitScript(() => localStorage.setItem("fpl-edge:entry", "123"));
+  await page.goto("/live");
+  const rank = page.getByRole("button", { name: /Overall rank/ });
+  await expect(rank).toContainText("120,001");
+  await page.clock.runFor(16_000);
+  await expect(rank).toContainText("120,002");
+  const visibility = (value: string) => page.evaluate(v => {
+    Object.defineProperty(document, "visibilityState", { value: v, configurable: true });
+    document.dispatchEvent(new Event("visibilitychange"));
+  }, value);
+  await visibility("hidden");
+  await page.clock.runFor(35_000);
+  expect(calls).toBe(2);
+  await visibility("visible");
+  await expect(rank).toContainText("120,003");
+  await page.evaluate(() => window.dispatchEvent(new Event("online")));
+  await expect(rank).toContainText("120,004");
+});
+
+test("pull down from the top refreshes once, other gestures do nothing", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "touch only");
+  const calls: (string | undefined)[] = [];
+  await page.route("**/api/live/123", r => {
+    calls.push(r.request().headers()["x-live-refresh"]);
+    return r.fulfill({ json: { ...view, points: 50 + calls.length } });
+  });
+  await page.addInitScript(() => localStorage.setItem("fpl-edge:entry", "123"));
+  await page.goto("/live", { waitUntil: "networkidle" });
+  const drag = async (dx: number, dy: number) => page.evaluate(([dx, dy]) => {
+    const target = document.querySelector("#live-team")!;
+    const fire = (type: string, x: number, y: number) => target.dispatchEvent(new TouchEvent(type, {
+      bubbles: true, cancelable: true, touches: type === "touchend" ? [] :
+        [new Touch({ identifier: 1, target, clientX: x, clientY: y })],
+    }));
+    fire("touchstart", 100, 120);
+    fire("touchmove", 100 + dx, 120 + dy);
+    fire("touchend", 100 + dx, 120 + dy);
+  }, [dx, dy]);
+  await drag(0, 35);
+  await drag(125, 90);
+  await page.evaluate(() => window.scrollTo({ top: 240, behavior: "instant" }));
+  await drag(0, 110);
+  expect(calls).toEqual([undefined]);
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+  await drag(0, 110);
+  await expect.poll(() => calls.length).toBe(2);
+  await page.getByRole("button", { name: "Refresh live scores and ranks" }).click();
+  await expect.poll(() => calls).toEqual([undefined, "1", "1"]);
+});
+
+test("a saved team recovers after the first load failed and rechecks after full time", async ({ page }) => {
+  let calls = 0;
+  await page.clock.install({ time: new Date(view.updated) });
+  await page.route("**/api/live/123", r => {
+    calls++;
+    if (calls === 1) return r.fulfill({ status: 502, json: { error: "Feed temporarily unavailable" } });
+    return r.fulfill({ json: { ...view, anyLive: false, nextKickoff: null, finished: true, rank: calls * 1000 } });
+  });
+  await page.addInitScript(() => localStorage.setItem("fpl-edge:entry", "123"));
+  await page.goto("/live");
+  await expect(page.locator("p[role=alert]")).toContainText("temporarily unavailable");
+  await page.evaluate(() => window.dispatchEvent(new Event("online")));
+  const rank = page.getByRole("button", { name: /Overall rank/ });
+  await expect(rank).toContainText("2,000");
+  await page.clock.fastForward(301_000);
+  await expect(rank).toContainText("3,000");
 });

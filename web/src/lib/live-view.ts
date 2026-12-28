@@ -3,6 +3,7 @@ import { getMeta } from "./data";
 import { bootstrap, entry, entryPicks, entryTransfers, previousWeeks, FplError, gwFixtures, gwLive, type Boot } from "./fpl";
 import { matchSides, type GameweekView } from "./gameweek";
 import {
+  appearance,
   bonusAwarded,
   bonusByMatch,
   seasonTotal,
@@ -31,8 +32,8 @@ export async function currentGameweek(): Promise<{ boot: Boot; gw: number }> {
 }
 
 /** What every live view shares: the gameweek's matches and each player's points as they stand. */
-export async function readGameweek(boot: Boot, gw: number) {
-  const [fixtures, live] = await Promise.all([gwFixtures(gw), gwLive(gw)]);
+export async function readGameweek(boot: Boot, gw: number, maxAge?: number) {
+  const [fixtures, live] = await Promise.all([gwFixtures(gw, maxAge), gwLive(gw, maxAge)]);
   const { positions: pos, xi } = getMeta().rules.squad;
   const lines: Lines = { GKP: pos.GKP, DEF: pos.DEF, MID: pos.MID, FWD: pos.FWD };
   /** a club's code, as in the snapshots */
@@ -46,12 +47,14 @@ export async function readGameweek(boot: Boot, gw: number) {
   const player = (id: number): PlayerLive => {
     const el = boot.elements.get(id);
     const lv = live.get(id);
+    const games = byTeam.get(el?.team ?? -1) ?? [];
     return {
       id,
       pos: POS_OF_TYPE[el?.type ?? 3],
       minutes: lv?.stats.minutes ?? 0,
       points: (lv?.stats.total_points ?? 0) + (bonus.get(id) ?? 0),
-      state: playerState(byTeam.get(el?.team ?? -1) ?? []),
+      state: playerState(games),
+      appearance: appearance(games, lv),
     };
   };
   const score = (picks: FplPick[], chip: string | null) => {
@@ -102,10 +105,11 @@ export async function buildTransfers(id: number, gw: number): Promise<TransferPa
 }
 
 /** One team's gameweek as it stands (lot 8): FPL's live points, provisional bonus, projected substitutions. */
-export async function buildLive(id: number): Promise<LiveView> {
+export async function buildLive(id: number, refresh = false): Promise<LiveView> {
   const { boot, gw } = await currentGameweek();
+  const maxAge = refresh ? 3 : undefined;
   const [who, picks, g, history] = await Promise.all([
-    entry(id), entryPicks(id, gw), readGameweek(boot, gw), previousWeeks(id, gw).catch(() => null),
+    entry(id, maxAge), entryPicks(id, gw), readGameweek(boot, gw, maxAge), previousWeeks(id, gw).catch(() => null),
   ]);
   if (!picks) throw new FplError(404);
   const { live, bonus, byTeam, code } = g;
@@ -142,6 +146,7 @@ export async function buildLive(id: number): Promise<LiveView> {
         bonus: bonus.get(p.element) ?? 0,
         minutes: pl.minutes,
         state: pl.state,
+        appearance: pl.appearance,
         sub: subIn.has(p.element) ? "in" : subOut.has(p.element) ? "out" : null,
         breakdown: [...sums].filter(([, v]) => v.points !== 0).map(([stat, v]) => ({ stat, ...v })),
         matches: (byTeam.get(el?.team ?? -1) ?? []).map((f) => f.id),

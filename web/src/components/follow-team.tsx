@@ -45,7 +45,7 @@ export function FollowTeam({ home = false }: { home?: boolean }) {
     const controller = new AbortController();
     request.current = controller;
     try {
-      await loadLive(id, { signal: controller.signal });
+      await loadLive(id, { signal: controller.signal, handoff: true });
       if (controller.signal.aborted) return false;
       saveEntry(id);
       setEditing(false);

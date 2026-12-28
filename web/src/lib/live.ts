@@ -97,7 +97,25 @@ export function playerState(teamFixtures: FplFixture[]): PlayerState {
   return "done";
 }
 
-export type PlayerLive = { id: number; pos: Pos; minutes: number; points: number; state: PlayerState };
+/** Keep the player's current appearance separate from the fixture clock and GW total. */
+export type Appearance = { minutes: number; active: boolean };
+
+export function appearance(fixtures: FplFixture[], player?: FplLiveElement): Appearance | undefined {
+  const live = fixtures.find((f) => matchState(f) === "live");
+  if (!live) return;
+  const events = player?.explain.find((e) => e.fixture === live.id)?.stats;
+  const single = fixtures.length === 1;
+  // In a double, the gameweek total can belong entirely to the first match.
+  const minutes = single ? player?.stats.minutes ?? 0 : events?.find((s) => s.identifier === "minutes")?.value ?? 0;
+  const sentOff = events?.some((s) => s.identifier === "red_cards" && s.value > 0)
+    || (single && Number(player?.stats.red_cards) > 0);
+  // A substitute's minutes start from zero. A starter's count can trail the match
+  // feed by a couple of minutes. Never extrapolate any player's minutes.
+  const cameOn = single && player?.stats.starts === 0;
+  return { minutes, active: minutes > 0 && !sentOff && (cameOn || live.minutes <= minutes + 2) };
+}
+
+export type PlayerLive = { id: number; pos: Pos; minutes: number; points: number; state: PlayerState; appearance?: Appearance };
 
 /** Certain not to play: every match of his team is over (or he has none) and he has not played a minute. */
 export const isOut = (p: PlayerLive | undefined) => !p || (p.minutes === 0 && (p.state === "done" || p.state === "blank"));
@@ -189,7 +207,11 @@ export function scoreTeam(picks: FplPick[], chip: string | null, players: Map<nu
     const p = players.get(id);
     points += (p?.points ?? 0) * m;
     const s = p?.state ?? "blank";
-    counts[s === "blank" ? "done" : s] += 1;
+    if (s === "live" && p?.appearance && !p.appearance.active) {
+      counts[p.appearance.minutes ? "done" : "upcoming"] += 1;
+    } else {
+      counts[s === "blank" ? "done" : s] += 1;
+    }
   }
   for (const id of bench) multiplier.set(id, 0);
   const benchPoints = bench.reduce((t, id) => t + (players.get(id)?.points ?? 0), 0);
@@ -241,6 +263,7 @@ export type LivePlayer = {
   bonus: number;
   minutes: number;
   state: PlayerState;
+  appearance?: Appearance;
   sub: "in" | "out" | null;
   /** FPL's own breakdown, summed over the player's matches: one row per scoring statistic */
   breakdown: { stat: string; value: number; points: number }[];

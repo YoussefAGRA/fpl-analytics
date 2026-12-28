@@ -65,11 +65,13 @@ def replay(d):
         pairs = list(zip(games.home_code, games.away_code))
         pred = simulate.simulate_gw(states, pairs, model, lf, simulate.Rules.historical(season),
                                     5000, simulate.MatchSeeds(season, int(gw)), track_returns=True)["summary"]
-        chart = chart.join(pred.set_index("code")[["xpts", "p_8plus", "p_return", "exp_minutes"]])
+        chart = chart.join(pred.set_index("code")[["xpts", "p_8plus", "p_return", "exp_minutes", "x_goals", "x_assists"]])
+        chart = chart.join(states.set_index("code")[["npxg90", "xa90"]])
         actual = d.pm[d.pm.season.eq(season) & d.pm.event.eq(gw)]
         returns = (actual.goals + actual.assists).gt(0).groupby(actual.code).any()
         chart = chart.join(observed[["points"]], how="inner").join(returns.rename("returned"))
         chart = chart.join(actual.groupby("code").npxg.sum()).fillna({"npxg": 0.0})
+        chart = chart.join(actual.groupby("code").xa.sum(min_count=1))
         # Attach outcomes *after* freezing scores. A shotless appearance counts.
         target = d.shots[d.shots.season.eq(season) & d.shots.fixture.isin(games.fixture)]
         target = target[tactical.eligible(target)]
@@ -78,7 +80,7 @@ def replay(d):
         for metric, values in (("attempts", by_area.size()), ("danger", by_area.xg.sum())):
             chart = chart.join(values.unstack(fill_value=0).reindex(
                 index=chart.index, columns=tactical.CHANNELS, fill_value=0).add_prefix(metric + "_"))
-        yield chart.assign(season=season, gw=gw, haul=chart.points.ge(8)).reset_index()
+        yield chart.assign(season=season, gw=gw, deadline=cutoff, haul=chart.points.ge(8)).reset_index()
 
 
 def pattern_check(df):

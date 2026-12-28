@@ -2,6 +2,10 @@ name: PVI research
 on:
   workflow_dispatch:
     inputs:
+      box_roles:
+        description: Run the frozen box-touch and role test on historical Scout picks
+        type: boolean
+        default: false
       scout:
         description: Evaluate the Scout chart and shortlist using prior selection counts
         type: boolean
@@ -41,6 +45,12 @@ jobs:
           key: engine-data-${{ github.run_id }}
           restore-keys: engine-data-
           fail-on-cache-miss: true
+      - name: Test incremental box and role signals
+        if: inputs.box_roles
+        working-directory: engine
+        run: |
+          python -m pytest -q tests/test_box_roles.py tests/test_vulnerability.py tests/test_role_pvi.py
+          python -m fpl_edge.backtest.box_roles
       - name: Replay Scout
         if: inputs.scout
         working-directory: engine
@@ -93,13 +103,13 @@ jobs:
                     "zero-chance flags", len(out), "PVI applied", live["matchups"]["applied"])
           PYTHON
       - name: Replay matchups from cache
-        if: '!inputs.availability && !inputs.scout'
+        if: '!inputs.availability && !inputs.scout && !inputs.box_roles'
         working-directory: engine
         run: |
           python -m pytest -q tests/test_role_pvi.py
           python -m fpl_edge.backtest.pvi --scores pvi-scores.csv ${{ inputs.audit && '--audit' || '' }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: '!inputs.availability && !inputs.scout'
+        if: '!inputs.availability && !inputs.scout && !inputs.box_roles'
         with:
           name: pvi-scores
           path: engine/pvi-scores.csv

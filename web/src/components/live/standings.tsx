@@ -5,6 +5,8 @@ import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { LEAGUE_KEY, type LeagueTeam, type LeagueView } from "@/lib/league";
 import type { LiveView } from "@/lib/live";
+import { advanceFeed, type Feed } from "@/lib/impact";
+import { Impact } from "./impact";
 import { LeagueSquad } from "./live-squad";
 import { CHIP_SHORT, CHIPS, fmt, type Club } from "./parts";
 import styles from "./score.module.css";
@@ -59,7 +61,7 @@ export function Standings({ view, clubs }: { view: LiveView; clubs: Record<numbe
             ) : <h3 className="min-w-0 truncate py-2 font-semibold">{league.name}</h3>}
             <span className="shrink-0 text-xs font-semibold text-chalk-2">GW {view.gw}</span>
           </div>
-          <Table key={`${league.id}-${view.gw}`} league={league.id} entry={view.id} gw={view.gw} updated={view.updated} open={open} wide={wide} />
+          <Table key={`${league.id}-${view.gw}`} league={league.id} entry={view.id} gw={view.gw} updated={view.updated} open={open} wide={wide} clubs={clubs} />
         </div> : <p className="rounded-xl bg-stand p-5 text-sm text-chalk-2">No classic mini-leagues found for this team.</p>}
       </section>
       {selected && <LeagueSquad inline={comparing} key={selected.id} team={selected} own={view} clubs={clubs} close={() => setSelected(null)} />}
@@ -69,25 +71,36 @@ export function Standings({ view, clubs }: { view: LiveView; clubs: Record<numbe
 
 type OpenTeam = (team: LeagueTeam, button: HTMLButtonElement) => void;
 
-function Table({ league, entry, gw, updated, open, wide }: { wide: boolean; league: number; entry: number; gw: number; updated: string; open: OpenTeam }) {
-  const [data, setData] = useState<LeagueView | null>(null);
+function Table({ league, entry, gw, updated, open, wide, clubs }: { clubs: Record<number, Club>; wide: boolean; league: number; entry: number; gw: number; updated: string; open: OpenTeam }) {
+  const [feed, setFeed] = useState<Feed | null>(null);
+  const data = feed?.data;
+  const [panel, setPanel] = useState("Standings");
   const [error, setError] = useState<string | null>(null);
   const [retry, setRetry] = useState(0);
+  // A cold league can take longer than the next pitch refresh. Let it finish.
+  const pending = useRef<AbortController | null>(null);
+  useEffect(() => () => {
+    pending.current?.abort();
+    pending.current = null;
+  }, [league, entry, gw]);
   useEffect(() => {
+    if (pending.current) return;
     const controller = new AbortController();
+    pending.current = controller;
     const { signal } = controller;
     async function load() {
       try {
-        const r = await fetch(`/api/league/${league}?entry=${entry}&summary=1`, { signal, cache: "no-store" });
+        const r = await fetch(`/api/league/${league}?entry=${entry}&summary=1`, { signal: AbortSignal.any([signal, AbortSignal.timeout(30_000)]), cache: "no-store" });
         const result = await r.json();
         if (!r.ok || result.gw !== gw) throw new Error(result.error || "Standings are updating.");
-        if (!signal.aborted) { setData(result); setError(null); }
+        if (!signal.aborted) { setFeed(previous => advanceFeed(previous, result as LeagueView)); setError(null); }
       } catch (e) {
         if (!signal.aborted) setError(e instanceof Error && !(e instanceof TypeError || e instanceof SyntaxError) ? e.message : "Standings unavailable.");
+      } finally {
+        if (pending.current === controller) pending.current = null;
       }
     }
     void load();
-    return () => controller.abort();
   }, [entry, league, gw, updated, retry]);
   return (
     <>
@@ -96,7 +109,16 @@ function Table({ league, entry, gw, updated, open, wide }: { wide: boolean; leag
         <button type="button" className="btn-2" onClick={() => { setRetry(retry + 1); setError(null); }}>Retry</button>
       </div>}
       {!data && !error && <p role="status" className="p-5 text-sm text-chalk-2">Loading standings…</p>}
-      {data && <>
+      {data && <div role="group" aria-label="Mini-league view" className="grid grid-cols-3 border-b border-line px-2">
+        {["Standings", "Importance", "My feed"].map(name => (
+          <button key={name} type="button" aria-pressed={panel === name} onClick={() => setPanel(name)}
+            className="min-h-11 cursor-pointer border-b-2 border-transparent text-sm font-semibold text-chalk-3 hover:text-chalk aria-pressed:border-chalk aria-pressed:text-chalk">
+            {name}
+          </button>
+        ))}
+      </div>}
+      {feed && panel !== "Standings" && <Impact feed={feed} clubs={clubs} showFeed={panel === "My feed"} />}
+      {data && panel === "Standings" && <>
         <div className={styles.league}>
           <table>
             <caption className="sr-only">{data.name} live standings</caption>

@@ -1,6 +1,7 @@
 // Mini-leagues, live (lot 9): the table by live totals, how much of the league owns a player, and what each match is
 // worth to one team against the league's average. Pure functions, tested in tests/league-logic.spec.ts. No framework
 // imports here.
+import type { ImpactPlayer } from "./impact";
 import type { FplLiveElement, LiveMatch, Pos } from "./live";
 
 export const LEAGUE_KEY = "fpl-edge:league";
@@ -61,6 +62,7 @@ export type LeagueView = {
   /** the average of the week's points, before hits, over the teams that could be read */
   average: number | null;
   matches: SwingMatch[];
+  impact?: ImpactPlayer[];
   anyLive: boolean;
   nextKickoff: string | null;
   finished: boolean;

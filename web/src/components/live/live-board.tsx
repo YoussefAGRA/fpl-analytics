@@ -6,8 +6,9 @@ import { PullRefresh } from "./pull-refresh";
 import { Section, PageTitle } from "@/components/bits";
 import { checkedAt, rememberRanks, useOfficialRanks } from "@/components/official-ranks";
 import { EntryBar, saveEntry, useEntry } from "@/components/entry";
-import { CHIPS, fmt, UpdatedBar, useRefresh, type Club } from "@/components/live/parts";
+import { CHIPS, clock, fmt, UpdatedBar, useRefresh, type Club } from "@/components/live/parts";
 import { LiveLoadError, loadLive } from "./load";
+import { RANK_SECONDS, useLiveRanks } from "./use-live-ranks";
 import { Standings } from "./standings";
 import { LiveSquad } from "./live-squad";
 import styles from "./score.module.css";
@@ -124,10 +125,12 @@ export function LiveBoard({ clubs }: { clubs: Record<number, Club> }) {
   const refresh = useCallback(() => {
     if (viewId != null) void fetchLive(String(viewId));
   }, [viewId, fetchLive]);
+  const checkRanks = useLiveRanks(viewId, view?.gw, view?.anyLive);
   const manual = useCallback(() => {
     const id = viewId == null ? saved : String(viewId);
+    void checkRanks(true);
     if (id) void fetchLive(id, true);
-  }, [viewId, saved, fetchLive]);
+  }, [viewId, saved, fetchLive, checkRanks]);
   useRefresh(view, busy, refresh, true);
 
   async function follow(id: string) {
@@ -182,7 +185,7 @@ export function LiveBoard({ clubs }: { clubs: Record<number, Club> }) {
               </div>
             </details>
             <UpdatedBar view={view} busy={busy} onRefresh={manual} livePage />
-            <p className="mt-1 text-xs text-chalk-3">Official ranks update when FPL publishes them.</p>
+            <p className="mt-1 text-xs text-chalk-3">{view.anyLive ? <>Checking FPL ranks every {RANK_SECONDS}s · Last checked {ranks?.rankCheckedAt ? clock(ranks.rankCheckedAt) : "–"}</> : "Official ranks update when FPL publishes them."}</p>
           </section>
           <Standings key={view.id} view={view} clubs={clubs} />
         </div>

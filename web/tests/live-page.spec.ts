@@ -5,6 +5,10 @@ import { makeEntry } from "./team";
 
 // The Live page (lot 8) with a made-up team, served in place of the FPL API: nothing leaves the test.
 
+test.beforeEach(async ({ page }) => {
+  await page.route("**/api/ranks/*", route => route.fulfill({ json: {} }));
+});
+
 const ARS = 3, LIV = 14, MCI = 43, CHE = 8, NEW = 4, AVL = 7;
 const M = { ars_liv: 1, mci_che: 2, new_avl: 3 };
 const at = (team: number) => (team === ARS || team === LIV ? [M.ars_liv] : team === MCI || team === CHE ? [M.mci_che] : [M.new_avl]);
@@ -488,4 +492,88 @@ test("a saved team recovers after the first load failed and rechecks after full 
   await expect(rank).toContainText("2,000");
   await page.clock.fastForward(301_000);
   await expect(rank).toContainText("3,000");
+});
+
+test("independent rank checks stay current during slow squad loads and pause offscreen", async ({ page }) => {
+  await page.clock.install({ time: new Date(view.updated) });
+  let reads = 0, ranks = 0;
+  let finish!: () => void;
+  const delay = new Promise<void>(resolve => { finish = resolve; });
+  await page.route("**/api/live/123", async r => {
+    if (++reads > 1) await delay;
+    await r.fulfill({ json: view });
+  });
+  await page.route("**/api/ranks/123", r => {
+    ranks++;
+    const checked = new Date(Date.parse(view.updated) + ranks * 8000);
+    return r.fulfill({ json: { id: 123, rank: 100000 + ranks, gwRank: 9000 + ranks,
+      rankGw: ranks === 3 ? 15 : 16, rankCheckedAt: checked.toISOString() } });
+  });
+  await page.addInitScript(() => localStorage.setItem("fpl-edge:entry", "123"));
+  await page.goto("/live");
+  const rank = page.getByRole("button", { name: /Overall rank/ });
+  await expect(rank).toContainText("123,456");
+  await page.clock.runFor(8100);
+  await expect(rank).toContainText("100,001");
+  expect(reads).toBe(1);
+  await page.clock.runFor(8100);
+  await expect(rank).toContainText("100,002");
+  await expect(page.getByText("9,002", { exact: true })).toBeVisible();
+  expect(reads).toBe(2);
+  finish();
+  await expect(page.getByRole("button", { name: "Refresh live scores and ranks" })).toBeEnabled();
+  await page.clock.runFor(8100);
+  await expect.poll(() => ranks).toBe(3);
+  await expect(rank).toContainText("100,002");
+  const visibility = (value: string) => page.evaluate(v => {
+    Object.defineProperty(document, "visibilityState", { value: v, configurable: true });
+    document.dispatchEvent(new Event("visibilitychange"));
+  }, value);
+  await visibility("hidden");
+  await page.clock.runFor(25_000);
+  expect(ranks).toBe(3);
+  await visibility("visible");
+  await expect(rank).toContainText("100,004");
+});
+
+test("importance and feed track the selected mini-league across score refreshes", async ({ page }) => {
+  const errors = watchErrors(page);
+  let polls = 0;
+  const leagues = [{ id: 1, name: "Matchday" }, { id: 2, name: "Family" }];
+  await page.route("**/api/live/123", r => r.fulfill({ json: {
+    ...view, leagues, updated: new Date(Date.parse(view.updated) + polls++ * 15000).toISOString(),
+  } }));
+  await page.route("**/api/league/*", r => {
+    const team = { ...view, read: true, lastRank: 1, liveRank: polls > 1 ? 1 : 2, monthTotal: 230, captain: null };
+    const solo = r.request().url().includes("/2?");
+    const goal = { fixture: 2, stat: "goals_scored", points: 4 };
+    return r.fulfill({ json: {
+      gw: view.gw, me: 123, id: solo ? 2 : 1, matches: view.matches, updated: view.updated,
+      teams: solo ? [team] : [team, { ...team, id: 124, net: 41 }, { ...team, id: 125, net: 39 }],
+      impact: [
+        { id: 1, name: "Haaland", team: MCI, mine: 2, rivals: 0.5, events: polls > 1 ? [goal] : [],
+          remaining: [{ state: "live", opponent: CHE, home: true }] },
+        { id: 2, name: "João Pedro", team: CHE, mine: 0, rivals: 1, events: [{ fixture: 2, stat: "assists", points: 3 }],
+          remaining: [{ state: "upcoming", opponent: MCI, home: false }] },
+      ],
+    } });
+  });
+  await page.addInitScript(() => localStorage.setItem("fpl-edge:entry", "123"));
+  await page.goto("/live");
+  const league = page.getByRole("region", { name: "Mini-league", exact: true });
+  await league.getByRole("button", { name: "Importance" }).click();
+  await expect(league.getByRole("listitem").filter({ hasText: "Haaland" })).toContainText("+150%");
+  await expect(league.getByRole("listitem").filter({ hasText: "João Pedro" })).toContainText("−100%");
+  await checkShown(page, "importance", errors);
+  await league.getByRole("button", { name: "My feed" }).click();
+  await expect(league).toContainText("−3.0 pts");
+  await page.getByRole("button", { name: "Refresh live scores and ranks" }).click();
+  await expect(league).toContainText("Net +6.0 pts");
+  await expect(league).toContainText("#2 → #1");
+  await expect(league).toContainText("Goal +4");
+  await checkShown(page, "personal feed", errors);
+  await league.getByRole("combobox").selectOption("2");
+  await league.getByRole("button", { name: "My feed" }).click();
+  await expect(league).toContainText("at least one rival");
+  await expect(league).not.toContainText("Haaland");
 });

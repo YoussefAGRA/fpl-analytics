@@ -1,5 +1,6 @@
 import "server-only";
 import { entry, entryPicks, previousWeeks, leagueTable, mapLimit } from "./fpl";
+import { playerImpact } from "./impact";
 import { matchPlayers, ownership, rankTeams, totalBefore, type LeagueList, type LeagueTeam, type LeagueView } from "./league";
 import { bonusByMatch, liveTotal, POS_OF_TYPE, seasonTotal } from "./live";
 import { currentGameweek, readGameweek } from "./live-view";
@@ -101,9 +102,10 @@ export async function buildLeague(id: number, me: number | null, summary = false
     outside: read.length > table.rows.length ? read[table.rows.length].team : null,
     me: reader ? me : null,
     average: known.length ? known.reduce((t, r) => t + r.team.points, 0) / known.length : null,
-    matches: summary ? [] : g.matches.map((m) => ({
+    impact: summary && reader ? playerImpact(reader, shown, g, bonus, info) : undefined,
+    matches: g.matches.map((m) => ({
       ...m,
-      players: m.state === "upcoming" ? [] : matchPlayers(m.id, live, bonus.get(m.id) ?? new Map(), owned, reader?.multiplier ?? null, info),
+      players: summary || m.state === "upcoming" ? [] : matchPlayers(m.id, live, bonus.get(m.id) ?? new Map(), owned, reader?.multiplier ?? null, info),
     })),
     ...g.clock,
   };

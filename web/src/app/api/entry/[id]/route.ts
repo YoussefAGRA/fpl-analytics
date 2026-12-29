@@ -1,5 +1,6 @@
 import { getMeta, getProfile, playerMap } from "@/lib/data";
-import { entry as readEntry } from "@/lib/fpl";
+import { nextFree } from "@/lib/draft";
+import { bootstrap, entry as readEntry } from "@/lib/fpl";
 import type { SquadDetail } from "@/lib/types";
 
 // FPL proxy for "My team": the browser cannot call the FPL API directly (no CORS), so this route reads the public
@@ -39,9 +40,10 @@ export async function GET(_req: Request, ctx: RouteContext<"/api/entry/[id]">) {
     const current = entry.ranks.rankGw;
     if (!current) return Response.json({ error: "This team has not played a gameweek yet." }, { status: 404 });
 
-    const [history, transfers] = await Promise.all([
+    const [history, transfers, boot] = await Promise.all([
       get<{ current: HistoryRow[]; chips: ChipRow[] }>(`/entry/${id}/history/`),
       get<Transfer[]>(`/entry/${id}/transfers/`),
+      bootstrap().catch(() => null),
     ]);
     let picksEvent = current;
     let picks = await get<{ picks: Pick[]; active_chip: string | null }>(`/entry/${id}/event/${picksEvent}/picks/`);
@@ -91,7 +93,8 @@ export async function GET(_req: Request, ctx: RouteContext<"/api/entry/[id]">) {
     );
     const sell: Record<number, number> = {};
     for (const el of squad) {
-      const now = players.get(el)?.price;
+      const price = boot?.elements.get(el)?.price;
+      const now = price ? price / 10 : players.get(el)?.price;
       const bought = purchase[el] ?? now;
       if (now == null || bought == null) continue;
       // FPL keeps half of any rise, rounded down to £0.1m
@@ -104,10 +107,11 @@ export async function GET(_req: Request, ctx: RouteContext<"/api/entry/[id]">) {
     let ft = 1;
     for (const h of history.current.filter((r) => r.event > entry.startedEvent)) {
       const chip = chipAt.get(h.event);
-      ft = chip === "wildcard" || chip === "freehit" ? Math.min(5, ft + 1) : Math.min(5, Math.max(0, ft - h.event_transfers) + 1);
+      ft = nextFree(ft, h.event_transfers, chip, meta.rules.squad.max_extra_ft + 1);
     }
     const last = history.current.at(-1);
     const gw = meta.state.next;
+    const planningGw = meta.horizon.find(week => week > current && Date.parse(meta.deadlines[week]) > Date.now()) ?? meta.state.n_events + 1;
     const used = history.chips;
     const available = meta.rules.squad.chips
       .filter((c) => gw >= c.start && gw <= c.stop && !used.some((u) => u.name === c.name && u.event >= c.start && u.event <= c.stop))
@@ -124,9 +128,11 @@ export async function GET(_req: Request, ctx: RouteContext<"/api/entry/[id]">) {
         manager: entry.manager,
         gw,
         picks_event: picksEvent,
+        planningGw,
         squad,
         unknown: squad.filter((el) => !players.has(el)),
-        bank: (last?.bank ?? 0) / 10,
+        bank: (history.current.find(h => h.event === picksEvent)?.bank ?? last?.bank ?? 0) / 10,
+        market: boot ? Object.fromEntries([...boot.elements].map(([id,p]) => [id, [p.price, p.status]])) : undefined,
         ft,
         sell,
         chips_available: [...new Set(available)],

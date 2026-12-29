@@ -490,6 +490,8 @@ export type EntryData = {
   manager: string;
   gw: number;
   picks_event: number;
+  market?: Record<number, [number, string]>;
+  planningGw?: number;
   squad: number[];
   unknown: number[];
   bank: number;

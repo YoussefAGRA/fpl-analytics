@@ -13,12 +13,14 @@ type CardProps = {
   status?: { text: ReactNode; live: boolean };
   badges?: ReactNode;
   fixture?: ReactNode;
+  slot?: number;
+  target?: boolean;
   onInspect?: () => void;
   description?: string;
   profile?: { href: string; title: string };
 };
 
-export function PitchCard({ name, photo, kit, value, armband, change, status, badges, fixture, onInspect, description, profile }: CardProps) {
+export function PitchCard({ slot, target, name, photo, kit, value, armband, change, status, badges, fixture, onInspect, description, profile }: CardProps) {
   const initials = name.split(/[\s.-]+/).filter(Boolean).slice(0, 2).map((word) => word[0]).join("");
   const content = (
     <span data-pitch-card role={description ? "img" : undefined} aria-label={description} className={styles.card} style={{ "--shirt": kit } as CSSProperties} data-live={status?.live || undefined}>
@@ -38,7 +40,7 @@ export function PitchCard({ name, photo, kit, value, armband, change, status, ba
   );
 
   if (onInspect) return (
-    <button type="button" className={styles.slot} onClick={onInspect} aria-haspopup="dialog">{content}</button>
+    <button type="button" data-slot={slot} data-target={target} className={styles.slot} onClick={onInspect} aria-haspopup="dialog">{content}</button>
   );
   if (!profile) return <div className={styles.slot}>{content}</div>;
   const role = armband && { C: "captain", TC: "triple captain", V: "vice-captain" }[armband];

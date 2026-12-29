@@ -212,7 +212,7 @@ button.slot { cursor: pointer; }
 }
 
 /* Give the portrait more width while keeping the status and score clear of the next row. */
-.board[data-live-board] .slot { max-width: min(21cqw, 102px); }
+.board[data-live-board] .slot { max-width: min(21cqw, var(--pitch-width, 102px)); }
 .board[data-live-board] .field {
   gap: clamp(10px, 1.9cqw, 14px);
   padding-block: 8px;

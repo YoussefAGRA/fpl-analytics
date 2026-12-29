@@ -49,7 +49,21 @@ def _ids(v) -> list[int]:
 def plan(body: dict) -> dict:
     players = _load("players.json")
     meta = _load("meta.json")
-    gws = meta["horizon"][: max(1, min(int(body.get("horizon") or 6), len(meta["horizon"])))]
+    # Between the deadline and the next snapshot all player columns still
+    # include the locked gameweek. Shift the weeks, means, spreads and labels together.
+    start = int(body.get("start_gw") or meta["horizon"][0])
+    if start not in meta["horizon"]:
+        raise ValueError("Waiting for projections for the next gameweek.")
+    offset = meta["horizon"].index(start)
+    gws = meta["horizon"][offset:offset + max(1, min(6, int(body.get("horizon") or 6)))]
+    market = body.get("market") or {}
+    if isinstance(market, dict) and market:
+        def refresh(p):
+            row = market.get(str(p["id"]))
+            if isinstance(row, list) and len(row) == 2 and isinstance(row[0], int) and 0 < row[0] < 1000:
+                return {**p, "price": row[0] / 10, "status": row[1]}
+            return p
+        players = [refresh(p) for p in players]
     by = {p["id"]: p for p in players}
     squad = _ids(body.get("squad"))
     if len(squad) != 15 or len(set(squad)) != 15:
@@ -65,8 +79,8 @@ def plan(body: dict) -> dict:
     if risk and not spread:
         raise ValueError("Steady plans arrive with the next data update. Plan without that setting for now.")
     n = len(gws)
-    pool = [{"id": p["id"], "pos": p["pos"], "team": p["team"], "price": p["price"], "xp": p["xp"][:n],
-             **({"sd": p["sd"][:n]} if p.get("sd") else {})}
+    pool = [{"id": p["id"], "pos": p["pos"], "team": p["team"], "price": p["price"], "xp": p["xp"][offset:offset+n],
+             **({"sd": p["sd"][offset:offset+n]} if p.get("sd") else {})}
             for p in players if p.get("xp") and p.get("status") != "u"]
     have = {p["id"] for p in pool}
     for s in squad:  # a player who left the league can still be sold
@@ -123,7 +137,7 @@ def plan(body: dict) -> dict:
     for w in (((res.get("chip_plan") or {}).get("recommended") or {}).get("plan") or {}).get("plan", []):
         ids |= set(w["squad"])
     res["people"] = {i: {"name": by[i]["name"], "team": by[i]["team"], "pos": by[i]["pos"], "price": by[i]["price"],
-                         "photo": by[i].get("photo"), "xp": by[i]["xp"][: len(gws)]} for i in ids if i in by}
+                         "photo": by[i].get("photo"), "xp": by[i]["xp"][offset:offset+len(gws)]} for i in ids if i in by}
     res["gws"] = gws
     res["generated_at"] = meta["generated_at"]
     res["settings"] = {"risk": risk_name, "min_bank": min_bank, "max_total_hits": total,

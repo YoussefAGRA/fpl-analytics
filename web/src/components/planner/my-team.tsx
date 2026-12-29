@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { ChevronDown, X } from "lucide-react";
 import { EntryBar, saveEntry, useEntry } from "@/components/entry";
+import { Workshop } from "./workshop";
+import type { Calendar } from "@/lib/draft";
 import { ChipPlan } from "@/components/planner/chip-plan";
 import { PlanSummary } from "@/components/planner/plan-summary";
 import { PlanView, type Person, type TeamLook } from "@/components/planner/plan-view";
@@ -34,6 +36,16 @@ function settingsFor(entry?: Entry, previous?: Opts): Opts {
 
 const CHIP_NAME: Record<string, string> = { wildcard: "Wildcard", freehit: "Free Hit", bboost: "Bench Boost", "3xc": "Triple Captain" };
 const POS_ORDER = { GKP: 0, DEF: 1, MID: 2, FWD: 3 } as const;
+
+function forPlanning(e: Entry): Entry {
+  if (!e.planningGw) return e;
+  const gw = e.planningGw;
+  const left = (e.chips_left ?? []).map(c => {
+    const consecutive = c.name === "freehit" && e.chips_used.some(x => x.name === "freehit" && x.event === gw-1);
+    return consecutive ? { ...c, start: Math.max(gw+1,c.start) } : c;
+  }).filter(c => c.stop >= gw && c.stop >= c.start);
+  return { ...e, gw, chips_left: left, chips_available: left.filter(c => c.start <= gw).map(c => c.name) };
+}
 
 const FIELD_LABEL = "text-base font-semibold text-chalk";
 const FIELD_HINT = "mt-1.5 text-sm text-chalk-3";
@@ -102,11 +114,11 @@ function Toggle({ open, controls, onClick, children }: { open: boolean; controls
 
 /** The transfer planner for an imported squad. `preset`: a team already loaded by the page ("My team", lot 4): no
  *  ID form and no automatic plan; the plan runs when asked. */
-export function MyTeam({ teams, riskReady, preset }: { teams: TeamLook; riskReady: boolean; preset?: Entry }) {
+export function MyTeam({ teams, riskReady, preset, editor }: { editor?: Calendar; teams: TeamLook; riskReady: boolean; preset?: Entry }) {
   const saved = useEntry();
   const panelId = useId();
   const steadyId = useId();
-  const [entry, setEntry] = useState<Entry | null>(preset ?? null);
+  const [entry, setEntry] = useState<Entry | null>(() => preset ? forPlanning(preset) : null);
   const [plan, setPlan] = useState<Plan | null>(null);
   // Keep the player controls usable while the recommendations are hidden or a retry fails.
   const [people, setPeople] = useState<Plan["people"] | null>(null);
@@ -162,6 +174,8 @@ export function MyTeam({ teams, riskReady, preset }: { teams: TeamLook; riskRead
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           squad: e.squad,
+          start_gw: e.gw,
+          market: e.market,
           bank: opts.bank,
           ft: opts.ft,
           sell: e.sell,
@@ -202,9 +216,10 @@ export function MyTeam({ teams, riskReady, preset }: { teams: TeamLook; riskRead
       loaded.current = id;
       saveEntry(id);
       setPeople(null);
-      setEntry(data);
-      setCurrent((prev) => settingsFor(data, prev));
-      return data;
+      const imported = forPlanning(data);
+      setEntry(imported);
+      setCurrent((prev) => settingsFor(imported, prev));
+      return imported;
     } catch (err) {
       if (!controller.signal.aborted) setError((err as Error).message);
       return null;
@@ -216,7 +231,7 @@ export function MyTeam({ teams, riskReady, preset }: { teams: TeamLook; riskRead
   /** the ID typed in the form: load the team and plan straight away */
   async function follow(id: string) {
     const e = await load(id);
-    if (e) void runPlan(e, settingsFor(e, current));
+    if (e && !editor) void runPlan(e, settingsFor(e, current));
     return e != null;
   }
 
@@ -228,8 +243,9 @@ export function MyTeam({ teams, riskReady, preset }: { teams: TeamLook; riskRead
   }, [preset, saved, load]);
 
   const known: Record<number, Person> = { ...entry?.people, ...people };
+  const lastWeek = Math.min((entry?.gw ?? 1)+horizon-1, editor?.weeks.at(-1) ?? 38);
   const left = entry?.chips_left ?? [];
-  const inPlan = entry ? left.filter((c) => c.start <= entry.gw + horizon - 1) : [];
+  const inPlan = entry ? left.filter((c) => c.start <= lastWeek) : [];
   const canPlanChips = inPlan.length > 0;
   const planChips = compare && canPlanChips;
   const chipOptions = [
@@ -271,6 +287,7 @@ export function MyTeam({ teams, riskReady, preset }: { teams: TeamLook; riskRead
 
   return (
     <div className="space-y-4">
+      {entry && editor && busy !== "entry" && <Workshop key={entry.id} entry={entry} calendar={editor} teams={teams} />}
       {!preset && <EntryBar onSubmit={follow} busy={busy !== null} label="Load my team" onReload={() => saved && void load(saved)} />}
 
       {error && (
@@ -282,9 +299,10 @@ export function MyTeam({ teams, riskReady, preset }: { teams: TeamLook; riskRead
       {/* the room the settings will take, so that the drafts below do not jump when the saved team arrives */}
       {!entry && !error && saved !== "" && <div className="min-h-[46rem] rounded-lg bg-stand/50 sm:min-h-[37.5rem] md:min-h-[31.25rem] lg:min-h-[29.75rem]" aria-hidden />}
 
-      {entry && busy !== "entry" && (
+      {entry && entry.gw <= lastWeek && busy !== "entry" && (
         <div className="rounded-lg bg-stand p-4 lg:p-6">
-          {!preset && <h3 className="heading text-2xl">{entry.team}</h3>}
+          {editor && <h2 className="heading mb-2 text-2xl">Transfer optimiser</h2>}
+          {editor && <p className="mb-3 text-sm text-chalk-2">Recommendations use your imported squad, independently of the draft above.</p>}
           <div className="flex flex-wrap items-center gap-x-3 text-base text-chalk-2">
             <p>
               You have <strong className="font-semibold text-chalk">{ft} free transfer{ft === 1 ? "" : "s"}</strong> and{" "}
@@ -299,7 +317,7 @@ export function MyTeam({ teams, riskReady, preset }: { teams: TeamLook; riskRead
           <div className="mt-3 grid gap-x-8 gap-y-5 md:grid-cols-2">
             <Segmented
               label="How far ahead?"
-              hint={`Gameweeks ${entry.gw} to ${entry.gw + horizon - 1}`}
+              hint={`Gameweeks ${entry.gw} to ${lastWeek}`}
               value={horizon}
               options={[{ v: 3, l: "3 gameweeks" }, { v: 6, l: "6 gameweeks" }]}
               onChange={(horizon) => change({ horizon })}
@@ -351,7 +369,7 @@ export function MyTeam({ teams, riskReady, preset }: { teams: TeamLook; riskRead
                 <Money label="In the bank (£m)" hint="What you can spend on top of your sales" step={0.1} value={bank} onChange={(bank) => change({ bank })} />
                 <Money
                   label="Keep in the bank (£m)"
-                  hint={`Money you want left after GW${entry.gw + horizon - 1}`}
+                  hint={`Money you want left after GW${lastWeek}`}
                   step={0.5}
                   value={minBank}
                   onChange={(minBank) => change({ minBank })}

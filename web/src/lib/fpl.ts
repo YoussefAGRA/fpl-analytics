@@ -71,14 +71,14 @@ export type Boot = {
   phases: Phase[];
   /** the gameweek being played or last played; null before the season starts */
   gw: number | null;
-  elements: Map<number, { id: number; code: number; name: string; type: number; team: number }>;
+  elements: Map<number, { id: number; code: number; name: string; type: number; team: number; price: number; status: string }>;
   teams: Map<number, { id: number; code: number; short: string; name: string }>;
 };
 
 type RawBoot = {
   phases?: Phase[];
   events: { id: number; is_current: boolean }[];
-  elements: { id: number; code: number; web_name: string; element_type: number; team: number }[];
+  elements: { id: number; code: number; web_name: string; now_cost: number; status: string; element_type: number; team: number }[];
   teams: { id: number; code: number; short_name: string; name: string }[];
 };
 
@@ -89,7 +89,7 @@ export const bootstrap = () =>
     return {
       phases: b.phases ?? [],
       gw: b.events.find((e) => e.is_current)?.id ?? null,
-      elements: new Map(b.elements.map((e) => [e.id, { id: e.id, code: e.code, name: e.web_name, type: e.element_type, team: e.team }])),
+      elements: new Map(b.elements.map((e) => [e.id, { id: e.id, code: e.code, name: e.web_name, type: e.element_type, team: e.team, price: e.now_cost, status: e.status }])),
       teams: new Map(b.teams.map((t) => [t.id, { id: t.id, code: t.code, short: t.short_name, name: t.name }])),
     };
   });

@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { EmptyNote, PageTitle, Section } from "@/components/bits";
+import { EmptyNote, Section } from "@/components/bits";
 import { MyTeam } from "@/components/planner/my-team";
 import { PlanView, type Person, type TeamLook } from "@/components/planner/plan-view";
 import { SectionTabs } from "@/components/shell/section-tabs";
 import { TeamBadge } from "@/components/team-badge";
 import { ProjectionsDate } from "@/components/projections-date";
 import { litColor } from "@/lib/color";
-import { getMeta, getPlanner, playerMap, teamMap } from "@/lib/data";
+import { getFixtures, getMeta, getPlanner, playerMap, teamMap } from "@/lib/data";
+import type { Calendar } from "@/lib/draft";
 import { num } from "@/lib/format";
 import type { PlanResult } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -24,7 +25,7 @@ export default function PlannerPage() {
   const teams = teamMap();
   const look: TeamLook = Object.fromEntries([...teams.values()].map((t) => [t.code, { short: t.short, kit: litColor(t), glow: t.colors.glow }]));
 
-  // only the players that appear in a precomputed plan travel to the browser
+  // Keep the read-only draft cards separate from the editable player market.
   const ids = new Set<number>();
   const fhPlans: PlanResult["plan"] = [];
   if (planner) {
@@ -53,19 +54,28 @@ export default function PlannerPage() {
   const clubs = (codes: number[]) => codes.map((c) => teams.get(c)?.short ?? c).join(", ");
   const freeHit: PlanResult = { status: "optimal", gws: planner?.gws ?? [], plan: fhPlans, total_xp: 0, hits: 0, seconds: 0 };
 
+  const fixtures: Calendar["fixtures"] = {};
+  for (const f of getFixtures()) {
+    const round = fixtures[f.gw] ??= {};
+    for (const team of [f.home, f.away]) {
+      const opp = teams.get(team === f.home ? f.away : f.home)?.short;
+      round[team] = [round[team], opp + (team === f.home ? " H" : " A")].filter(Boolean).join(" · ");
+    }
+  }
+  const editor: Calendar = {
+    season: meta.season, weeks: meta.horizon, deadlines: meta.deadlines, rules: meta.rules.squad, fixtures,
+    players: Object.fromEntries([...players].map(([id, p]) => [id, {
+      id, name: p.name, team: p.team, price: p.price, pos: p.pos, photo: p.photo, status: p.status, xp: p.xp ?? [],
+    }])),
+  };
   return (
     <>
-      <PageTitle
-        title="Planner"
-        sub={`Who to sell, who to buy and who to captain, from gameweek ${meta.horizon[0]} to ${meta.horizon.at(-1)}`}
-      >
-        <ProjectionsDate />
-      </PageTitle>
+      <h1 className="heading mb-3 text-3xl max-lg:sr-only">Planner</h1>
       <SectionTabs group="team" />
-
-      <Section title="My team" sub="Press Plan transfers: the choices already made suit most teams" id="my-team" className="mt-0 lg:mt-0">
-        <MyTeam teams={look} riskReady={riskReady} />
-      </Section>
+      <section aria-label="My team" id="my-team">
+        <MyTeam teams={look} riskReady={riskReady} editor={editor} />
+      </section>
+      <div className="mt-5"><ProjectionsDate /></div>
 
       {!planner ? (
         <Section title="Wildcard and Free Hit" id="drafts">

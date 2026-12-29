@@ -110,7 +110,7 @@ export type EntryPicks = { active_chip: string | null; picks: FplPick[]; entry_h
 export const entryPicks = (id: number, gw: number, maxAge = 300) =>
   cached(`picks:${id}:${gw}`, maxAge, () => orNull(get<EntryPicks>(`/entry/${id}/event/${gw}/picks/`)));
 
-type RawLeague = { id: number; name: string; league_type: string; entry_rank: number | null; entry_last_rank: number | null; rank_count: number | null };
+type RawLeague = { short_name?: string; id: number; name: string; league_type: string; entry_rank: number | null; entry_last_rank: number | null; rank_count: number | null };
 type RawEntry = {
   id: number;
   name: string;
@@ -125,7 +125,7 @@ type RawEntry = {
   leagues?: { classic?: RawLeague[] };
 };
 /** a classic league a team plays in; `open` for FPL's own (overall, country, club), against those created by managers */
-export type EntryLeague = { id: number; name: string; open: boolean; rank: number | null; lastRank: number | null; teams: number | null };
+export type EntryLeague = { overall?: boolean; id: number; name: string; open: boolean; rank: number | null; lastRank: number | null; teams: number | null };
 export type Entry = {
   id: number;
   name: string;
@@ -157,6 +157,7 @@ export const entry = (id: number, maxAge = LIVE_TTL) =>
       leagues: (e.leagues?.classic ?? []).map((l) => ({
         id: l.id,
         name: l.name,
+        overall: l.short_name === "overall",
         open: l.league_type !== "x",
         rank: l.entry_rank,
         lastRank: l.entry_last_rank,
@@ -214,4 +215,11 @@ export const leagueTable = (id: number, phase = 1) =>
         week: r.event_total,
       })),
     };
+  });
+
+/** A small, shared slice of the official worldwide standings. Discard identities other than the pick lookup key. */
+export const overallPage = (league: number, page: number) =>
+  cached(`world:${league}:${page}`, 120, async () => {
+    const { standings } = await get<RawStandings>(`/leagues-classic/${league}/standings/?page_standings=${page}`);
+    return standings.results.map(({ entry, total }) => ({ entry, total }));
   });

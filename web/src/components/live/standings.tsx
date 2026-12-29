@@ -6,7 +6,8 @@ import { ChevronRight } from "lucide-react";
 import { LEAGUE_KEY, type LeagueTeam, type LeagueView } from "@/lib/league";
 import type { LiveView } from "@/lib/live";
 import { advanceFeed, type Feed } from "@/lib/impact";
-import { Impact } from "./impact";
+import { useOfficialRanks } from "@/components/official-ranks";
+import { Impact, Importance } from "./impact";
 import { LeagueSquad } from "./live-squad";
 import { CHIP_SHORT, CHIPS, fmt, type Club } from "./parts";
 import styles from "./score.module.css";
@@ -20,6 +21,8 @@ function watchWidth(change: () => void) {
 }
 
 export function Standings({ view, clubs }: { view: LiveView; clubs: Record<number, Club> }) {
+  const ranks = useOfficialRanks(view.id, view);
+  const [panel, setPanel] = useState("Standings");
   const [selected, setSelected] = useState<LeagueTeam | null>(null);
   const wide = useSyncExternalStore(watchWidth, () => wideScreen().matches, () => false);
   const comparing = wide && selected != null && selected.id !== view.id;
@@ -44,12 +47,22 @@ export function Standings({ view, clubs }: { view: LiveView; clubs: Record<numbe
     <div className="min-w-0">
       <section aria-labelledby="live-league" hidden={comparing}>
         <div className="mb-2 flex items-center justify-between">
-          <h2 id="live-league" className="heading text-2xl lg:text-3xl">Mini-league</h2>
+          <h2 id="live-league" className="heading text-2xl lg:text-3xl">{panel === "Importance" ? "Worldwide" : "Mini-league"}</h2>
           <Link href="/leagues" className="inline-flex min-h-11 items-center text-sm font-semibold text-chalk-2 hover:text-chalk">
             All leagues <ChevronRight size={16} aria-hidden />
           </Link>
         </div>
-        {league ? <div className="overflow-hidden rounded-xl bg-stand">
+        <div className="overflow-hidden rounded-xl bg-stand">
+          <div role="group" aria-label="Live view" className="grid grid-cols-3 border-b border-line px-2">
+            {["Standings", "Importance", "My feed"].map(name => (
+              <button key={name} type="button" aria-pressed={panel === name} onClick={() => setPanel(name)}
+                className="min-h-11 cursor-pointer border-b-2 border-transparent text-sm font-semibold text-chalk-3 hover:text-chalk aria-pressed:border-chalk aria-pressed:text-chalk">
+                {name}
+              </button>
+            ))}
+          </div>
+          {panel === "Importance" && <Importance key={view.gw} id={view.id} gw={view.gw} rank={ranks?.rank} live={view.anyLive} clubs={clubs} />}
+          {league ? <div hidden={panel === "Importance"}>
           <div className="flex items-center justify-between gap-2 border-b border-line px-4 py-2">
             {view.leagues.length > 1 ? (
               <select aria-label="Mini-league" value={league.id} onChange={(e) => {
@@ -61,8 +74,9 @@ export function Standings({ view, clubs }: { view: LiveView; clubs: Record<numbe
             ) : <h3 className="min-w-0 truncate py-2 font-semibold">{league.name}</h3>}
             <span className="shrink-0 text-xs font-semibold text-chalk-2">GW {view.gw}</span>
           </div>
-          <Table key={`${league.id}-${view.gw}`} league={league.id} entry={view.id} gw={view.gw} updated={view.updated} open={open} wide={wide} clubs={clubs} />
-        </div> : <p className="rounded-xl bg-stand p-5 text-sm text-chalk-2">No classic mini-leagues found for this team.</p>}
+          <Table key={`${league.id}-${view.gw}`} league={league.id} entry={view.id} gw={view.gw} updated={view.updated} open={open} wide={wide} clubs={clubs} panel={panel} />
+        </div> : panel !== "Importance" && <p className="rounded-xl bg-stand p-5 text-sm text-chalk-2">No classic mini-leagues found for this team.</p>}
+        </div>
       </section>
       {selected && <LeagueSquad inline={comparing} key={selected.id} team={selected} own={view} clubs={clubs} close={() => setSelected(null)} />}
     </div>
@@ -71,10 +85,10 @@ export function Standings({ view, clubs }: { view: LiveView; clubs: Record<numbe
 
 type OpenTeam = (team: LeagueTeam, button: HTMLButtonElement) => void;
 
-function Table({ league, entry, gw, updated, open, wide, clubs }: { clubs: Record<number, Club>; wide: boolean; league: number; entry: number; gw: number; updated: string; open: OpenTeam }) {
+function Table({ league, entry, gw, updated, open, wide, clubs, panel }: { panel: string; clubs: Record<number, Club>; wide: boolean; league: number; entry: number; gw: number; updated: string; open: OpenTeam }) {
   const [feed, setFeed] = useState<Feed | null>(null);
   const data = feed?.data;
-  const [panel, setPanel] = useState("Standings");
+
   const [error, setError] = useState<string | null>(null);
   const [retry, setRetry] = useState(0);
   // A cold league can take longer than the next pitch refresh. Let it finish.
@@ -109,15 +123,7 @@ function Table({ league, entry, gw, updated, open, wide, clubs }: { clubs: Recor
         <button type="button" className="btn-2" onClick={() => { setRetry(retry + 1); setError(null); }}>Retry</button>
       </div>}
       {!data && !error && <p role="status" className="p-5 text-sm text-chalk-2">Loading standings…</p>}
-      {data && <div role="group" aria-label="Mini-league view" className="grid grid-cols-3 border-b border-line px-2">
-        {["Standings", "Importance", "My feed"].map(name => (
-          <button key={name} type="button" aria-pressed={panel === name} onClick={() => setPanel(name)}
-            className="min-h-11 cursor-pointer border-b-2 border-transparent text-sm font-semibold text-chalk-3 hover:text-chalk aria-pressed:border-chalk aria-pressed:text-chalk">
-            {name}
-          </button>
-        ))}
-      </div>}
-      {feed && panel !== "Standings" && <Impact feed={feed} clubs={clubs} showFeed={panel === "My feed"} />}
+      {feed && panel === "My feed" && <Impact feed={feed} clubs={clubs} />}
       {data && panel === "Standings" && <>
         <div className={styles.league}>
           <table>

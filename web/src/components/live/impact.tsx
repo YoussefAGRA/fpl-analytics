@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { worldSwing, type World, type WorldPlayer } from "@/lib/world";
+import { useEffect, useState } from "react";
 import { TeamBadge } from "@/components/team-badge";
-import { changes, type Feed, type ImpactPlayer, type ImpactRow } from "@/lib/impact";
+import { changes, type Feed, type ImpactRow } from "@/lib/impact";
 import { clock, STAT, type Club } from "./parts";
 
 type Clubs = Record<number, Club>;
@@ -10,28 +11,25 @@ function signed(n: number, digits = 1) {
   return Number(value) === 0 ? value : (n > 0 ? "+" : "−") + value;
 }
 
-const modes = { next: "Next move", goal: "Goal", assist: "Assist", ten: "+10 pts", without: "GW so far" };
+const modes = { one: "+1 pt", goal: "Goal", assist: "Assist", ten: "+10 pts", without: "GW so far" };
 type Mode = keyof typeof modes;
-type PlaceRow = { player: ImpactPlayer; from: number; to: number; delta: number; points: number };
+type PlaceRow = { player: WorldPlayer; delta: number; points: number };
 
 function PlaceList({ title, rows, clubs, mode }: { title: string; rows: PlaceRow[]; clubs: Clubs; mode: Mode }) {
   if (!rows.length) return null;
-  const items = rows.map(({ player: p, from, to, delta, points }) => {
-    const role = [p.bench ? "Bench" : "Rivals", "Your XI", "Captain", "Triple captain"][p.mine];
-    const label = mode === "without" ? `${points} pts` : mode === "next" ? `+${points} pts` : modes[mode];
+  const items = rows.map(({ player: p, delta, points }) => {
+    const role = [p.bench ? "Bench" : "Not owned", "Your XI", "Captain", "Triple captain"][p.mine];
     const fixture = p.remaining[0];
+    const rounded = Number(Math.abs(delta).toPrecision(2));
     return <li key={p.id} className="flex items-center gap-2.5 border-t border-line py-2.5">
       <TeamBadge team={clubs[p.team]} size={26} />
       <div className="min-w-0 flex-1">
         <div className="font-semibold wrap-anywhere">{p.name}</div>
-        <div className="text-xs text-chalk-2">{role} · {label}
+        <div className="text-xs text-chalk-2">{role} · {points} pts
           {mode !== "without" && fixture && <> · {fixture.state === "live" ? "Live" : fixture.state === "waiting" ? "Waiting" : "vs"} {clubs[fixture.opponent]?.short}</>}
         </div>
       </div>
-      <div className="text-right tabular-nums">
-        <strong className={tone(delta)}>{signed(delta, 0)} {Math.abs(delta) === 1 ? "place" : "places"}</strong>
-        <div className="text-xs text-chalk-2">#{from} → #{to}</div>
-      </div>
+      <strong className={`text-right tabular-nums ${tone(delta)}`}>{delta > 0 ? "+" : "−"}{rounded.toLocaleString("en-GB")}</strong>
     </li>;
   });
   return <>
@@ -44,40 +42,61 @@ function PlaceList({ title, rows, clubs, mode }: { title: string; rows: PlaceRow
   </>;
 }
 
-function Importance({ players, clubs, count, partial }: { players: ImpactPlayer[]; clubs: Clubs; count: number; partial: boolean }) {
+export function Importance({ id, gw, live, rank, clubs }: { id: number; gw: number; live: boolean; rank?: number | null; clubs: Clubs }) {
   const [choice, setChoice] = useState<Mode | null>(null);
-  const remaining = players.some(p => p.remaining.length && (p.mine || p.rivals));
-  const mode = remaining ? choice ?? "next" : "without";
+  const [world, setWorld] = useState<World>();
+  const [failed, setFailed] = useState(false);
+  const [retry, setRetry] = useState(0);
+  useEffect(() => {
+    const controller = new AbortController();
+    let timer: number;
+    async function load() {
+      try {
+        if (document.visibilityState !== "visible") return;
+        const res = await fetch(`/api/importance/${id}`, { signal: AbortSignal.any([controller.signal, AbortSignal.timeout(30000)]) });
+        if (!res.ok) throw Error();
+        const data: World = await res.json();
+        if (data.gw !== gw) throw Error();
+        if (!controller.signal.aborted) { setWorld(data); setFailed(false); }
+      } catch {
+        if (!controller.signal.aborted) setFailed(true);
+      } finally {
+        if (live && !controller.signal.aborted) timer = window.setTimeout(load, 120000);
+      }
+    }
+    void load();
+    return () => { controller.abort(); window.clearTimeout(timer); };
+  }, [id, gw, live, retry]);
+  const remaining = world?.players.some(p => p.remaining.length);
+  const mode = remaining ? choice ?? "goal" : "without";
   const past = mode === "without";
-  const current = players[0].places?.current;
-  if (!current) return <p className="py-4 text-sm">Waiting for league positions.</p>;
-  const rows = players.flatMap(player => {
-    const ranks = player.places;
-    if (!ranks || (!past && !player.remaining.length)) return [];
-    const from = past ? ranks.without : ranks.current;
-    const to = past ? ranks.current : mode === "next" ? ranks.next?.rank : ranks[mode];
-    if (!to || from === to) return [];
-    return [{ player, from, to, delta: from - to, points: past ? ranks.points : ranks.next?.points ?? 0 }];
-  }).sort((a, b) => (mode === "next" ? a.points - b.points : 0) || Math.abs(b.delta) - Math.abs(a.delta) || a.player.name.localeCompare(b.player.name));
-  return <>
+  const rows = world?.players.flatMap(player => {
+    if (!past && !player.remaining.length) return [];
+    const points = mode === "without" ? player.points : mode === "one" ? 1 : mode === "ten" ? 10 : player[mode];
+    const delta = worldSwing(world, player, points, past);
+    return delta ? [{ player, delta, points }] : [];
+  }).sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta)) ?? [];
+  return <div className="px-4 pb-3">
     <div className="flex items-center justify-between gap-2 py-4">
-      <h3 className="font-semibold">{partial ? "Among loaded teams" : "Mini-league rank"}</h3>
-      <span className="text-sm text-chalk-2"><strong className="text-2xl text-chalk">#{current}</strong> of {count}</span>
+      <h3 className="font-semibold">Overall rank</h3>
+      <strong className="text-2xl">{rank ? "#" + rank.toLocaleString("en-GB") : "–"}</strong>
     </div>
+    {failed ? <div role="status">Worldwide estimates unavailable. <button className="btn-2" onClick={() => {setFailed(false); setRetry(retry + 1);}}>Retry</button></div>
+      : !world ? <p role="status">Checking teams near your overall rank…</p> : <>
     {remaining && <div className="mb-3 flex flex-wrap justify-between gap-1" role="group" aria-label="Rank scenario">
       {(Object.keys(modes) as Mode[]).map(key => <button type="button" key={key} aria-pressed={key === mode}
         className="min-h-11 min-w-11 flex-1 cursor-pointer whitespace-nowrap rounded-lg px-1 text-xs font-semibold text-chalk-2 aria-pressed:bg-stand-2 aria-pressed:text-chalk"
         onClick={() => setChoice(key)}>{modes[key]}</button>)}
     </div>}
     <p className="pb-2 text-sm text-chalk-2">{past
-      ? "Your rank without each player’s gameweek points across all teams → your rank now."
-      : mode === "next" ? "Fewest extra points each player needs to move you up or down. Captain multipliers apply."
-      : "Your rank if each player earns this return on their own. Other scores stay fixed."}</p>
+      ? "Estimated worldwide places gained or lost from each player’s points this gameweek."
+      : "Estimated worldwide places gained or lost if each player earns this return."}</p>
     <PlaceList title={past ? "Places gained" : "Best opportunities"} rows={rows.filter(r => r.delta > 0)} clubs={clubs} mode={mode} />
     <PlaceList title={past ? "Places lost" : "Biggest risks"} rows={rows.filter(r => r.delta < 0)} clubs={clubs} mode={mode} />
-    {!rows.length && <p className="py-4 font-semibold">{past ? "No individual return has changed your place." : "No player moves your rank in this scenario."}</p>}
-    <p className="border-t border-line pt-3 text-xs text-chalk-3">Equal totals share a place. {partial && "Only teams with loaded picks are included. "}Each player is calculated separately.</p>
-  </>;
+    {!rows.length && <p className="py-4 text-sm">No estimated movement in this scenario.</p>}
+    <p className="border-t border-line pt-3 text-xs text-chalk-3">Based on {world.sample} teams near #{world.rank.toLocaleString("en-GB")} and the local points gap. Small samples can miss players. Captaincy and automatic subs count. Each scenario stands alone.</p>
+    </>}
+  </div>;
 }
 
 function eventLabel(row: ImpactRow) {
@@ -111,16 +130,13 @@ function Events({ rows, clubs, feed }: { rows: ImpactRow[]; clubs: Clubs; feed: 
   </>;
 }
 
-export function Impact({ feed, clubs, showFeed }: { feed: Feed; clubs: Clubs; showFeed: boolean }) {
+export function Impact({ feed, clubs }: { feed: Feed; clubs: Clubs }) {
   const { data, updates } = feed;
   const me = data.teams.find(t => t.id === data.me) ?? data.outside;
   const rivals = data.teams.filter(t => t.id !== data.me && t.read);
   if (!me?.read || !rivals.length || !data.impact?.length) return <p className="p-4 text-sm text-chalk-2">
     This comparison needs your picks and at least one rival’s picks in this league.
   </p>;
-  if (!showFeed) return <div className="px-4 pb-3">
-    <Importance players={data.impact} clubs={clubs} count={rivals.length + 1} partial={data.more || data.teams.some(t => !t.read)} />
-  </div>;
   const gap = me.net - rivals.reduce((sum, r) => sum + r.net, 0) / rivals.length;
   const recap = changes(data.impact);
   const summary = recap.length ? <Events rows={recap} clubs={clubs} feed={feed} /> :

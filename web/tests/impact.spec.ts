@@ -1,5 +1,6 @@
+import { worldSwing, density } from "../src/lib/world";
 import { test, expect } from "@playwright/test";
-import { advanceFeed, changes, importance, playerImpact, rankScenarios, type ImpactPlayer } from "../src/lib/impact";
+import { advanceFeed, changes, importance, playerImpact, type ImpactPlayer } from "../src/lib/impact";
 import type { LeagueView } from "../src/lib/league";
 import type { FplFixture, LiveMatch } from "../src/lib/live";
 
@@ -10,18 +11,17 @@ const bonus = { fixture: 1, stat: "bonus", points: 3, provisional: true };
 const player: ImpactPlayer = { id: 1, team: 7, name: "Forward", mine: 2, rivals: 0.5, events: [goal], remaining: [] };
 
 test("importance compares only readable rivals, accounts for captaincy and both fixtures", () => {
-  const squad = (id: number, n: number) => ({ team: { id, total: 100 }, multiplier: new Map([[1, n], [2, id === 1 ? 0 : 3]]) });
+  const squad = (id: number, n: number) => ({ team: { id }, multiplier: new Map([[1, n], [2, id === 1 ? 0 : 3]]) });
   const reader = squad(1, 2);
-  const others = [squad(2, 1), squad(3, 1), squad(4, 0), squad(5, 0), { team: { id: 6, total: 100 }, multiplier: null }];
+  const others = [squad(2, 1), squad(3, 1), squad(4, 0), squad(5, 0), { team: { id: 6 }, multiplier: null }];
   const game = {
-    bonus: new Map([[1, 3]]),
     matches: [{ id: 1, state: "live", home: 7, away: 2 }, { id: 2, state: "upcoming", home: 3, away: 7 }] as LiveMatch[],
     fixtures: [{ id: 1, started: true, minutes: 80 }, { id: 2, started: false }] as FplFixture[],
     live: new Map([[1, { id: 1, stats: { minutes: 65, total_points: 4, bonus: 0 },
       explain: [{ fixture: 1, stats: [{ identifier: "minutes", value: 65, points: 0 }, { identifier: "goals_scored", value: 1, points: 4 }] }] }]]),
   };
   const build = (shown: Parameters<typeof playerImpact>[1]) =>
-    playerImpact(reader, shown, game, new Map([[1, new Map([[1, 3]])]]), () => ({ ...player, goal: 4, assist: 3 }));
+    playerImpact(reader, shown, game, new Map([[1, new Map([[1, 3]])]]), () => player);
   const result = build([reader, ...others]);
   expect(build(others)).toEqual(result);
   expect(build([reader])).toEqual([]);
@@ -53,15 +53,12 @@ test("a changing rival sample resets the feed instead of manufacturing gains", (
   expect(advanceFeed(next, view(3, [player])).updates).toHaveLength(0);
 });
 
-test("rank scenarios use each rival's gap and captain, including ties and cancelling moves", () => {
-  const team = (total: number, mult: number) => ({ team: { id: total, total }, multiplier: new Map([[1, mult]]) });
-  const scoring = { goal: 4, assist: 3 };
-  const result = rankScenarios(1, 4, scoring, team(100, 2), [team(108, 0), team(103, 1), team(97, 0)]);
-  expect(result).toEqual({ current: 3, points: 4, without: 4, goal: 1, assist: 2, ten: 1, next: { points: 3, rank: 2 } });
-  const risk = rankScenarios(1, 0, scoring, team(100, 0), [team(94, 2)]);
-  expect(risk.next).toEqual({ points: 4, rank: 2 });
-  expect(risk.assist).toBe(1);
-  expect(rankScenarios(1, 6, scoring, team(100, 1), [team(98, 2)]).goal).toBe(2);
-  const mixed = rankScenarios(1, 0, scoring, team(100, 1), [team(103, 0), team(98, 2), team(95, 2)]);
-  expect(mixed.next).toEqual({ points: 6, rank: 3 });
+test("overall swings use rank density, captain exposure and the correct retrospective bounds", () => {
+  const world = { rank: 5000, field: 100000, density: 1000 };
+  expect(density([{ position: 1000, total: 50 }, { position: 5000, total: 46 }])).toBe(1000);
+  expect(density([{ position: 1000, total: 50 }, { position: 5000, total: 50 }])).toBeNull();
+  expect(worldSwing(world, player, 4, false)).toBe(4999);
+  expect(worldSwing(world, player, 4, true)).toBe(6000);
+  expect(worldSwing(world, { mine: 1, rivals: 1.5 }, 4, false)).toBe(-2000);
+  expect(worldSwing(world, { mine: 0, rivals: 1 }, 10, true)).toBe(-4999);
 });

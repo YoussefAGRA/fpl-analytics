@@ -19,6 +19,7 @@ const nextConfig: NextConfig = {
     // lots 8 and 9: the live routes read the squad rules from the snapshot metadata
     "/api/live/\\[id\\]": ["./data/meta.json"],
     "/api/league/\\[id\\]": ["./data/meta.json"],
+    "/api/importance/\\[id\\]": ["./data/meta.json"],
     "/api/gameweek": ["./data/meta.json"],
   },
   images: {

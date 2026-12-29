@@ -536,12 +536,18 @@ test("independent rank checks stay current during slow squad loads and pause off
   await expect(rank).toContainText("100,004");
 });
 
-test("importance and feed track the selected mini-league across score refreshes", async ({ page }) => {
+test("importance uses worldwide data while the feed tracks the selected league", async ({ page }) => {
   const errors = watchErrors(page);
   let polls = 0;
   const leagues = [{ id: 1, name: "Matchday" }, { id: 2, name: "Family" }];
   await page.route("**/api/live/123", r => r.fulfill({ json: {
     ...view, leagues, updated: new Date(Date.parse(view.updated) + polls++ * 15000).toISOString(),
+  } }));
+  await page.route("**/api/importance/123", r => r.fulfill({ json: {
+    rank: 123456, gw: 16, field: 10000000, density: 2000, sample: 36, players: [
+      { id: 1, name: "Haaland", team: MCI, mine: 2, rivals: 0.5, points: 4, goal: 4, assist: 3, remaining: [{ state: "live", opponent: CHE }] },
+      { id: 2, name: "João Pedro", team: CHE, mine: 0, rivals: 1, points: 3, goal: 4, assist: 3, remaining: [{ state: "upcoming", opponent: MCI }] },
+    ],
   } }));
   await page.route("**/api/league/*", r => {
     const team = { ...view, read: true, lastRank: 1, liveRank: polls > 1 ? 1 : 2, monthTotal: 230, captain: null };
@@ -551,9 +557,9 @@ test("importance and feed track the selected mini-league across score refreshes"
       gw: view.gw, me: 123, id: solo ? 2 : 1, matches: view.matches, updated: view.updated,
       teams: solo ? [team] : [team, { ...team, id: 124, net: 41 }, { ...team, id: 125, net: 39 }],
       impact: [
-        { id: 1, name: "Haaland", places: { current: 2, points: 4, without: 3, next: { points: 3, rank: 1 }, goal: 1, assist: 1, ten: 1 }, team: MCI, mine: 2, rivals: 0.5, events: polls > 1 ? [goal] : [],
+        { id: 1, name: "Haaland", team: MCI, mine: 2, rivals: 0.5, events: polls > 1 ? [goal] : [],
           remaining: [{ state: "live", opponent: CHE, home: true }] },
-        { id: 2, name: "João Pedro", places: { current: 2, points: 3, without: 1, next: { points: 5, rank: 3 }, goal: 2, assist: 2, ten: 3 }, team: CHE, mine: 0, rivals: 1, events: [{ fixture: 2, stat: "assists", points: 3 }],
+        { id: 2, name: "João Pedro", team: CHE, mine: 0, rivals: 1, events: [{ fixture: 2, stat: "assists", points: 3 }],
           remaining: [{ state: "upcoming", opponent: MCI, home: false }] },
       ],
     } });
@@ -562,16 +568,17 @@ test("importance and feed track the selected mini-league across score refreshes"
   await page.goto("/live");
   const league = page.getByRole("region", { name: "Mini-league", exact: true });
   await league.getByRole("button", { name: "Importance" }).click();
-  await expect(league.getByRole("listitem").filter({ hasText: "Haaland" })).toContainText("+1 place");
-  await expect(league.getByRole("listitem").filter({ hasText: "João Pedro" })).toContainText("−1 place");
-  await expect(league).not.toContainText("%");
-  await expect(league).toContainText("#2 → #1");
+  const world = page.getByRole("region", { name: "Worldwide" });
+  await expect(world).toContainText("#123,456");
+  await expect(world.getByRole("listitem").filter({ hasText: "Haaland" })).toContainText("+12,000");
+  await expect(world.getByRole("listitem").filter({ hasText: "João Pedro" })).toContainText("−8,000");
+  await expect(world).not.toContainText("%");
   await checkShown(page, "importance", errors);
-  await league.getByRole("button", { name: "Goal", exact: true }).click();
-  await expect(league).not.toContainText("João Pedro");
-  await league.getByRole("button", { name: "GW so far" }).click();
-  await expect(league).toContainText("#3 → #2");
-  await league.getByRole("button", { name: "My feed" }).click();
+  await world.getByRole("button", { name: "Assist" }).click();
+  await expect(world).toContainText("+9,000");
+  await world.getByRole("button", { name: "GW so far" }).click();
+  await expect(world).toContainText("−6,000");
+  await world.getByRole("button", { name: "My feed" }).click();
   await expect(league).toContainText("−3.0 pts");
   await page.getByRole("button", { name: "Refresh live scores and ranks" }).click();
   await expect(league).toContainText("Net +6.0 pts");
@@ -582,4 +589,16 @@ test("importance and feed track the selected mini-league across score refreshes"
   await league.getByRole("button", { name: "My feed" }).click();
   await expect(league).toContainText("at least one rival");
   await expect(league).not.toContainText("Haaland");
+});
+
+test("worldwide importance works without a mini-league and never substitutes a local rank", async ({ page }) => {
+  await page.route("**/api/live/123", route => route.fulfill({ json: view }));
+  await page.route("**/api/importance/123", route => route.fulfill({ status: 503, json: {} }));
+  await page.addInitScript(() => localStorage.setItem("fpl-edge:entry", "123"));
+  await page.goto("/live");
+  await page.getByRole("button", { name: "Importance" }).click();
+  const world = page.getByRole("region", { name: "Worldwide" });
+  await expect(world).toContainText("Worldwide estimates unavailable");
+  await expect(world).toContainText("#123,456");
+  await expect(world.getByRole("listitem")).toHaveCount(0);
 });

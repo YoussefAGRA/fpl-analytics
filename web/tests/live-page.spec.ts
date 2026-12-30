@@ -644,3 +644,49 @@ test("sort live standings in place without changing ranks or moving missing scor
   await ranked(1,2,3,4);
   await checkShown(page, "sorted live table", errors);
 });
+
+test("reopening Live during an outage retains the last squad and replaces it automatically", async ({ page }) => {
+  let calls = 0;
+  await page.clock.install({time:new Date(view.updated)});
+  await page.route("**/api/live/123", route => {
+    if (++calls === 2) return route.fulfill({status:502,json:{error:"Feed unavailable."}});
+    return route.fulfill({json:{...view, anyLive:false, finished:true, nextKickoff:null, net:calls === 1 ? 46 : 57}});
+  });
+  await page.addInitScript(() => localStorage.setItem("fpl-edge:entry","123"));
+  await page.goto("/live");
+  await expect(page.locator("#live-team")).toHaveText(view.team);
+  await page.reload();
+  const alert = page.locator("p[role=alert]");
+  await expect(alert).toContainText("Showing GW16 scores saved");
+  await expect(page.locator("#live-team")).toHaveText(view.team);
+  await expect(page.locator("[data-pitch-card]")).toHaveCount(15);
+  await page.clock.fastForward(4100);
+  await expect(alert).toHaveCount(0);
+  await expect(page.locator("section[aria-labelledby=live-team]")).toContainText("57");
+  expect(calls).toBe(3);
+});
+
+test("a cached squad never substitutes for another ID, a missing team or a day-old score", async ({page}) => {
+  await page.clock.install({time:new Date(view.updated)});
+  await page.route("**/api/live/*", route => route.fulfill({status:route.request().url().endsWith("/123") ? 404 : 502,json:{error:"Unavailable"}}));
+  await page.addInitScript(data => {
+    localStorage.setItem("fpl-edge:entry","124");
+    localStorage.setItem("fpl-edge:live:last:v1",JSON.stringify(data));
+  },view);
+  await page.goto("/live");
+  await expect(page.locator("p[role=alert]")).toContainText("Retrying");
+  await expect(page.locator("#live-team")).toHaveCount(0);
+  await page.evaluate(() => {
+    localStorage.setItem("fpl-edge:entry","123");
+    window.dispatchEvent(new Event("storage"));
+  });
+  await expect(page.locator("p[role=alert]")).toHaveText("Unavailable");
+  await expect(page.locator("#live-team")).toHaveCount(0);
+  await page.evaluate(data => {
+    localStorage.setItem("fpl-edge:entry","124");
+    localStorage.setItem("fpl-edge:live:last:v1",JSON.stringify({...data,id:124,updated:new Date(Date.now()-86401000).toISOString()}));
+    window.dispatchEvent(new Event("storage"));
+  },view);
+  await expect(page.locator("p[role=alert]")).toContainText("Retrying");
+  await expect(page.locator("#live-team")).toHaveCount(0);
+});

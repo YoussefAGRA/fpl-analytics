@@ -7,7 +7,7 @@ import { Section, PageTitle } from "@/components/bits";
 import { checkedAt, rememberRanks, useOfficialRanks } from "@/components/official-ranks";
 import { EntryBar, saveEntry, useEntry } from "@/components/entry";
 import { CHIPS, clock, fmt, UpdatedBar, useRefresh, type Club } from "@/components/live/parts";
-import { LiveLoadError, loadLive } from "./load";
+import { lastLive, LiveLoadError, loadLive, rememberLive } from "./load";
 import { RANK_SECONDS, useLiveRanks } from "./use-live-ranks";
 import { Standings } from "./standings";
 import { LiveSquad } from "./live-squad";
@@ -51,11 +51,14 @@ function Matches({ view, clubs }: { view: LiveView; clubs: Record<number, Club> 
 
 /** Live points for the team whose FPL ID is saved on this device. */
 export function LiveBoard({ clubs }: { clubs: Record<number, Club> }) {
-  const [view, setView] = useState<LiveView | null>(null);
+  const saved = useEntry();
+  const [loaded, setView] = useState<LiveView | null>(null);
+  const view = saved && loaded?.id === Number(saved) ? loaded : null;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const [retryId, setRetryId] = useState<string | null>(null);
+  const [retry, setRetry] = useState<{ id: string; failures: number; delay: number } | null>(null);
+  const recovering = !!saved && retry?.id === saved;
   const request = useRef<{ id: string; controller: AbortController } | null>(null);
   useEffect(() => () => {
     request.current?.controller.abort();
@@ -73,13 +76,26 @@ export function LiveBoard({ clubs }: { clubs: Record<number, Club> }) {
       });
       if (controller.signal.aborted) return false;
       rememberRanks(data.id, data);
+      rememberLive(data);
       setView(data);
-      setRetryId(null);
+      setRetry(null);
       setError(null);
       return true;
     } catch (err) {
       if (controller.signal.aborted) return false;
-      setRetryId(err instanceof LiveLoadError && err.status < 500 ? null : entryId);
+      const status = err instanceof LiveLoadError ? err.status : 0;
+      const permanent = status === 400 || status === 404;
+      const throttled = err instanceof LiveLoadError && [403,429].includes(err.upstream ?? status);
+      if (!permanent) {
+        const cached = lastLive(entryId);
+        if (cached) setView(current => current?.id === cached.id ? current : cached);
+      }
+      setRetry(prev => {
+        if (permanent) return null;
+        const failures = prev?.id === entryId ? prev.failures + 1 : 1;
+        const delay = throttled ? 60_000 : Math.min(60_000, 4000 * 2 ** (failures - 1));
+        return { id: entryId, failures, delay };
+      });
       setError(err instanceof TypeError || (err as Error).name === "TimeoutError"
         ? "Couldn’t reach FPL. Check your connection and try again." : (err as Error).message);
       return false;
@@ -92,7 +108,6 @@ export function LiveBoard({ clubs }: { clubs: Record<number, Club> }) {
   }, []);
 
   // the team saved on this device loads by itself, and again when the ID changes on another page
-  const saved = useEntry();
   const fresh = useRef<string | null>(null);
   useEffect(() => {
     if (!saved) return;
@@ -104,21 +119,24 @@ export function LiveBoard({ clubs }: { clubs: Record<number, Club> }) {
     return () => window.clearTimeout(t);
   }, [saved, fetchLive]);
 
-  // A failed cold start has no gameweek clock to drive the usual polling.
+  // Own the retry clock even between matches, when regular polling can
+  // sleep for five minutes. Never race the normal refresh or a team change.
   useEffect(() => {
-    if (view || busy || !saved || retryId !== saved) return;
-    const retry = () => {
+    if (busy || !saved || !retry || retry.id !== saved) return;
+    const resume = () => {
       if (navigator.onLine && document.visibilityState === "visible") void fetchLive(saved);
     };
-    const timer = window.setTimeout(retry, 30_000);
-    window.addEventListener("online", retry);
-    document.addEventListener("visibilitychange", retry);
+    const timer = window.setTimeout(resume, retry.delay);
+    window.addEventListener("online", resume);
+    window.addEventListener("pageshow", resume);
+    document.addEventListener("visibilitychange", resume);
     return () => {
       window.clearTimeout(timer);
-      window.removeEventListener("online", retry);
-      document.removeEventListener("visibilitychange", retry);
+      window.removeEventListener("online", resume);
+      window.removeEventListener("pageshow", resume);
+      document.removeEventListener("visibilitychange", resume);
     };
-  }, [view, busy, retryId, saved, fetchLive]);
+  }, [busy, retry, saved, fetchLive]);
 
   const viewId = view?.id;
   const ranks = useOfficialRanks(viewId, view);
@@ -131,7 +149,7 @@ export function LiveBoard({ clubs }: { clubs: Record<number, Club> }) {
     void checkRanks(true);
     if (id) void fetchLive(id, true);
   }, [viewId, saved, fetchLive, checkRanks]);
-  useRefresh(view, busy, refresh, true);
+  useRefresh(view, busy || recovering, refresh, true);
 
   async function follow(id: string) {
     const ok = await fetchLive(id);
@@ -152,7 +170,12 @@ export function LiveBoard({ clubs }: { clubs: Record<number, Club> }) {
         <PageTitle title="Live" sub="Follow your points, automatic substitutions and mini-league. Scores refresh automatically during matches." />
         {entry}
       </>}
-      {error && <p role="alert" className="mb-4 rounded-lg bg-flare/16 px-4 py-3 text-base text-chalk">{error}{view && " Showing the last available scores."}</p>}
+      {error && <p role="alert" className={cn("my-4 rounded-lg px-4 py-3 text-sm text-chalk", recovering ? "bg-stand" : "bg-flare/16")}>
+        {error} {recovering && view && <>Showing GW{view.gw} scores saved {new Date(view.updated).toLocaleString("en-GB", {
+          day: "numeric", month: "short", hour: "2-digit", minute: "2-digit",
+        })}. </>}
+        {recovering && "Retrying automatically."}
+      </p>}
       {view && c && <>
         <div className={cn(styles.boards, "-mt-3 grid items-start gap-6 lg:mt-0 lg:grid-cols-2 lg:gap-8")}>
           <section aria-labelledby="live-team" className="min-w-0">
@@ -160,7 +183,7 @@ export function LiveBoard({ clubs }: { clubs: Record<number, Club> }) {
               <h1 id="live-team" className="heading mr-auto truncate text-2xl lg:text-3xl">{view.team}</h1>
               <span className="shrink-0 text-sm font-semibold text-chalk-2">
                 {view.chip && <span className="mr-2 text-signal">{CHIPS[view.chip] ?? view.chip}</span>}
-                {view.anyLive && <span className="mr-1.5 inline-block size-2 rounded-full bg-signal" />}
+                {!recovering && view.anyLive && <span className="mr-1.5 inline-block size-2 rounded-full bg-signal" />}
                 GW {view.gw}
               </span>
               <button type="button" className="grid size-11 shrink-0 place-items-center rounded-full bg-stand text-chalk-2 hover:text-chalk max-lg:-my-1.5"

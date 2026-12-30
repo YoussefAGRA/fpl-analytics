@@ -1,25 +1,13 @@
 import "server-only";
+import { fplGet as get, FplError } from "./fpl-request";
+export { FplError };
 import type { OfficialRanks } from "./types";
 import type { FplFixture, FplLiveElement, FplPick } from "./live";
 
 // Read-through cache for the public FPL API (lot 8). Live views share requests. Each server instance asks FPL at
 // most once per key and time-to-live, and concurrent requests share one call. Nothing is written anywhere.
-const FPL = "https://fantasy.premierleague.com/api";
-const HEADERS = { "User-Agent": "FPL Edge (live scores)", Accept: "application/json" };
 const memo = new Map<string, { at: number; until: number; pending: boolean; value: Promise<unknown> }>();
 const MAX_KEYS = 3000;
-
-export class FplError extends Error {
-  constructor(public status: number) {
-    super(`FPL ${status}`);
-  }
-}
-
-async function get<T>(path: string): Promise<T> {
-  const r = await fetch(`${FPL}${path}`, { headers: HEADERS, cache: "no-store", signal: AbortSignal.timeout(10_000) });
-  if (!r.ok) throw new FplError(r.status);
-  return r.json() as Promise<T>;
-}
 
 /** The answer under `key` if it is younger than `maxAge` seconds, or a new one. Readers may ask for different ages:
  * a mini-league can use older team details than Live and My Team. */
@@ -85,7 +73,7 @@ type RawBoot = {
 /** bootstrap-static is 1.8 MB: only the few fields the live views need are kept, for five minutes */
 export const bootstrap = () =>
   cached<Boot>("bootstrap", 300, async () => {
-    const b = await get<RawBoot>("/bootstrap-static/");
+    const b = await get<RawBoot>("/bootstrap-static/", true);
     return {
       phases: b.phases ?? [],
       gw: b.events.find((e) => e.is_current)?.id ?? null,
@@ -95,11 +83,11 @@ export const bootstrap = () =>
   });
 
 const LIVE_TTL = 10;
-export const gwFixtures = (gw: number, maxAge = LIVE_TTL) => cached(`fixtures:${gw}`, maxAge, () => get<FplFixture[]>(`/fixtures/?event=${gw}`));
+export const gwFixtures = (gw: number, maxAge = LIVE_TTL) => cached(`fixtures:${gw}`, maxAge, () => get<FplFixture[]>(`/fixtures/?event=${gw}`, true));
 
 export const gwLive = (gw: number, maxAge = LIVE_TTL) =>
   cached(`live:${gw}`, maxAge, async () => {
-    const r = await get<{ elements: FplLiveElement[] }>(`/event/${gw}/live/`);
+    const r = await get<{ elements: FplLiveElement[] }>(`/event/${gw}/live/`, true);
     return new Map(r.elements.map((e) => [e.id, e]));
   });
 
@@ -107,8 +95,8 @@ export type EntryHistory = { event: number; rank: number | null; points: number;
 export type EntryPicks = { active_chip: string | null; picks: FplPick[]; entry_history: EntryHistory };
 
 /** A team's picks, null if it has none this gameweek. Ranks in this response can be days behind the entry summary. */
-export const entryPicks = (id: number, gw: number, maxAge = 300) =>
-  cached(`picks:${id}:${gw}`, maxAge, () => orNull(get<EntryPicks>(`/entry/${id}/event/${gw}/picks/`)));
+export const entryPicks = (id: number, gw: number, maxAge = 300, retry = false) =>
+  cached(`picks:${id}:${gw}`, maxAge, () => orNull(get<EntryPicks>(`/entry/${id}/event/${gw}/picks/`, retry)));
 
 type RawLeague = { short_name?: string; id: number; name: string; league_type: string; entry_rank: number | null; entry_last_rank: number | null; rank_count: number | null };
 type RawEntry = {
@@ -140,7 +128,7 @@ export type Entry = {
 /** Live and My Team share the same rank source and freshness window. */
 export const entry = (id: number, maxAge = LIVE_TTL) =>
   cached<Entry>(`entry:${id}`, maxAge, async () => {
-    const e = await get<RawEntry>(`/entry/${id}/`);
+    const e = await get<RawEntry>(`/entry/${id}/`, true);
     return {
       id: e.id,
       name: e.name,

@@ -1,13 +1,11 @@
 import { getMeta, getProfile, playerMap } from "@/lib/data";
+import { fplGet as get } from "@/lib/fpl-request";
 import { nextFree } from "@/lib/draft";
 import { bootstrap, entry as readEntry } from "@/lib/fpl";
 import type { SquadDetail } from "@/lib/types";
 
 // FPL proxy for "My team": the browser cannot call the FPL API directly (no CORS), so this route reads the public
 // entry endpoints server-side and returns only what the planner and the "My team" page need. Nothing is stored.
-const FPL = "https://fantasy.premierleague.com/api";
-const HEADERS = { "User-Agent": "FPL Edge planner (team import)", Accept: "application/json" };
-
 type Pick = { element: number; position: number; is_captain: boolean; is_vice_captain: boolean };
 type Transfer = { element_in: number; element_in_cost: number; event: number; time: string };
 type HistoryRow = {
@@ -24,12 +22,6 @@ type HistoryRow = {
 };
 type ChipRow = { name: string; event: number };
 
-async function get<T>(path: string): Promise<T> {
-  const r = await fetch(`${FPL}${path}`, { headers: HEADERS, cache: "no-store", signal: AbortSignal.timeout(10_000) });
-  if (!r.ok) throw Object.assign(new Error(`FPL ${r.status}`), { status: r.status });
-  return r.json() as Promise<T>;
-}
-
 export async function GET(_req: Request, ctx: RouteContext<"/api/entry/[id]">) {
   const { id } = await ctx.params;
   if (!/^\d{1,10}$/.test(id)) return Response.json({ error: "An FPL ID is a number, found in your team's points page URL." }, { status: 400 });
@@ -41,16 +33,16 @@ export async function GET(_req: Request, ctx: RouteContext<"/api/entry/[id]">) {
     if (!current) return Response.json({ error: "This team has not played a gameweek yet." }, { status: 404 });
 
     const [history, transfers, boot] = await Promise.all([
-      get<{ current: HistoryRow[]; chips: ChipRow[] }>(`/entry/${id}/history/`),
-      get<Transfer[]>(`/entry/${id}/transfers/`),
+      get<{ current: HistoryRow[]; chips: ChipRow[] }>(`/entry/${id}/history/`, true),
+      get<Transfer[]>(`/entry/${id}/transfers/`, true),
       bootstrap().catch(() => null),
     ]);
     let picksEvent = current;
-    let picks = await get<{ picks: Pick[]; active_chip: string | null }>(`/entry/${id}/event/${picksEvent}/picks/`);
+    let picks = await get<{ picks: Pick[]; active_chip: string | null }>(`/entry/${id}/event/${picksEvent}/picks/`, true);
     // a Free Hit squad reverts: plan from the squad that comes back
     if (picks.active_chip === "freehit" && picksEvent > entry.startedEvent) {
       picksEvent -= 1;
-      picks = await get<{ picks: Pick[]; active_chip: string | null }>(`/entry/${id}/event/${picksEvent}/picks/`);
+      picks = await get<{ picks: Pick[]; active_chip: string | null }>(`/entry/${id}/event/${picksEvent}/picks/`, true);
     }
     const squad = picks.picks.map((p) => p.element);
     // the squad's projections for the "My team" page: points distribution next week, fixtures and availability

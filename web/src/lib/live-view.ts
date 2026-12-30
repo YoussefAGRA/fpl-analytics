@@ -109,7 +109,7 @@ export async function buildLive(id: number, refresh = false): Promise<LiveView> 
   const { boot, gw } = await currentGameweek();
   const maxAge = refresh ? 3 : undefined;
   const [who, picks, g, history] = await Promise.all([
-    entry(id, maxAge), entryPicks(id, gw), readGameweek(boot, gw, maxAge), previousWeeks(id, gw).catch(() => null),
+    entry(id, maxAge), entryPicks(id, gw, 300, true), readGameweek(boot, gw, maxAge), previousWeeks(id, gw).catch(() => null),
   ]);
   if (!picks) throw new FplError(404);
   const { live, bonus, byTeam, code } = g;

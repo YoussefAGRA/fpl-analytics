@@ -1,0 +1,24 @@
+.sort {
+  display: block;
+  width: 100%;
+  min-width: 44px;
+  min-height: 44px;
+  padding-block: 7px;
+  text-align: inherit;
+  cursor: pointer;
+  transition: color .12s ease;
+}
+.sort > span { display: inline-block; position: relative; }
+.sort[data-direction] { color: var(--color-signal); }
+.sort[data-direction] > span::after {
+  content: "";
+  position: absolute;
+  bottom: -5px;
+  left: 50%;
+  transform: translateX(-50%);
+  border-inline: 4px solid transparent;
+  border-top: 4px solid currentColor;
+}
+.sort[data-direction="ascending"] > span::after { transform: translateX(-50%) rotate(180deg); }
+.sort:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; border-radius: 5px; }
+@media (hover:hover) { .sort:not([data-direction]):hover { color: var(--color-chalk); } }

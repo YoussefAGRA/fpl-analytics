@@ -1,5 +1,6 @@
 "use client";
 
+import { useLeagueSort } from "./use-league-sort";
 import { useState } from "react";
 import { ArrowDown, ArrowUp } from "lucide-react";
 import { CHIP_SHORT, CHIPS, fmt } from "@/components/live/parts";
@@ -27,28 +28,26 @@ const left = (t: LeagueTeam) => (t.counts.live + t.counts.upcoming === 0 ? "done
 
 export function LeagueTable({ view, me, rival, onCompare }: { view: LeagueView; me: LeagueTeam | null; rival: number | null; onCompare: ((team: number) => void) | null }) {
   const [all, setAll] = useState(false);
-  const top = all ? view.teams : view.teams.slice(0, FIRST);
-  // the reader's own row is always there, below the first ones if need be
+  const sort = useLeagueSort();
+  const ordered = sort.sorted(view.teams, view.outside);
+  const top = all ? ordered : ordered.slice(0, FIRST);
+  // Keep the reader visible even when their row falls outside the selected ten.
   const rows = me && !top.some((t) => t.id === me.id) ? [...top, me] : top;
+  const numeric = "hidden px-2 text-right font-normal md:table-cell";
   return (
     <div>
       <table className="w-full table-fixed rounded-lg bg-stand text-base md:table-auto">
         <caption className="sr-only">{view.name}, live table</caption>
         <thead className="text-left text-xs text-chalk-3">
           <tr>
-            <th scope="col" className="w-12 px-1 py-2 text-center font-normal md:w-16">
-              <span className="sr-only">Position</span>
-              <span aria-hidden>#</span>
-            </th>
-            <th scope="col" className="px-2 py-2 font-normal">Team</th>
-            <th scope="col" className="hidden px-2 py-2 font-normal md:table-cell">Captain, points</th>
-            <th scope="col" className="hidden px-2 py-2 font-normal md:table-cell">Chip</th>
-            <th scope="col" className="hidden px-2 py-2 text-right font-normal md:table-cell">Playing</th>
-            <th scope="col" className="hidden px-2 py-2 text-right font-normal md:table-cell">To play</th>
-            <th scope="col" className="w-14 px-1 py-2 text-right font-normal md:w-auto md:px-2">
-              <abbr title="This gameweek, hits deducted" className="no-underline">GW</abbr>
-            </th>
-            <th scope="col" className="w-16 py-2 pr-3 pl-1 text-right font-normal md:w-auto">Total</th>
+            {sort.header("rank", "#", { ascending: true, label: "Position", className: "w-12 text-center font-normal md:w-16" })}
+            {sort.header("team", "Team", { ascending: true, className: "px-2 font-normal" })}
+            {sort.header("captainPoints", "Captain, points", { className: "hidden px-2 font-normal md:table-cell" })}
+            {sort.header("chip", "Chip", { ascending: true, className: "hidden px-2 font-normal md:table-cell" })}
+            {sort.header("live", "Playing", { className: numeric })}
+            {sort.header("upcoming", "To play", { className: numeric })}
+            {sort.header("net", "GW", { title: "This gameweek, hits deducted", className: "w-14 px-1 text-right font-normal md:w-auto md:px-2" })}
+            {sort.header("total", "Total", { className: "w-16 pr-3 pl-1 text-right font-normal md:w-auto" })}
           </tr>
         </thead>
         <tbody>
@@ -106,9 +105,9 @@ export function LeagueTable({ view, me, rival, onCompare }: { view: LeagueView; 
           {onCompare ? "Choose a team to compare it with yours. " : ""}
           {view.teams.some((t) => !t.read) ? "Some teams could not be read: FPL's own figures are shown for them." : ""}
         </p>
-        {view.teams.length > FIRST && (
+        {ordered.length > FIRST && (
           <button type="button" onClick={() => setAll(!all)} aria-expanded={all} className="btn-2">
-            {all ? `Show the first ${FIRST}` : `Show all ${view.teams.length}`}
+            {all ? `Show the first ${FIRST}` : `Show all ${ordered.length}`}
           </button>
         )}
       </div>

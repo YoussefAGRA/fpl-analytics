@@ -1,5 +1,7 @@
 "use client";
 
+import { useSort } from "@/components/sort";
+
 import { ChevronDown } from "lucide-react";
 import { Section, Stat } from "@/components/bits";
 import { SeriesChart } from "@/components/charts/series";
@@ -32,6 +34,7 @@ function valueTicks(values: number[]) {
 
 /** The season so far, from the FPL website: rank and team value after each gameweek, and every gameweek in a table. */
 export function Season({ history, live }: { history: EntryHistoryRow[]; live: number | null }) {
+  const sort = useSort<keyof EntryHistoryRow>("gw");
   const ranked = history.filter((h) => h.rank != null && h.rank > 0);
   // a gameweek still being played counts in the totals but not in the best or the average
   const done = history.filter((h) => h.gw !== live);
@@ -99,20 +102,20 @@ export function Season({ history, live }: { history: EntryHistoryRow[]; live: nu
           <table className="data w-full min-w-[40rem] text-sm tab">
             <thead className="text-xs text-chalk-3">
               <tr className="border-y border-line text-right">
-                <th className="text-left font-normal">GW</th>
-                <th className="font-normal">Points</th>
-                <th className="font-normal">On bench</th>
-                <th className="font-normal">Transfers</th>
-                <th className="font-normal">Hits</th>
-                <th className="font-normal">GW rank</th>
-                <th className="font-normal">Overall rank</th>
-                <th className="font-normal">Value</th>
-                <th className="font-normal">Bank</th>
-                <th className="text-left font-normal">Chip</th>
+                {sort.header("gw", "GW", { className: "text-left font-normal" })}
+                {sort.header("points", "Points", { className: "font-normal" })}
+                {sort.header("bench", "On bench", { className: "font-normal" })}
+                {sort.header("transfers", "Transfers", { className: "font-normal" })}
+                {sort.header("cost", "Hits", { className: "font-normal" })}
+                {sort.header("gw_rank", "GW rank", { ascending: true, className: "font-normal" })}
+                {sort.header("rank", "Overall rank", { ascending: true, className: "font-normal" })}
+                {sort.header("value", "Value", { className: "font-normal" })}
+                {sort.header("bank", "Bank", { className: "font-normal" })}
+                {sort.header("chip", "Chip", { ascending: true, className: "text-left font-normal" })}
               </tr>
             </thead>
             <tbody>
-              {[...history].reverse().map((h) => (
+              {sort.order(history.toReversed(), (h,key) => key === "chip" && h.chip ? CHIP[h.chip] ?? h.chip : h[key]).map((h) => (
                 <tr key={h.gw} className="border-b border-line text-right last:border-0">
                   <th scope="row" className="text-left font-normal text-chalk-2">
                     {h.gw}

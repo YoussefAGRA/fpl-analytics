@@ -1,5 +1,7 @@
 "use client";
 
+import { useSort } from "@/components/sort";
+
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { FDR_BG, FdrCell } from "@/components/bits";
@@ -18,7 +20,8 @@ const MODES = [
 export function FdrGrid({ teams, gws, all }: { teams: FdrTeam[]; gws: number[]; all: Record<number, FdrTeam> }) {
   const [mode, setMode] = useState<"att" | "def">("att");
   const [span, setSpan] = useState(gws.length);
-  const rows = useMemo(() => {
+  const sort = useSort<"club" | "total" | number>("total");
+  const totals = useMemo(() => {
     const score = (t: FdrTeam) => {
       // expected goals for (attack) or clean-sheet odds (defence), summed over the window: doubles count twice, blanks zero
       let s = 0;
@@ -27,6 +30,13 @@ export function FdrGrid({ teams, gws, all }: { teams: FdrTeam[]; gws: number[]; 
     };
     return teams.map((t) => ({ t, s: score(t) })).toSorted((a, b) => b.s - a.s);
   }, [teams, mode, span, gws]);
+
+  const rows = sort.order(totals, ({t,s},key) => {
+    if (key === "club") return t.short;
+    if (key === "total") return s;
+    const fixtures = t.fdr.find(f => f.gw === key)?.fixtures;
+    return fixtures?.length ? fixtures.reduce((sum,f) => sum + (mode === "att" ? f.xg_for : f.cs),0) : null;
+  });
 
   return (
     <div>
@@ -70,13 +80,12 @@ export function FdrGrid({ teams, gws, all }: { teams: FdrTeam[]; gws: number[]; 
         <table className="w-full min-w-[40rem] border-separate border-spacing-1 text-base">
           <thead className="text-xs text-chalk-3">
             <tr>
-              <th className="sticky left-0 z-10 bg-stand py-2 pl-3 text-left font-normal">Club</th>
-              {gws.map((g, i) => (
-                <th key={g} className={cn("font-normal", i >= span && "opacity-40")}>
-                  GW{g}
-                </th>
-              ))}
-              <th className="pr-3 text-right font-normal">{mode === "att" ? "xG for" : "Clean sheets"}</th>
+              {sort.header("club", "Club", { ascending: true, className: "sticky left-0 z-10 bg-stand pl-3 text-left font-normal" })}
+              {gws.map((g,i) => sort.header(g, "GW"+g, {
+                title: mode === "att" ? "Expected goals" : "Expected clean sheets",
+                className: cn("font-normal", i >= span && sort.key !== g && "opacity-40"),
+              }))}
+              {sort.header("total",mode === "att" ? "xG for" : "Clean sheets",{ className:"pr-3 text-right font-normal" })}
             </tr>
           </thead>
           <tbody>
@@ -91,7 +100,7 @@ export function FdrGrid({ teams, gws, all }: { teams: FdrTeam[]; gws: number[]; 
                 {gws.map((g, i) => {
                   const fx = t.fdr.find((f) => f.gw === g)?.fixtures ?? [];
                   return (
-                    <td key={g} className={cn("min-w-14 align-top", i >= span && "opacity-40")}>
+                    <td key={g} className={cn("min-w-14 align-top", i >= span && sort.key !== g && "opacity-40")}>
                       {fx.length ? (
                         <div className="flex flex-col gap-1">
                           {fx.map((f, k) => (

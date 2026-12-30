@@ -69,3 +69,16 @@ test("blank risk uses doubled points for captains and single points for players"
   await page.goto(`/players/${candidates[0].id}`);
   await expect(page.getByText("Blank (≤2)", { exact: true })).toBeVisible();
 });
+
+test("captain columns sort percentages numerically and reverse from the keyboard", async ({page}) => {
+  await page.goto("/captain", {waitUntil:"networkidle"});
+  const table = page.locator("#all table");
+  const owned = table.getByRole("button", {name:"Owned",exact:true});
+  const values = async () => (await table.locator("tbody td:nth-child(6)").allTextContents()).map(s=>Number.parseFloat(s));
+  await owned.press("Enter");
+  await expect(table.locator('[aria-sort="descending"]')).toHaveText("Owned");
+  const descending = await values();
+  expect(descending).toEqual(descending.toSorted((a,b)=>b-a));
+  await owned.press("Space");
+  expect(await values()).toEqual(descending.toReversed());
+});

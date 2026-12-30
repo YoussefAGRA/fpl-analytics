@@ -1,5 +1,7 @@
 "use client";
 
+import { useSort } from "@/components/sort";
+
 import { useState } from "react";
 import { PlanView, type Person, type TeamLook } from "@/components/planner/plan-view";
 import type { ChipName, ChipPlan as ChipPlanData } from "@/lib/types";
@@ -21,6 +23,7 @@ function schedule(chips: Partial<Record<ChipName, number[]>>): string {
 /** Which chips to play in the planning window, and when: the recommended schedule, its gain over playing no chip,
  *  the quick gain of each chip in each week, and the runner-up schedules. */
 export function ChipPlan({ data, people, teams, gws }: { data: ChipPlanData; people: Record<number, Person>; teams: TeamLook; gws: number[] }) {
+  const chipSort = useSort<"chip" | number>();
   const [show, setShow] = useState(false);
   const rec = data.recommended;
   const expiring = data.instances.filter((i) => i.expiring);
@@ -60,16 +63,12 @@ export function ChipPlan({ data, people, teams, gws }: { data: ChipPlanData; peo
           <caption className="sr-only">Expected extra points of each chip in each gameweek, against the plan without chips</caption>
           <thead className="text-xs text-chalk-3">
             <tr className="border-b border-line text-right">
-              <th className="text-left font-normal">Chip</th>
-              {gws.map((g) => (
-                <th key={g} className="font-normal">
-                  GW{g}
-                </th>
-              ))}
+              {chipSort.header("chip", "Chip", { ascending: true, className: "text-left font-normal" })}
+              {gws.map(g => chipSort.header(g, "GW"+g, { className: "font-normal" }))}
             </tr>
           </thead>
           <tbody>
-            {data.instances.map((ins) => (
+            {chipSort.order(data.instances, (ins, key) => key === "chip" ? NAME[ins.name] : ins.gains.find(x => x.gw === key)?.gain).map((ins) => (
               <tr key={`${ins.name}-${ins.start}`} className="border-b border-line text-right last:border-0">
                 <td className="text-left">
                   <span className="text-chalk">{NAME[ins.name]}</span>

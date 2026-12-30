@@ -602,3 +602,45 @@ test("worldwide importance works without a mini-league and never substitutes a l
   await expect(world).toContainText("#123,456");
   await expect(world.getByRole("listitem")).toHaveCount(0);
 });
+
+test("sort live standings in place without changing ranks or moving missing scores to the top", async ({page}) => {
+  const errors = watchErrors(page);
+  const teams = ["Riffland", "Southside", "City XI", "West End"].map((team,i) => ({
+    team, id:123+i, manager:"Test Manager", rank:i+1, liveRank:i+1, lastRank:i+1, read:i!==3,
+    captain:{ name:["Palmer","João Pedro","Haaland","Raya"][i], upcoming:i===1 }, chip:i===1 ? "wildcard" : null,
+    counts:{live:3-i,upcoming:i}, net:[9,100,-2,150][i], monthTotal:[207,198,251,null][i], total:1020-10*i,
+  }));
+  await page.route("**/api/live/123", r => r.fulfill({json:{...view,leagues:[{id:7,name:"Friends"}]}}));
+  await page.route("**/api/league/*", r => r.fulfill({json:{gw:view.gw,name:"Friends",month:"December",teams}}));
+  await page.addInitScript(() => localStorage.setItem("fpl-edge:entry","123"));
+  await page.goto("/live");
+  const table = page.getByRole("table",{name:"Friends live standings"});
+  const rows = table.locator("tbody tr");
+  const click = (name:string) => table.getByRole("button",{name,exact:true}).click();
+  const ranked = async (...ranks:number[]) => expect(await rows.locator("td:first-child").allTextContents()).toEqual(ranks.map(String));
+  await click("GW net");
+  await ranked(2,1,3,4);
+  await expect(table.locator('[aria-sort="descending"]')).toHaveCount(1);
+  if (process.env.EDGE_PREVIEW) await table.screenshot({path:"/tmp/league-sort-"+page.viewportSize()!.width+".png",scale:"css"});
+  await click("GW net");
+  await ranked(3,1,2,4);
+  await click("Dec");
+  await ranked(3,1,2,4);
+  await click("Dec");
+  await ranked(2,1,3,4);
+  await click("Total");
+  await ranked(1,2,3,4);
+  await click("Total");
+  await ranked(4,3,2,1);
+  await click("To start");
+  await ranked(3,2,1,4);
+  await click("In play");
+  await ranked(1,2,3,4);
+  await click("Team");
+  await ranked(3,1,2,4);
+  await click("Captain");
+  await ranked(3,2,1,4);
+  await click("League position");
+  await ranked(1,2,3,4);
+  await checkShown(page, "sorted live table", errors);
+});

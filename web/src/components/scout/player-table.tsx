@@ -1,8 +1,10 @@
 "use client";
 
+import { useSort } from "@/components/sort";
+
 import Link from "next/link";
 import { useDeferredValue, useMemo, useState } from "react";
-import { ArrowDown, Search, TrendingDown, TrendingUp } from "lucide-react";
+import { Search, TrendingDown, TrendingUp } from "lucide-react";
 import { Choice, FitToggle, PriceSelect } from "@/components/scout/filters";
 import { cn } from "@/lib/utils";
 
@@ -42,17 +44,17 @@ export function PlayerTable({ rows, horizon }: { rows: ScoutRow[]; horizon: numb
   const [max, setMax] = useState(Infinity);
   const [q, setQ] = useState("");
   const [onlyFit, setOnlyFit] = useState(true);
-  const [sort, setSort] = useState<Key>("six");
+  const sort = useSort<Key | "name">("six");
   const [limit, setLimit] = useState(40);
   const query = useDeferredValue(q.trim().toLowerCase());
 
-  const list = useMemo(() => {
+  const filtered = useMemo(() => {
     const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
     const nq = norm(query);
     return rows
-      .filter((r) => (pos === "All" || r.pos === pos) && r.price <= max && (!onlyFit || r.avail) && (!nq || norm(r.name).includes(nq) || r.team.toLowerCase() === nq))
-      .toSorted((a, b) => (sort === "price" ? b.price - a.price : b[sort] - a[sort]));
-  }, [rows, pos, max, onlyFit, sort, query]);
+      .filter((r) => (pos === "All" || r.pos === pos) && r.price <= max && (!onlyFit || r.avail) && (!nq || norm(r.name).includes(nq) || r.team.toLowerCase() === nq));
+  }, [rows, pos, max, onlyFit, query]);
+  const list = sort.order(filtered, (r,key) => r[key]);
 
   const shown = list.slice(0, limit);
   return (
@@ -79,23 +81,12 @@ export function PlayerTable({ rows, horizon }: { rows: ScoutRow[]; horizon: numb
       <div className="scroll-x rounded-lg bg-stand">
         <table className="w-full min-w-[46rem] text-base">
           <caption className="sr-only">
-            Players sorted by {COLS.find((c) => c.key === sort)?.label}, gameweeks {horizon[0]} to {horizon.at(-1)}
+            Players sorted by {COLS.find((c) => c.key === sort.key)?.label ?? "Player"}, gameweeks {horizon[0]} to {horizon.at(-1)}
           </caption>
           <thead>
             <tr className="border-b border-line text-xs text-chalk-3">
-              <th className="sticky left-0 z-10 bg-stand py-2 pl-4 text-left font-normal">Player</th>
-              {COLS.map((c) => (
-                <th key={c.key} className="px-1 text-right font-normal" aria-sort={sort === c.key ? "descending" : "none"}>
-                  <button
-                    onClick={() => setSort(c.key)}
-                    title={c.label}
-                    className={cn("inline-flex min-h-11 min-w-11 items-center justify-end gap-1 px-1", sort === c.key ? "font-semibold text-chalk" : "hover:text-chalk")}
-                  >
-                    {c.short}
-                    {sort === c.key && <ArrowDown className="size-4" aria-hidden />}
-                  </button>
-                </th>
-              ))}
+              {sort.header("name","Player",{ ascending: true, className: "sticky left-0 z-10 bg-stand pl-4 text-left font-normal" })}
+              {COLS.map(c => sort.header(c.key,c.short,{ title: c.label, className: "px-2 text-right font-normal" }))}
             </tr>
           </thead>
           <tbody className="tab">
@@ -115,7 +106,7 @@ export function PlayerTable({ rows, horizon }: { rows: ScoutRow[]; horizon: numb
                   </Link>
                 </td>
                 {COLS.map((c) => (
-                  <td key={c.key} className={cn("px-2 text-right group-hover:bg-stand-2", sort === c.key ? "text-chalk" : "text-chalk-2")}>
+                  <td key={c.key} className={cn("px-2 text-right group-hover:bg-stand-2", sort.key === c.key ? "text-chalk" : "text-chalk-2")}>
                     {c.key === "price" ? `£${r.price.toFixed(1)}m` : c.key === "own" ? `${r.own.toFixed(1)}%` : r[c.key].toFixed(c.digits)}
                   </td>
                 ))}

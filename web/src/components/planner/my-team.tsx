@@ -1,5 +1,7 @@
 "use client";
 
+import { useSort } from "@/components/sort";
+
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { ChevronDown, X } from "lucide-react";
 import { EntryBar, saveEntry, useEntry } from "@/components/entry";
@@ -115,6 +117,7 @@ function Toggle({ open, controls, onClick, children }: { open: boolean; controls
 /** The transfer planner for an imported squad. `preset`: a team already loaded by the page ("My team", lot 4): no
  *  ID form and no automatic plan; the plan runs when asked. */
 export function MyTeam({ teams, riskReady, preset, editor }: { editor?: Calendar; teams: TeamLook; riskReady: boolean; preset?: Entry }) {
+  const chipSort = useSort<"chip" | number>();
   const saved = useEntry();
   const panelId = useId();
   const steadyId = useId();
@@ -507,16 +510,12 @@ export function MyTeam({ teams, riskReady, preset, editor }: { editor?: Calendar
                 <table className="data [--edge:0px] w-full min-w-[28rem] text-sm tab">
                   <thead className="text-xs text-chalk-3">
                     <tr className="border-b border-line text-right">
-                      <th className="text-left font-normal">Chip</th>
-                      {plan.gws.map((g) => (
-                        <th key={g} className="font-normal">
-                          GW{g}
-                        </th>
-                      ))}
+                      {chipSort.header("chip", "Chip", { ascending: true, className: "text-left font-normal" })}
+                      {plan.gws.map(g => chipSort.header(g, "GW"+g, { className: "font-normal" }))}
                     </tr>
                   </thead>
                   <tbody>
-                    {Object.entries(plan.chips).map(([c, rep]) => (
+                    {chipSort.order(Object.entries(plan.chips), ([c, rep], key) => key === "chip" ? CHIP_NAME[c] : rep.by_gw.find(x => x.gw === key)?.gain).map(([c, rep]) => (
                       <tr key={c} className="border-b border-line text-right last:border-0">
                         <td className="text-left text-chalk">{CHIP_NAME[c] ?? c}</td>
                         {plan.gws.map((g) => {

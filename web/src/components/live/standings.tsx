@@ -2,6 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
+import { useLeagueSort } from "@/components/leagues/use-league-sort";
 import { ChevronRight } from "lucide-react";
 import { LEAGUE_KEY, type LeagueTeam, type LeagueView } from "@/lib/league";
 import type { LiveView } from "@/lib/live";
@@ -88,6 +89,7 @@ type OpenTeam = (team: LeagueTeam, button: HTMLButtonElement) => void;
 function Table({ league, entry, gw, updated, open, wide, clubs, panel }: { panel: string; clubs: Record<number, Club>; wide: boolean; league: number; entry: number; gw: number; updated: string; open: OpenTeam }) {
   const [feed, setFeed] = useState<Feed | null>(null);
   const data = feed?.data;
+  const sort = useLeagueSort();
 
   const [error, setError] = useState<string | null>(null);
   const [retry, setRetry] = useState(0);
@@ -129,12 +131,21 @@ function Table({ league, entry, gw, updated, open, wide, clubs, panel }: { panel
           <table>
             <caption className="sr-only">{data.name} live standings</caption>
             <thead><tr>
-              <th>#</th><th>Team · Captain</th><th>In<br />play</th><th>To<br />start</th><th>GW<br />net</th>
-              <th>{data.month?.slice(0, 3) ?? "Month"}</th><th>Total</th>
+              {sort.header("rank", "#", { ascending: true, label: "League position" })}
+              <th scope="col" aria-sort={sort.direction("team") ?? sort.direction("captain")}>
+                <div className={styles.teamSort}>
+                  {sort.button("team", "Team", { ascending: true })}
+                  {sort.button("captain", "Captain", { ascending: true, label: "Captain" })}
+                </div>
+              </th>
+              {sort.header("live", <>In<br/>play</>, { label: "In play" })}
+              {sort.header("upcoming", <>To<br/>start</>, { label: "To start" })}
+              {sort.header("net", <>GW<br/>net</>, { label: "GW net" })}
+              {sort.header("monthTotal", data.month?.slice(0, 3) ?? "Month", { title: data.month ?? "Month" })}
+              {sort.header("total", "Total")}
             </tr></thead>
             <tbody>
-              {data.teams.map((t) => <Row key={t.id} team={t} mine={t.id === entry} inline={wide && t.id !== entry} open={open} />)}
-              {data.outside && <Row team={data.outside} mine open={open} />}
+              {sort.sorted(data.teams, data.outside, true).map((t) => <Row key={t.id} team={t} mine={t.id === entry} inline={wide && t.id !== entry} open={open} />)}
             </tbody>
           </table>
         </div>
@@ -142,7 +153,7 @@ function Table({ league, entry, gw, updated, open, wide, clubs, panel }: { panel
         <div className="space-y-1 border-t border-line px-4 py-3 text-xs text-chalk-3">
           <p>Tap a team to view its squad, transfers and history.</p>
           <p><span className={styles.band}>C</span> Captain still to start · GW net includes hits</p>
-          {data.more && <p>Live positions cover the first 50 teams.{data.outside && " Your position below them is FPL’s official rank."}</p>}
+          {data.more && <p>Live positions cover the first 50 teams.{data.outside && " Your position is FPL’s official rank."}</p>}
           {data.start > 1 && <p>League totals start in GW{data.start}.</p>}
           {data.teams.some((t) => t.monthTotal == null) && <p>– means FPL hasn’t supplied a figure.</p>}
         </div>
@@ -167,7 +178,7 @@ function Row({ team: t, mine, open, inline }: { inline?: boolean; team: LeagueTe
           </span>
           <span className={styles.captain}>
             {t.captain?.upcoming && <span className={styles.band} aria-label="Captain still to start" role="img">C</span>}
-            {t.read ? t.captain?.name ?? "–" : "Picks unavailable"}
+            {t.read ? t.captain?.name ?? "–" : <span title="Picks unavailable"><span aria-hidden>–</span><span className="sr-only">Picks unavailable</span></span>}
           </span>
         </button>
       </th>

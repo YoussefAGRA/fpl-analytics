@@ -1,3 +1,4 @@
+import { SortableRows } from "@/components/sort";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ChevronDown } from "lucide-react";
@@ -114,32 +115,29 @@ export default function BacktestPage() {
         </div>
         <div className="scroll-x mt-3 rounded-lg bg-stand" tabIndex={0} role="region" aria-label="Error by season">
           <table className="data w-full min-w-[34rem] text-sm tab">
-            <thead className="text-xs text-chalk-3">
-              <tr className="border-b border-line text-right">
-                <th className="text-left font-normal">Season</th>
-                <th className="font-normal">GWs</th>
-                {["model", "fpl_xp", "xg_only", "form"].map((k) => (
-                  <th key={k} className="font-normal">
-                    {METHOD[k].label}
-                  </th>
-                ))}
-                <th className="font-normal">Our ranking</th>
-              </tr>
-            </thead>
-            <tbody>
-              {Object.entries(b.by_season).map(([s, d]) => (
-                <tr key={s} className="border-b border-line text-right last:border-0">
-                  <td className="text-left">{SEASON_SHORT(s)}</td>
-                  <td>{d.model?.gws}</td>
-                  {["model", "fpl_xp", "xg_only", "form"].map((k) => (
-                    <td key={k} className={k === "model" ? "font-semibold text-chalk" : "text-chalk-2"}>
-                      {d[k] ? num(d[k].mae, 2) : "–"}
-                    </td>
-                  ))}
-                  <td>{num(d.model?.spearman, 2)}</td>
-                </tr>
-              ))}
-            </tbody>
+            <SortableRows
+              columns={[
+                { text: "Season", className: "text-left font-normal" },
+                { text: "GWs" },
+                ...["model", "fpl_xp", "xg_only", "form"].map(k => ({ text: METHOD[k].label, ascending: true })),
+                { text: "Our ranking" },
+              ]}
+              rows={Object.entries(b.by_season).map(([s,d]) => ({
+                values: [s, d.model?.gws, ...["model", "fpl_xp", "xg_only", "form"].map(k => d[k]?.mae), d.model?.spearman],
+                cells: (
+                  <tr key={s} className="border-b border-line text-right last:border-0">
+                    <td className="text-left">{SEASON_SHORT(s)}</td>
+                    <td>{d.model?.gws}</td>
+                    {["model", "fpl_xp", "xg_only", "form"].map((k) => (
+                      <td key={k} className={k === "model" ? "font-semibold text-chalk" : "text-chalk-2"}>
+                        {d[k] ? num(d[k].mae, 2) : "–"}
+                      </td>
+                    ))}
+                    <td>{num(d.model?.spearman, 2)}</td>
+                  </tr>
+                ),
+              }))}
+            />
           </table>
         </div>
         <p className="mt-2 text-xs text-chalk-3">Average miss in points per player. FPL&apos;s figure is missing where its archive has no pre-deadline value.</p>
@@ -231,39 +229,40 @@ function Leaderboard({ aggs }: { aggs: Record<string, Agg> }) {
   return (
     <div className="scroll-x rounded-lg bg-stand" tabIndex={0} role="region" aria-label="Leaderboard">
       <table className="data w-full min-w-[40rem] text-base tab">
-        <thead className="text-xs text-chalk-3">
-          <tr className="border-b border-line text-right">
-            <th className="text-left font-normal">Method</th>
-            <th className="font-normal">Average miss</th>
-            <th className="font-normal">Big-miss score</th>
-            <th className="font-normal">Ranking</th>
-            <th className="font-normal">Top-10 picks scored</th>
-            <th className="font-normal">GWs</th>
-          </tr>
-        </thead>
-        <tbody>
-          {ORDER.filter((k) => aggs[k]).map((k) => {
+        <SortableRows
+          columns={[
+            { text: "Method", ascending: true, className: "text-left font-normal" },
+            { text: "Average miss", ascending: true },
+            { text: "Big-miss score", ascending: true },
+            { text: "Ranking" },
+            { text: "Top-10 picks scored" },
+            { text: "GWs" },
+          ]}
+          rows={ORDER.filter(k => aggs[k]).map((k) => {
             const a = aggs[k];
-            return (
-              <tr key={k} className="border-b border-line text-right last:border-0">
-                <td className="text-left">
-                  <span className="flex items-center gap-2">
-                    <span className="inline-block h-0.5 w-3 shrink-0" style={{ background: METHOD[k].color }} aria-hidden />
-                    <span>
-                      <span className={k === "model" ? "font-semibold text-chalk" : "text-chalk"}>{METHOD[k].label}</span>
-                      <span className="block text-xs text-chalk-3">{METHOD[k].note}</span>
+            return {
+              values: [METHOD[k].label, a.mae, a.rmse, a.spearman, a.top10_actual, a.gws],
+              cells: (
+                <tr key={k} className="border-b border-line text-right last:border-0">
+                  <td className="text-left">
+                    <span className="flex items-center gap-2">
+                      <span className="inline-block h-0.5 w-3 shrink-0" style={{ background: METHOD[k].color }} aria-hidden />
+                      <span>
+                        <span className={k === "model" ? "font-semibold text-chalk" : "text-chalk"}>{METHOD[k].label}</span>
+                        <span className="block text-xs text-chalk-3">{METHOD[k].note}</span>
+                      </span>
                     </span>
-                  </span>
-                </td>
-                <td className={cn(a.mae === best ? "font-semibold text-chalk" : "text-chalk-2")}>{num(a.mae, 3)}</td>
-                <td className="text-chalk-2">{num(a.rmse, 2)}</td>
-                <td className="text-chalk-2">{num(a.spearman, 3)}</td>
-                <td className="text-chalk-2">{num(a.top10_actual, 2)}</td>
-                <td className="text-chalk-3">{a.gws}</td>
-              </tr>
-            );
+                  </td>
+                  <td className={cn(a.mae === best ? "font-semibold text-chalk" : "text-chalk-2")}>{num(a.mae, 3)}</td>
+                  <td className="text-chalk-2">{num(a.rmse, 2)}</td>
+                  <td className="text-chalk-2">{num(a.spearman, 3)}</td>
+                  <td className="text-chalk-2">{num(a.top10_actual, 2)}</td>
+                  <td className="text-chalk-3">{a.gws}</td>
+                </tr>
+              ),
+            };
           })}
-        </tbody>
+        />
       </table>
     </div>
   );
@@ -291,22 +290,23 @@ function TeamModel({ t, weights }: { t: NonNullable<BacktestData["team_model"]>;
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <div className="rounded-lg bg-stand p-4">
           <table className="data [--edge:0px] w-full text-base tab">
-            <thead className="text-xs text-chalk-3">
-              <tr className="border-b border-line text-right">
-                <th className="text-left font-normal">Forecast</th>
-                <th className="font-normal">Log loss</th>
-                <th className="font-normal">Brier</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map(([k, l]) => (
-                <tr key={k} className="border-b border-line text-right last:border-0">
-                  <td className={cn("text-left", k === "model" ? "font-semibold text-chalk" : "text-chalk-2")}>{l}</td>
-                  <td>{num(t.logloss[k], 3)}</td>
-                  <td>{num(t.brier[k], 3)}</td>
-                </tr>
-              ))}
-            </tbody>
+            <SortableRows
+              columns={[
+                { text: "Forecast", ascending: true, className: "text-left font-normal" },
+                { text: "Log loss", ascending: true },
+                { text: "Brier", ascending: true },
+              ]}
+              rows={rows.map(([k, l]) => ({
+                values: [l, t.logloss[k], t.brier[k]],
+                cells: (
+                  <tr key={k} className="border-b border-line text-right last:border-0">
+                    <td className={cn("text-left", k === "model" ? "font-semibold text-chalk" : "text-chalk-2")}>{l}</td>
+                    <td>{num(t.logloss[k], 3)}</td>
+                    <td>{num(t.brier[k], 3)}</td>
+                  </tr>
+                ),
+              }))}
+            />
           </table>
           <p className="mt-3 text-sm text-chalk-2">
             {gain > 0.0005 &&
@@ -407,24 +407,25 @@ function Leak({ rows, post, fair }: { rows: BacktestData["fpl_xp_leak"]; post?: 
         </div>
         <div className="scroll-x rounded-lg bg-stand" tabIndex={0} role="region" aria-label="FPL's forecast, fair and live">
           <table className="data w-full min-w-[26rem] text-sm tab">
-            <thead className="text-xs text-chalk-3">
-              <tr className="border-b border-line text-right">
-                <th className="text-left font-normal">Season</th>
-                <th className="font-normal">Window ending n−1</th>
-                <th className="font-normal">Ending n</th>
-                <th className="font-normal">Ending n+1</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r) => (
-                <tr key={r.season} className="border-b border-line text-right last:border-0">
-                  <td className="text-left">{SEASON_SHORT(r.season)}</td>
-                  <td>{num(r.ending_n_minus_1, 2)}</td>
-                  <td className="font-semibold text-chalk">{num(r.ending_n, 2)}</td>
-                  <td>{num(r.ending_n_plus_1, 2)}</td>
-                </tr>
-              ))}
-            </tbody>
+            <SortableRows
+              columns={[
+                { text: "Season", className: "text-left font-normal" },
+                { text: "Window ending n−1" },
+                { text: "Ending n" },
+                { text: "Ending n+1" },
+              ]}
+              rows={rows.map((r) => ({
+                values: [r.season, r.ending_n_minus_1, r.ending_n, r.ending_n_plus_1],
+                cells: (
+                  <tr key={r.season} className="border-b border-line text-right last:border-0">
+                    <td className="text-left">{SEASON_SHORT(r.season)}</td>
+                    <td>{num(r.ending_n_minus_1, 2)}</td>
+                    <td className="font-semibold text-chalk">{num(r.ending_n, 2)}</td>
+                    <td>{num(r.ending_n_plus_1, 2)}</td>
+                  </tr>
+                ),
+              }))}
+            />
           </table>
           <p className="px-4 pb-3 text-xs text-chalk-3">Correlation between the archived figure and points per match over each window</p>
         </div>

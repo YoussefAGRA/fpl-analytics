@@ -161,3 +161,17 @@ test("no league, and an unknown team", async ({ page }) => {
   await page.getByRole("button", { name: "Show my leagues" }).click();
   await expect(page.locator("p[role=alert]")).toContainText("No FPL team with that ID");
 });
+
+test("league sorting includes the rows beyond Show all and keeps equal scores stable", async ({page}) => {
+  const data = league();
+  data.teams.at(-1)!.net = 120;
+  await serve(page, {700:data});
+  await page.goto("/leagues",{waitUntil:"networkidle"});
+  const table = page.locator("#league-table table");
+  const rows = table.locator("tbody tr");
+  await table.getByRole("button",{name:"GW",exact:true}).click();
+  await expect(rows.first()).toHaveAttribute("data-team","18");
+  await table.getByRole("button",{name:"Total",exact:true}).click();
+  await expect(rows.nth(1)).toHaveAttribute("data-team",String(ME));
+  await expect(rows.nth(2)).toHaveAttribute("data-team","3");
+});

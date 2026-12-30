@@ -150,3 +150,30 @@ test("full pitch, budgets, captain and chip choices are reversible", async ({ pa
   await panel.getByLabel("Undo last change").click();
   await expect(panel.locator('[data-slot="1"]')).not.toContainText("TC");
 });
+
+test("sort replacements by price and both projections without making a transfer",async ({page})=>{
+  const panel = await open(page);
+  await panel.locator('[data-slot="1"]').click();
+  await page.getByRole("button",{name:"Transfer",exact:true}).click();
+  const dialog = page.getByRole("dialog");
+  const labels = dialog.getByRole("group",{name:"Sort replacements"});
+  const sortBy = (name:string) => labels.getByRole("button",{name,exact:true}).click();
+  async function verify(column:number, desc:boolean) {
+    const values = await dialog.locator("button:has(small)").evaluateAll((buttons,i) =>
+      buttons.map(button => Number(button.children[i].firstChild?.textContent?.replace(/[^0-9.]/g,""))),column);
+    expect(values.length).toBeGreaterThan(1);
+    expect(values).toEqual(values.toSorted((a,b) => desc ? b-a : a-b));
+  }
+  await verify(2,true);
+  await sortBy("Price");
+  await verify(1,false);
+  await sortBy("Price");
+  await verify(1,true);
+  await sortBy("Total");
+  await verify(3,true);
+  if (process.env.EDGE_PREVIEW) await page.screenshot({path:"/tmp/market-sort-"+page.viewportSize()!.width+".png",scale:"css"});
+  await sortBy("Total");
+  await verify(3,false);
+  await dialog.getByRole("button",{name:"Close"}).click();
+  await expect(panel).toContainText("transfers · 0");
+});

@@ -65,3 +65,17 @@
 @media(max-width:390px) {
   .top button:last-child {font-size:13px;padding-inline:10px}
 }
+
+.market, .replacement {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) 5.1rem 3rem 3rem;
+  align-items:center;
+  gap:4px;
+  text-align:right;
+  font-variant-numeric:tabular-nums;
+}
+.market { margin-bottom:-12px; color:var(--color-chalk-2); font-size:13px; }
+.market > :first-child, .replacement > :first-child { text-align:left; }
+.replacement { width:100%; border-top:1px solid var(--color-line); min-height:58px; font-size:15px; font-weight:600; }
+.replacement small { display:block; color:var(--color-chalk-2); font-size:12px; font-weight:400; }
+@media(hover:hover) { .replacement:enabled:hover { background:#ffffff12 } }

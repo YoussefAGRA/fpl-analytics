@@ -1,5 +1,7 @@
 "use client";
 
+import { useSort } from "@/components/sort";
+
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowRight, ChevronLeft, ChevronRight, Maximize2, Minimize2, SlidersHorizontal, Undo2, X } from "lucide-react";
@@ -289,32 +291,36 @@ function Editor({ entry, calendar: cal, teams, storage, first }: Props & { stora
 
 function MarketList({cal, teams, w, slot, buy}: {cal:Calendar; teams:TeamLook; w:Week; slot:number; buy:(id:number)=>void}) {
   const [query,setQuery] = useState("");
-  const [sort,setSort] = useState("week");
+  const sort = useSort<"name" | "price" | "xp" | "total">("xp");
   const [affordable,setAffordable] = useState(true);
   const max = w.bank + (w.moves.includes(slot) ? cost(cal.players[w.ids[slot]].price) : w.soldFor[slot]);
   const normalize = (s:string) => s.normalize("NFD").replace(/\p{M}/gu,"").toLowerCase();
   const clubs = w.ids.filter((_,s) => s !== slot).map(id => cal.players[id].team);
-  const targets = Object.values(cal.players).filter(p => p.pos === cal.players[w.ids[slot]].pos && !w.ids.includes(p.id)
+  const matches = Object.values(cal.players).filter(p => p.pos === cal.players[w.ids[slot]].pos && !w.ids.includes(p.id)
     && !w.start.includes(p.id) && p.status !== "u" && p.xp.length && normalize(p.name+" "+teams[p.team]?.short).includes(normalize(query.trim())))
     .map(p => ({p, price:cost(p.price), xp:p.xp[w.index] ?? 0, total:p.xp.slice(w.index).reduce((x,y) => x+y,0),
       blocked:clubs.filter(c => c===p.team).length >= cal.rules.club_limit}))
-    .filter(t => !affordable || (!t.blocked && t.price <= max))
-    .sort((a,b) => sort==="price" ? a.price-b.price : sort==="total" ? b.total-a.total : b.xp-a.xp);
+    .filter(t => !affordable || (!t.blocked && t.price <= max));
+  const targets = sort.order(matches, (row,key) => key === "name" ? row.p.name : row[key]);
   return <div className="grid min-h-0 gap-3">
     <p className="text-sm text-chalk-2">Replace for up to {money(max)} · GW{w.gw}</p>
-    <input aria-label="Search replacements" placeholder="Search player or club" type="search" value={query} onChange={e => setQuery(e.target.value)}/>
-    <div className="flex flex-wrap items-center justify-between gap-1">
-      <select aria-label="Sort replacements" className="min-h-11 rounded-md bg-stand-2 px-2" value={sort} onChange={e => setSort(e.target.value)}>
-        <option value="week">GW{w.gw} xPts</option><option value="total">Remaining xPts</option><option value="price">Price</option>
-      </select>
+    <div className="flex items-center gap-2">
+      <input className="flex-1" aria-label="Search replacements" placeholder="Player or club" type="search" value={query} onChange={e => setQuery(e.target.value)}/>
       <label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" checked={affordable} onChange={e => setAffordable(e.target.checked)}/>Eligible only</label>
     </div>
-    <div className={styles.results}>
+    <div className={styles.market} role="group" aria-label="Sort replacements">
+      {sort.button("name", "Player", { ascending:true })}
+      {sort.button("price", "Price", { ascending:true })}
+      {sort.button("xp", "GW"+w.gw, { title:"Gameweek xPts" })}
+      {sort.button("total", "Total", { title:"Remaining xPts from GW"+w.gw })}
+    </div>
+    <div key={sort.key + String(sort.asc)} className={styles.results}>
       {!targets.length && <p className="py-4">No matching players. Try another name or budget.</p>}
-      {targets.map(({p, price, xp, total, blocked}) => <button key={p.id} className={styles.option} disabled={price>max || blocked} onClick={() => buy(p.id)}>
+      {targets.map(({p, price, xp, total, blocked}) => <button key={p.id} className={styles.replacement} disabled={price>max || blocked} onClick={() => buy(p.id)}>
         <span className="min-w-0 flex-1 truncate">{p.name}{p.status !== "a" && " !"}<small className="block">{teams[p.team]?.short} · {cal.fixtures[w.gw]?.[p.team] ?? "Blank"}</small></span>
         <span>{money(price)}<small className="block">{blocked ? "Club limit" : price > max ? "Over budget" : money(max-price)+" left"}</small></span>
-        <span className="min-w-12 text-right text-signal">{(sort==="total"?total:xp).toFixed(1)}<small className="block">xPts</small></span>
+        <span className="text-signal">{xp.toFixed(1)}<small>xPts</small></span>
+        <span>{total.toFixed(1)}<small>xPts</small></span>
       </button>)}
     </div>
   </div>;

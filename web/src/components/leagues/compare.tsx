@@ -1,5 +1,7 @@
 "use client";
 
+import { useSort } from "@/components/sort";
+
 import { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { fmt, LivePitch, scoring, status, type Club } from "@/components/live/parts";
@@ -43,6 +45,7 @@ const share = (p: LivePlayer | undefined) => (!p ? "–" : p.mult === 0 ? "bench
 export function Compare({ me, rival, updated, clubs, onClose }: { me: number; rival: number; updated: string; clubs: Record<number, Club>; onClose: () => void }) {
   const [views, setViews] = useState<[LiveView, LiveView] | null>(null);
   const [error, setError] = useState(false);
+  const sort = useSort<"name" | "mine" | "theirs">();
   const [side, setSide] = useState<0 | 1>(1);
   const heading = useRef<HTMLHeadingElement>(null);
 
@@ -123,13 +126,13 @@ export function Compare({ me, rival, updated, clubs, onClose }: { me: number; ri
           <table className="mt-2 w-full text-base">
             <thead className="text-left text-xs text-chalk-3">
               <tr>
-                <th scope="col" className="py-2 pr-2 font-normal">Player</th>
-                <th scope="col" className="w-[24%] px-1 py-2 text-right font-normal">You</th>
-                <th scope="col" className="w-[24%] py-2 pl-1 text-right font-normal">Them</th>
+                {sort.header("name", "Player", { ascending: true, className: "pr-2 font-normal" })}
+                {sort.header("mine", "You", { className: "w-[24%] px-1 text-right font-normal" })}
+                {sort.header("theirs", "Them", { className: "w-[24%] pl-1 text-right font-normal" })}
               </tr>
             </thead>
             <tbody>
-              {both.apart.map(({ player: p, mine, theirs }) => {
+              {sort.order(both.apart, (row,key) => key === "name" ? row.player.name : row[key] ? worth(row[key]) : null).map(({ player: p, mine, theirs }) => {
                 const s = status(p, new Map(views[0].matches.map((m) => [m.id, m])));
                 return (
                   <tr key={p.id} className="border-t border-line align-top">

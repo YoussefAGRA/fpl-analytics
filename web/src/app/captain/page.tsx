@@ -1,3 +1,4 @@
+import { SortableRows } from "@/components/sort";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { EmptyNote, Opp, PageTitle, Section, Stat } from "@/components/bits";
@@ -96,41 +97,42 @@ export default function CaptainPage() {
       <Section title="Every option" sub={`Template picks are owned by ${cap.template_own}%+ of managers; differentials by under ${cap.differential_own}%`} id="all">
         <div className="scroll-x rounded-lg bg-stand">
           <table className="data w-full min-w-[40rem] text-base">
-            <thead className="text-left text-xs text-chalk-3">
-              <tr className="border-b border-line">
-                <th className="font-normal">Player</th>
-                <th className="font-normal">Fixture</th>
-                <th className="text-right font-normal">Captain pts</th>
-                <th className="text-right font-normal">20+</th>
-                <th className="text-right font-normal">{CAPTAIN_BLANK_LABEL}</th>
-                <th className="text-right font-normal">Owned</th>
-                <th className="text-right font-normal">Type</th>
-              </tr>
-            </thead>
-            <tbody className="tab">
-              {rest.map((c) => {
+            <SortableRows headClass="text-left text-xs text-chalk-3" rowClass="border-b border-line" bodyClass="tab"
+              columns={[
+                { text: "Player", ascending: true },
+                { text: "Fixture", ascending: true },
+                { text: "Captain pts", className: "text-right font-normal" },
+                { text: "20+", className: "text-right font-normal" },
+                { text: CAPTAIN_BLANK_LABEL, ascending: true, className: "text-right font-normal" },
+                { text: "Owned", className: "text-right font-normal" },
+                { text: "Type", ascending: true, className: "text-right font-normal" },
+              ]}
+              rows={rest.map((c) => {
                 const p = players.get(c.id)!;
-                return (
-                  <tr key={c.id} className="border-b border-line last:border-0 hover:bg-stand-2">
-                    <td className="py-0">
-                      <Link href={`/players/${c.id}`} className="flex min-h-11 items-center font-medium text-chalk hover:underline">
-                        {p.name}
-                      </Link>
-                    </td>
-                    <td className="text-chalk-2">
-                      {c.fixtures.map((f, k) => (
-                        <Opp key={k} fx={f} team={teams.get(f.opp)} compact />
-                      ))}
-                    </td>
-                    <td className="text-right text-chalk">{num(c.cap)}</td>
-                    <td className="text-right">{pct(c.p10plus)}</td>
-                    <td className="text-right">{pct(c.pblank)}</td>
-                    <td className="text-right">{pct(c.own / 100)}</td>
-                    <td className="text-right text-chalk-2">{KIND[c.kind]}</td>
-                  </tr>
-                );
+                return {
+                  values: [p.name, c.fixtures.map(f => teams.get(f.opp)?.short).join(", "), c.cap, c.p10plus, c.pblank, c.own, KIND[c.kind]],
+                  cells: (
+                    <tr key={c.id} className="border-b border-line last:border-0 hover:bg-stand-2">
+                      <td className="py-0">
+                        <Link href={`/players/${c.id}`} className="flex min-h-11 items-center font-medium text-chalk hover:underline">
+                          {p.name}
+                        </Link>
+                      </td>
+                      <td className="text-chalk-2">
+                        {c.fixtures.map((f, k) => (
+                          <Opp key={k} fx={f} team={teams.get(f.opp)} compact />
+                        ))}
+                      </td>
+                      <td className="text-right text-chalk">{num(c.cap)}</td>
+                      <td className="text-right">{pct(c.p10plus)}</td>
+                      <td className="text-right">{pct(c.pblank)}</td>
+                      <td className="text-right">{pct(c.own / 100)}</td>
+                      <td className="text-right text-chalk-2">{KIND[c.kind]}</td>
+                    </tr>
+                  ),
+                };
               })}
-            </tbody>
+            />
           </table>
         </div>
       </Section>
@@ -161,29 +163,30 @@ export default function CaptainPage() {
                 </p>
               )}
               <table className="data [--edge:0px] mt-4 w-full text-sm tab">
-                <thead className="text-xs text-chalk-3">
-                  <tr className="border-b border-line text-left">
-                    <th className="font-normal">Season</th>
-                    <th className="text-right font-normal">GWs</th>
-                    <th className="text-right font-normal">Ours</th>
-                    <th className="text-right font-normal">Benchmark</th>
-                    <th className="text-right font-normal">Diff</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {bt.by_season.map((s) => (
-                    <tr key={s.season} className="border-b border-line last:border-0">
-                      <td>
-                        {SEASON_SHORT(s.season)}
-                        {s.bench_kind && <span className="ml-1 text-xs text-chalk-3 max-sm:ml-0 max-sm:block">({s.bench_kind === "most_captained" ? "most captained" : "most owned"})</span>}
-                      </td>
-                      <td className="text-right">{s.gws}</td>
-                      <td className="text-right text-chalk">{s.ours}</td>
-                      <td className="text-right">{s.bench}</td>
-                      <td className={cn("text-right", s.ours >= s.bench ? "text-signal" : "text-flare")}>{signed(s.ours - s.bench, 0)}</td>
-                    </tr>
-                  ))}
-                </tbody>
+                <SortableRows rowClass="border-b border-line text-left"
+                  columns={[
+                    { text: "Season" },
+                    { text: "GWs", className: "text-right font-normal" },
+                    { text: "Ours", className: "text-right font-normal" },
+                    { text: "Benchmark", className: "text-right font-normal" },
+                    { text: "Diff", className: "text-right font-normal" },
+                  ]}
+                  rows={bt.by_season.map((s) => ({
+                    values: [s.season, s.gws, s.ours, s.bench, s.ours - s.bench],
+                    cells: (
+                      <tr key={s.season} className="border-b border-line last:border-0">
+                        <td>
+                          {SEASON_SHORT(s.season)}
+                          {s.bench_kind && <span className="ml-1 text-xs text-chalk-3 max-sm:ml-0 max-sm:block">({s.bench_kind === "most_captained" ? "most captained" : "most owned"})</span>}
+                        </td>
+                        <td className="text-right">{s.gws}</td>
+                        <td className="text-right text-chalk">{s.ours}</td>
+                        <td className="text-right">{s.bench}</td>
+                        <td className={cn("text-right", s.ours >= s.bench ? "text-signal" : "text-flare")}>{signed(s.ours - s.bench, 0)}</td>
+                      </tr>
+                    ),
+                  }))}
+                />
               </table>
             </div>
             <div className="rounded-lg bg-stand p-4 lg:p-6">

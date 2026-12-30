@@ -1,3 +1,4 @@
+import { SortableRows } from "@/components/sort";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -231,26 +232,23 @@ export default async function PlayerPage({ params }: PageProps<"/players/[id]">)
       <Section title="Match by match" id="games">
         <div className="scroll-x rounded-lg bg-stand" tabIndex={0} role="region" aria-label="Match by match">
           <table className="data w-full min-w-[40rem] text-sm tab">
-            <thead className="text-xs text-chalk-3">
-              <tr className="border-b border-line text-right">
-                <th className="text-left font-normal">GW</th>
-                <th className="text-left font-normal">Opponent</th>
-                <th className="font-normal">Mins</th>
-                <th className="font-normal">Pts</th>
-                <th className="font-normal">G</th>
-                <th className="font-normal">A</th>
-                {gk ? <th className="font-normal">Saves</th> : <th className="font-normal">npxG</th>}
-                {gk ? <th className="font-normal">CS</th> : <th className="font-normal">xA</th>}
-                <th className="font-normal">Shots</th>
-                <th className="font-normal">Def. actions</th>
-                <th className="font-normal">Bonus</th>
-              </tr>
-            </thead>
-            <tbody>
-              {p.games
-                .slice()
-                .reverse()
-                .map((g) => (
+            <SortableRows
+              columns={[
+                { text: "GW", className: "text-left font-normal" },
+                { text: "Opponent", ascending: true, className: "text-left font-normal" },
+                { text: "Mins" },
+                { text: "Pts" },
+                { text: "G" },
+                { text: "A" },
+                { text: gk ? "Saves" : "npxG" },
+                { text: gk ? "CS" : "xA" },
+                { text: "Shots" },
+                { text: "Def. actions" },
+                { text: "Bonus" },
+              ]}
+              rows={p.games.toReversed().map((g) => ({
+                values: [g.gw, teams.get(g.opp)?.short, g.min, g.pts, g.g, g.a, gk ? g.sv : g.npxg, gk ? g.cs : g.xa, g.shots, g.dc, g.bonus],
+                cells: (
                   <tr key={`${g.gw}-${g.opp}`} className="border-b border-line text-right last:border-0">
                     <td className="text-left text-chalk-3">{g.gw}</td>
                     <td className="text-left">
@@ -266,8 +264,9 @@ export default async function PlayerPage({ params }: PageProps<"/players/[id]">)
                     <td>{g.dc ?? "–"}</td>
                     <td>{g.bonus || ""}</td>
                   </tr>
-                ))}
-            </tbody>
+                ),
+              }))}
+            />
           </table>
           {!p.games.length && <p className="px-4 py-8 text-center text-chalk-3">No appearances this season yet.</p>}
         </div>
@@ -277,25 +276,22 @@ export default async function PlayerPage({ params }: PageProps<"/players/[id]">)
         <Section title="Past seasons" id="history">
           <div className="scroll-x rounded-lg bg-stand" tabIndex={0} role="region" aria-label="Past seasons">
             <table className="data w-full min-w-[36rem] text-sm tab">
-              <thead className="text-xs text-chalk-3">
-                <tr className="border-b border-line text-right">
-                  <th className="text-left font-normal">Season</th>
-                  <th className="font-normal">Apps</th>
-                  <th className="font-normal">Mins</th>
-                  <th className="font-normal">Points</th>
-                  <th className="font-normal">Per match</th>
-                  <th className="font-normal">G</th>
-                  <th className="font-normal">A</th>
-                  <th className="font-normal">npxG</th>
-                  <th className="font-normal">xA</th>
-                  <th className="font-normal">End price</th>
-                </tr>
-              </thead>
-              <tbody>
-                {p.history
-                  .slice()
-                  .reverse()
-                  .map((h) => (
+              <SortableRows
+                columns={[
+                  { text: "Season", className: "text-left font-normal" },
+                  { text: "Apps" },
+                  { text: "Mins" },
+                  { text: "Points" },
+                  { text: "Per match" },
+                  { text: "G" },
+                  { text: "A" },
+                  { text: "npxG" },
+                  { text: "xA" },
+                  { text: "End price" },
+                ]}
+                rows={p.history.toReversed().map((h) => ({
+                  values: [h.season, h.apps, h.minutes, h.points, h.ppg, h.goals, h.assists, h.npxg, h.xa, h.price_end],
+                  cells: (
                     <tr key={h.season} className="border-b border-line text-right last:border-0">
                       <td className="text-left">{SEASON_SHORT(h.season)}</td>
                       <td>{h.apps}</td>
@@ -308,8 +304,9 @@ export default async function PlayerPage({ params }: PageProps<"/players/[id]">)
                       <td>{num(h.xa)}</td>
                       <td>{h.price_end ? price(h.price_end) : "–"}</td>
                     </tr>
-                  ))}
-              </tbody>
+                  ),
+                }))}
+              />
             </table>
           </div>
         </Section>

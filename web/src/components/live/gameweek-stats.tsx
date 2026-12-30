@@ -1,5 +1,7 @@
 "use client";
 
+import { useSort } from "@/components/sort";
+
 import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, X } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { CutOut } from "@/components/cut-out";
@@ -60,6 +62,11 @@ function WeekDialog({ id, weeks, history, incomplete, updated, close }: {
   const ref = useRef<HTMLDialogElement>(null);
   const title = useId();
   const [gw, setGw] = useState<number | null>(history ? null : weeks.at(-1)!.gw);
+  // Compute movement against the preceding gameweek before reordering rows.
+  const sort = useSort<"gw" | "rank" | "delta" | "points" | "transfers" | "gw_rank">("gw");
+  const rows = weeks.map((w,i) => ({ w, prev: weeks[i-1], delta: movement(w, weeks[i-1]) })).reverse();
+  const ordered = sort.order(rows, ({ w, delta }, key) =>
+    key === "delta" ? delta : key === "transfers" && unlimited(w) ? null : w[key]);
   const week = weeks.find((w) => w.gw === gw);
   useEffect(() => {
     const dialog = ref.current!;
@@ -82,11 +89,16 @@ function WeekDialog({ id, weeks, history, incomplete, updated, close }: {
               <RankChart weeks={weeks} />
               <table className={styles.history}>
                 <caption className="sr-only">Rank movement, gross points and transfers by gameweek</caption>
-                <thead><tr><th>GW</th><th>Overall</th><th>Change</th><th>Pts</th><th>Moves</th><th>GW rank</th></tr></thead>
+                <thead><tr>
+                  {sort.header("gw", "GW")}
+                  {sort.header("rank", "Overall", { ascending: true })}
+                  {sort.header("delta", "Change")}
+                  {sort.header("points", "Pts")}
+                  {sort.header("transfers", "Moves")}
+                  {sort.header("gw_rank", "GW rank", { ascending: true })}
+                </tr></thead>
                 <tbody>
-                  {weeks.toReversed().map((w, i) => {
-                    const prev = weeks[weeks.length - i - 2];
-                    const delta = movement(w, prev);
+                  {ordered.map(({ w, prev, delta }) => {
                     return (
                       <tr key={w.gw}>
                         <th scope="row">{w.gw}{w.chip && <small title={CHIPS[w.chip]}>{CHIP_SHORT[w.chip] ?? w.chip}</small>}</th>

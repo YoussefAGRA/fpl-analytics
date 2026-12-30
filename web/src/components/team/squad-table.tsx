@@ -1,5 +1,7 @@
 "use client";
 
+import { useSort } from "@/components/sort";
+
 import Link from "next/link";
 import { ArrowRight, X } from "lucide-react";
 import { useState } from "react";
@@ -53,20 +55,23 @@ export function SquadTable({
   const [picking, setPicking] = useState<number | null>(null);
   const [query, setQuery] = useState("");
 
-  const rows = squad
+  const sort = useSort<"name" | "total" | number>();
+  const filtered = squad
     .map((p) => ({ p, flags: flags(p, gws, fixtures), total: sum(p.xp) }))
     .filter((r) => (pos === "all" || r.p.pos === pos) && (!warned || r.flags.some((f) => f.tone === "bad")))
     .sort((a, b) => POSITIONS.indexOf(a.p.pos) - POSITIONS.indexOf(b.p.pos) || b.total - a.total);
+  const rows = sort.order(filtered, (row,key) => key === "name" ? row.p.name : key === "total" ? row.total : row.p.xp[key] ?? 0);
   const fresh = new Set(swaps.map((s) => s.in));
 
   const out = picking != null ? squad.find((p) => p.id === picking) : undefined;
   // a player bought in a what-if swap sells at his price; the others at FPL's selling price
   const sellPrice = (p: Lite) => (swaps.some((x) => x.in === p.id) ? p.price : (sell[String(p.id)] ?? p.price));
   const spend = out ? money + sellPrice(out) : 0;
+  const market = useSort<"name" | "price" | "total">("total");
   const candidates = out
-    ? replacements(out, squad, pool, spend, clubLimit)
-        .filter((p) => !query.trim() || plain(p.name).includes(plain(query.trim())))
-        .sort((a, b) => sum(b.xp) - sum(a.xp))
+    ? market.order(replacements(out, squad, pool, spend, clubLimit)
+        .filter((p) => !query.trim() || plain(p.name).includes(plain(query.trim()))),
+        (p,key) => key === "total" ? sum(p.xp) : p[key])
         .slice(0, 10)
     : [];
 
@@ -124,13 +129,9 @@ export function SquadTable({
         <table className="w-full min-w-[42rem] text-sm">
           <thead className="text-xs text-chalk-3">
             <tr className="border-b border-line">
-              <th className="sticky left-0 z-10 bg-stand px-3 py-2 text-left font-normal">Player</th>
-              {gws.map((g) => (
-                <th key={g} className="px-2 py-2 text-right font-normal">
-                  GW{g}
-                </th>
-              ))}
-              <th className="px-2 py-2 text-right font-normal">Total</th>
+              {sort.header("name","Player",{ ascending: true, className: "sticky left-0 z-10 bg-stand px-3 text-left font-normal" })}
+              {gws.map((g,i) => sort.header(i,"GW"+g,{ className: "px-2 text-right font-normal" }))}
+              {sort.header("total","Total",{ className: "px-2 text-right font-normal" })}
               <th className="px-3 py-2 text-right font-normal">
                 <span className="sr-only">Actions</span>
               </th>
@@ -223,8 +224,7 @@ export function SquadTable({
             </button>
           </div>
           <p className="mt-1 text-sm text-chalk-2">
-            Up to £{spend.toFixed(1)}m to spend: the bank plus his selling price. Same position, at most {clubLimit} players a club. Best projected over {gws.length}{" "}
-            gameweeks first.
+            Up to £{spend.toFixed(1)}m to spend: the bank plus his selling price. Same position, at most {clubLimit} players a club. Projections cover {gws.length} gameweeks.
           </p>
           <input
             value={query}
@@ -233,7 +233,12 @@ export function SquadTable({
             aria-label="Search a replacement by name"
             className="mt-3 min-h-11 w-full rounded-md bg-stand-2 px-4 text-chalk placeholder:text-chalk-3 sm:max-w-xs"
           />
-          <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+          <div role="group" aria-label="Sort replacements" className="flex max-w-xs text-sm text-chalk-2">
+            {market.button("name","Player",{ ascending: true })}
+            {market.button("price","Price",{ ascending: true })}
+            {market.button("total","Total xPts")}
+          </div>
+          <ul className="grid gap-2 sm:grid-cols-2">
             {candidates.map((c) => (
               <li key={c.id}>
                 <button

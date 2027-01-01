@@ -1,6 +1,8 @@
 // Mini-leagues, live (lot 9): the table by live totals, how much of the league owns a player, and what each match is
 // worth to one team against the league's average. Pure functions, tested in tests/league-logic.spec.ts. No framework
 // imports here.
+import type { EntryHistory } from "./fpl";
+import { seasonTotal } from "./live";
 import type { ImpactPlayer } from "./impact";
 import type { FplLiveElement, LiveMatch, Pos } from "./live";
 
@@ -78,9 +80,22 @@ export function rankTeams<T extends { total: number; rank: number | null }>(team
     .map((t) => ({ ...t, liveRank: 1 + teams.filter((o) => o.total > t.total).length }));
 }
 
-/** The league total as it stands. `before` is the season total without this week, hits deducted; a league that began
- * after the first gameweek only counts from there, so what the team had by then (`offset`) comes off. */
-export const leagueTotal = (before: number, offset: number, week: number) => before - offset + week;
+/** The standings event score is not dated. At rollover it belongs to the
+ * previous week and cannot be subtracted from the cumulative season score.
+ * When both standings cover the same results, their difference is the fixed
+ * pre-month offset, even if both tables are still on last week's results. */
+export function leagueScores(
+  eh: EntryHistory, points: number, offset: number,
+  official: { total: number; week: number } | null,
+  monthStart?: number, month?: { total: number; week: number },
+) {
+  const total = seasonTotal(eh, points) - offset;
+  // Transfer costs incurred before the first deadline of a phase are excluded.
+  const monthTotal = monthStart === eh.event ? points
+    : month && official && month.week === official.week ? total - (official.total - month.total)
+    : null;
+  return { total, monthTotal };
+}
 
 /** a team's season total at the end of the gameweek before the league began (0 if it had not started playing) */
 export const totalBefore = (totals: { gw: number; total: number }[], start: number) =>

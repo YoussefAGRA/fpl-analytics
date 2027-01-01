@@ -159,7 +159,7 @@ export async function buildLive(id: number, refresh = false): Promise<LiveView> 
   const hits = eh.event_transfers_cost ?? 0;
   // Picks may still contain last week's total with no hit deducted. Prefer the closed week as a baseline.
   const previous = history?.find((h) => h.gw === gw - 1);
-  const total = seasonTotal(who, eh, t.points, previous?.total);
+  const total = seasonTotal(eh, t.points, previous?.total);
   return {
     gw,
     id,

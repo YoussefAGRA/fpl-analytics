@@ -191,14 +191,13 @@ test("transfer comparisons deduct the hit once and keep missing scores pending",
   expect(transferDifference([{ out: player(null), in: player(3) }], 4)).toBeNull();
 });
 
-test("a live hit counts once across the closed week, summary and pending picks fallbacks", () => {
-  const entry = { points: 992, eventPoints: 15, ranks: { rankGw: 17, rank: null, gwRank: null, rankCheckedAt: "" } };
+test("a live hit counts once across closed history, pending picks and a published zero", () => {
   const pending = { event: 17, points: 0, total_points: 981, rank: null, event_transfers: 3, event_transfers_cost: 4, points_on_bench: 0 };
-  expect(seasonTotal(entry, pending, 15, 981)).toBe(992);
-  expect(seasonTotal(entry, pending, 16)).toBe(993);
-  const missing = { ...entry, points: null };
-  expect(seasonTotal(missing, pending, 15)).toBe(992);
-  expect(seasonTotal(missing, { ...pending, rank: 42, total_points: 977 }, 0)).toBe(977);
+  expect(seasonTotal(pending, 15, 981)).toBe(992);
+  expect(seasonTotal(pending, 16)).toBe(993);
+  expect(seasonTotal(pending, 15)).toBe(992);
+  expect(seasonTotal({ ...pending, rank: 42, total_points: 977 }, 0)).toBe(977);
+  expect(seasonTotal({ ...pending, rank: 42, total_points: 992, points: 15 }, 16)).toBe(993);
 });
 
 test("the fixture clock never replaces an individual's minutes", () => {

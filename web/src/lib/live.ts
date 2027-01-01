@@ -2,7 +2,7 @@
 // substitutions, captaincy and chips. Pure functions over the shapes of the public FPL API, shared by the live
 // route and the mini-leagues (lib/league.ts), and tested in tests/live-logic.spec.ts. No framework imports here.
 
-import type { Entry, EntryHistory } from "./fpl";
+import type { EntryHistory } from "./fpl";
 import type { EntryHistoryRow, OfficialRanks } from "./types";
 
 export type Pos = "GKP" | "DEF" | "MID" | "FWD";
@@ -222,13 +222,15 @@ export function scoreTeam(picks: FplPick[], chip: string | null, players: Map<nu
  * total net of any hit), so that week is swapped for ours. */
 export const liveTotal = (fplTotal: number, fplWeek: number, ourWeek: number) => fplTotal - fplWeek + ourWeek;
 
-/** Until FPL publishes a rank, picks can still carry last week's total without this week's hit. */
-export function seasonTotal(who: Pick<Entry, "points" | "eventPoints" | "ranks">, eh: EntryHistory, points: number, previous?: number) {
-  if (previous != null) return previous + points - eh.event_transfers_cost;
-  if (who.ranks.rankGw === eh.event && who.points != null && who.eventPoints != null)
-    return liveTotal(who.points, who.eventPoints, points);
-  const pending = eh.rank == null && eh.points === 0;
-  return liveTotal(eh.total_points, eh.points, points) - (pending ? eh.event_transfers_cost : 0);
+/** Use the event-specific picks row, never the undated event score in the
+ * entry summary or the standings. Both can still show the last GW at rollover.
+ * Before the first points update, picks carry the closed total before hits.
+ * Published totals already include the hit, even for a ranked zero score. */
+export function seasonTotal(eh: EntryHistory, points: number, previous?: number) {
+  const hit = eh.event_transfers_cost ?? 0;
+  if (previous != null) return previous + points - hit;
+  if (eh.rank == null && eh.points === 0) return eh.total_points + points - hit;
+  return liveTotal(eh.total_points, eh.points, points);
 }
 
 // ------------------------------------------------------------------ what the live route sends to the browser

@@ -1,8 +1,8 @@
 import "server-only";
 import { entry, entryPicks, previousWeeks, leagueTable, mapLimit } from "./fpl";
 import { playerImpact } from "./impact";
-import { matchPlayers, ownership, rankTeams, totalBefore, type LeagueList, type LeagueTeam, type LeagueView } from "./league";
-import { bonusByMatch, liveTotal, POS_OF_TYPE, seasonTotal } from "./live";
+import { leagueScores, matchPlayers, ownership, rankTeams, totalBefore, type LeagueList, type LeagueTeam, type LeagueView } from "./league";
+import { bonusByMatch, POS_OF_TYPE } from "./live";
 import { currentGameweek, readGameweek } from "./live-view";
 
 /** FPL's calls under way at once for one league */
@@ -27,7 +27,7 @@ export async function buildLeague(id: number, me: number | null, summary = false
   const phase = summary && boot.phases.find((p) => p.id !== 1 && p.start_event <= gw && gw <= p.stop_event);
   const [table, g, who, month] = await Promise.all([
     leagueTable(id), readGameweek(boot, gw), me == null ? null : entry(me, 600).catch(() => null),
-    phase ? leagueTable(id, phase.id).catch(() => null) : null,
+    phase && phase.start_event < gw ? leagueTable(id, phase.id).catch(() => null) : null,
   ]);
   // FPL orders each phase separately. A team in the season top 50 may be absent from the month's first page.
   const monthly = new Map(month?.rows.map((r) => [r.id, r]));
@@ -44,9 +44,9 @@ export async function buildLeague(id: number, me: number | null, summary = false
     try {
       // no picks may only mean that FPL has not published them yet: ask again after five minutes
       const p = (await entryPicks(r.id, gw, PICKS_MAX_AGE)) ?? (await entryPicks(r.id, gw));
-      if (!p) return { team: { ...base, ...official }, multiplier: null };
+      if (!p || p.entry_history.event !== gw) return { team: { ...base, ...official }, multiplier: null };
       const outside = !listed && r.id === me;
-      const offset = outside && table.start > 1 ? totalBefore(await previousWeeks(r.id, gw), table.start) : 0;
+      const offset = table.start > 1 ? totalBefore(await previousWeeks(r.id, gw), table.start) : 0;
       const period = monthly.get(r.id);
       const t = g.score(p.picks, p.active_chip);
       const eh = p.entry_history;
@@ -58,9 +58,7 @@ export async function buildLeague(id: number, me: number | null, summary = false
         points: t.points,
         hits,
         net: t.points - hits,
-        // Standings already account for the league start and hits. Replace only the gross gameweek score.
-        total: outside && who ? seasonTotal(who, eh, t.points) - offset : liveTotal(r.total, r.week, t.points),
-        monthTotal: period ? liveTotal(period.total, period.week, t.points) : null,
+        ...leagueScores(eh, t.points, offset, outside ? null : r, phase ? phase.start_event : undefined, period),
         chip: p.active_chip,
         captain:
           t.captain == null

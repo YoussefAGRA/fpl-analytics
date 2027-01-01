@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { leagueTotal, matchPlayers, ownership, rankTeams, swing, totalBefore } from "../src/lib/league";
+import { leagueScores, matchPlayers, ownership, rankTeams, swing, totalBefore } from "../src/lib/league";
 import type { Pos } from "../src/lib/live";
 
 // Mini-league rules (lot 9), without a browser: run once, in the desktop project.
@@ -15,6 +15,26 @@ test("the live table: highest total first, equal totals share a position in FPL'
   expect(got.map((t) => [t.id, t.liveRank])).toEqual([["b", 1], ["d", 2], ["c", 2], ["a", 4]]);
 });
 
+const opening = { event: 19, points: 0, total_points: 1118, rank: null, event_transfers: 0, event_transfers_cost: 0, points_on_bench: 0 };
+
+test("GW19 rollover retains GW18, starts January and counts hits once before and after publication", () => {
+  const old = { total: 1118, week: 84 };
+  expect(leagueScores(opening, 0, 0, old, 19)).toEqual({ total: 1118, monthTotal: 0 });
+  expect(leagueScores(opening, 7, 0, old, 19)).toEqual({ total: 1125, monthTotal: 7 });
+  const hit = { ...opening, total_points: 1068, event_transfers: 2, event_transfers_cost: 4 };
+  expect(leagueScores(hit, 0, 0, { total: 1068, week: 70 }, 19)).toEqual({ total: 1064, monthTotal: 0 });
+  const published = { ...hit, rank: 234, points: 11, total_points: 1075 };
+  expect(leagueScores(published, 12, 0, { total: 1075, week: 11 }, 19)).toEqual({ total: 1076, monthTotal: 12 });
+});
+
+test("a month in progress uses the same offset on either side of a standings refresh", () => {
+  const gw20 = { ...opening, event: 20, total_points: 1200, event_transfers_cost: 4 };
+  const expected = { total: 1206, monthTotal: 88 };
+  expect(leagueScores(gw20, 10, 0, { total: 1200, week: 82 }, 19, {total: 82, week: 82})).toEqual(expected);
+  expect(leagueScores(gw20, 10, 0, { total: 1205, week: 9 }, 19, {total: 87, week: 9})).toEqual(expected);
+  expect(leagueScores(gw20, 10, 0, { total: 1200, week: 82 }, 19, {total: 87, week: 9}).monthTotal).toBeNull();
+});
+
 test("the league total counts from the league's first gameweek", () => {
   const totals = [{ gw: 1, total: 60 }, { gw: 5, total: 300 }, { gw: 6, total: 350 }];
   expect(totalBefore(totals, 6)).toBe(300);
@@ -22,7 +42,9 @@ test("the league total counts from the league's first gameweek", () => {
   // a team that began playing after the league did loses nothing
   expect(totalBefore([{ gw: 8, total: 40 }], 6)).toBe(0);
   // 1,000 before the week once a 4-point hit is off, 300 of them before the league began, 55 this week
-  expect(leagueTotal(1000, 300, 55)).toBe(755);
+  const row = { ...opening, total_points: 1004, event_transfers_cost: 4 };
+  expect(leagueScores(row, 55, 300, { total: 704, week: 45 }).total).toBe(755);
+  expect(leagueScores(row, 55, 300, null).total).toBe(755);
 });
 
 test("effective ownership: captains count twice, the bench not at all", () => {

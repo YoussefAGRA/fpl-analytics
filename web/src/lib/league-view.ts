@@ -44,8 +44,7 @@ export async function buildLeague(id: number, me: number | null, summary = false
     const official = { points: r.week, hits: 0, net: r.week, total: r.total, chip: null, captain: null, counts: { done: 0, live: 0, upcoming: 0 }, read: false };
     const base = { id: r.id, team: r.team, manager: r.manager, rank: r.rank, lastRank: r.lastRank, liveRank: null };
     try {
-      // no picks may only mean that FPL has not published them yet: ask again after five minutes
-      const p = (await entryPicks(r.id, gw, PICKS_MAX_AGE)) ?? (await entryPicks(r.id, gw));
+      const p = await entryPicks(r.id, gw, PICKS_MAX_AGE);
       if (!p || p.entry_history.event !== gw) return { team: { ...base, ...official }, multiplier: null };
       const outside = !listed && r.id === me;
       const offset = table.start > 1 ? totalBefore(await previousWeeks(r.id, gw), table.start) : 0;

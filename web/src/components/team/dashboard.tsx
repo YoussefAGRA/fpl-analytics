@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { Section, Stat } from "@/components/bits";
 import { GameweekStats } from "@/components/live/gameweek-stats";
-import { checkedAt, RankStat, rememberRanks, useOfficialRanks } from "@/components/official-ranks";
-import { EntryBar, saveEntry, useEntry } from "@/components/entry";
+import { checkedAt, RankStat, useOfficialRanks } from "@/components/official-ranks";
+import { useTeamImport } from "./use-team-import";
+import { EntryBar } from "@/components/entry";
 import { MyTeam } from "@/components/planner/my-team";
 import type { TeamLook } from "@/components/planner/plan-view";
 import { Compare } from "@/components/team/compare";
@@ -16,7 +17,6 @@ import { LitPanel } from "@/components/stage";
 import { SquadTable } from "@/components/team/squad-table";
 import { applySwaps, bestXI, budgetAfter, horizonPoints, type Fixtures, type Lines, type Lite, type Swap } from "@/components/team/squad";
 import { ASK_OPEN } from "@/lib/assistant/open";
-import type { EntryData } from "@/lib/types";
 
 export type Clubs = Record<number, { short: string; name: string }>;
 
@@ -44,10 +44,6 @@ export function TeamDashboard({
   /** the gameweek being played, if its matches are not all finished */
   live: number | null;
 }) {
-  const saved = useEntry();
-  const [entry, setEntry] = useState<EntryData | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [swaps, setSwaps] = useState<Swap[]>([]);
   const [captainId, setCaptainId] = useState<number | null>(null);
   const [compare, setCompare] = useState<number[]>([]);
@@ -55,36 +51,12 @@ export function TeamDashboard({
   const byId = useMemo(() => new Map(players.map((p) => [p.id, p])), [players]);
   const pick = (ids: number[]) => ids.map((i) => byId.get(i)).filter((p): p is Lite => p != null);
 
-  /** the ID whose team is on screen: coming back to the page must not undo the what-if swaps */
-  const loaded = useRef<string | null>(null);
-  const load = useCallback(async (id: string) => {
-    setBusy(true);
-    setError(null);
-    try {
-      const r = await fetch(`/api/entry/${id}`);
-      const data = await r.json().catch(() => ({ error: "The FPL website did not answer. Try again shortly." }));
-      if (!r.ok) throw new Error(data.error ?? "Could not load that team.");
-      loaded.current = id;
-      saveEntry(id);
-      rememberRanks(data.id, data.summary);
-      setEntry(data);
-      setSwaps([]);
-      setCaptainId(null);
-      return true;
-    } catch (err) {
-      setError((err as Error).message);
-      return false;
-    } finally {
-      setBusy(false);
-    }
+  const reset = useCallback(() => {
+    setSwaps([]);
+    setCaptainId(null);
+    setCompare([]);
   }, []);
-
-  // the team saved on this device loads by itself, and again when the ID changes on another page
-  useEffect(() => {
-    if (!saved || loaded.current === saved) return;
-    const t = window.setTimeout(() => void load(saved), 0);
-    return () => window.clearTimeout(t);
-  }, [saved, load]);
+  const { saved, entry, busy, load, error, notice } = useTeamImport(reset);
 
   const base = entry ? pick(entry.squad) : [];
   const squad = entry ? pick(applySwaps(entry.squad, swaps)) : [];
@@ -119,7 +91,7 @@ export function TeamDashboard({
 
   return (
     <div>
-      <EntryBar onSubmit={load} busy={busy} label="Load my team" onReload={() => saved && void load(saved)} />
+      <EntryBar onSubmit={async id => !!(await load(id))} busy={busy} label="Load my team" onReload={() => saved && void load(saved, true, true)} />
 
       {live != null && (
         <Link href="/live" className="mt-3 flex min-h-14 items-center justify-between gap-3 rounded-[1.75rem] bg-stand px-5 py-2 text-base text-chalk hover:bg-stand-2">
@@ -138,13 +110,14 @@ export function TeamDashboard({
         </Link>
       )}
 
+      {notice && <p role="status" className="mt-3 text-sm text-chalk-2">{notice}</p>}
       {error && (
         <p role="alert" className="mt-4 rounded-lg bg-flare/16 px-4 py-3 text-base text-chalk">
           {error}
         </p>
       )}
 
-      {!entry && !error && (
+      {!entry && !error && !notice && (
         <p className="mt-4 text-base text-chalk-2" aria-live="polite">
           {busy ? "Reading your team from FPL." : saved === "" ? "Your best lineup, captain, warnings and season appear here." : ""}
         </p>

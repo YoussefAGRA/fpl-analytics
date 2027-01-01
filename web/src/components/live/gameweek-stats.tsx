@@ -172,10 +172,11 @@ function Transfers({ id, week, updated }: { id: number; week: SeasonWeek; update
     if (expected === 0) return;
     const controller = new AbortController();
     const { signal } = controller;
-    fetch(`/api/live/${id}/transfers?gw=${week.gw}`, { signal, cache: "no-store" })
+    fetch(`/api/live/${id}/transfers?gw=${week.gw}`, { signal: AbortSignal.any([signal, AbortSignal.timeout(25_000)]), cache: "no-store" })
       .then(async (r) => {
         if (!r.ok) throw new Error();
         const data: TransferPair[] = await r.json();
+        if (!Array.isArray(data) || data.some(t => !t?.in || !t.out)) throw new Error();
         if (!signal.aborted) { setPairs(data); setFailed(false); }
       })
       .catch(() => { if (!signal.aborted) setFailed(true); });

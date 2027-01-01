@@ -1,3 +1,4 @@
+import { ASK_OPEN } from "../src/lib/assistant/open";
 import { expect, test, type Page } from "@playwright/test";
 import { checkShown, watchErrors } from "./helpers";
 import { makeEntry } from "./team";
@@ -17,7 +18,10 @@ async function serve(page: Page) {
     const id = url.split("/").pop()!;
     if (url.startsWith("/api/live/") && teams[id]) return r.fulfill({ json: {
       id: Number(id), team: teams[id], manager: "Manager", gw: 16, net: 46, points: 46, total: 1000,
-      players: [], matches: [], history: [], leagues: [], counts: { done: 0, live: 0, upcoming: 0 },
+      players: makeEntry(Number(id), teams[id]).squad.map((element, index) => ({
+        id: element, name: "Player " + element, team: 1, pos: index === 0 ? "GKP" : index <= 4 ? "DEF" : index <= 8 ? "MID" : "FWD",
+        points: 0, minutes: 0, bonus: 0, position: index + 1, counting: index < 11, mult: 1, state: "done", matches: [], breakdown: [],
+      })), matches: [], history: [], leagues: [], counts: { done: 0, live: 0, upcoming: 0 },
       anyLive: false, finished: true, nextKickoff: null, updated: "2026-12-21T20:03:00Z",
     } });
     if (url.startsWith("/api/live/")) return r.fulfill({ status: 404, json: { error: "No FPL team with that ID." } });
@@ -238,4 +242,59 @@ test("a change of ID on one page is known on the others", async ({ page }) => {
   await go("/team");
   await page.waitForURL("**/team");
   await expect(main.getByRole("heading", { name: "Second XI" }).filter({ visible: true }).first()).toBeVisible();
+});
+
+for (const path of ["/team", "/planner", ...(ASK_OPEN ? ["/ask"] : [])]) {
+  test(`${path} opens a saved squad during an outage and recovers without changing ID`, async ({ page }) => {
+    const data = makeEntry(123, "Cached XI");
+    await page.clock.install({time: new Date("2027-01-01T20:00:00Z")});
+    await page.addInitScript(({key, data}) => {
+      localStorage.setItem(key, "123");
+      localStorage.setItem("fpl-edge:team:last:v1", JSON.stringify({data, at:Date.now()}));
+    }, {key: KEY, data});
+    let requests = 0;
+    await page.route("**/api/entry/123", r => ++requests === 1
+      ? r.fulfill({status:502, json:{error:"Temporary outage"}})
+      : r.fulfill({json:{...data, team:"Updated XI"}}));
+    await page.goto(path);
+    await expect(page.locator("main")).toContainText("Cached XI");
+    await expect(page.locator("main")).toContainText("Retrying automatically");
+    await page.clock.fastForward(5100);
+    await expect(page.locator("main")).toContainText("Updated XI");
+    await expect(page.locator("main")).not.toContainText("Retrying automatically");
+    expect(await saved(page)).toBe("123");
+    expect(requests).toBe(2);
+  });
+}
+
+test("incomplete data cannot overwrite a valid squad or restore it past the deadline", async ({page}) => {
+  const data = makeEntry(123, "Verified XI");
+  await page.addInitScript(({key, data}) => {
+    localStorage.setItem(key, "123");
+    localStorage.setItem("fpl-edge:team:last:v1", JSON.stringify({data:{...data,validUntil:new Date(Date.now()-1000).toISOString()},at:Date.now()}));
+  }, {key: KEY, data});
+  await page.route("**/api/entry/123", r => r.fulfill({json:{ ...data, team:"Incomplete XI", squad:data.squad.slice(1) }}));
+  await page.goto("/team");
+  await expect(page.locator("main")).toContainText("Retrying automatically");
+  await expect(page.locator("main")).not.toContainText("Verified XI");
+  await expect(page.locator("main")).not.toContainText("Incomplete XI");
+  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem("fpl-edge:team:last:v1")!).data.squad.length)).toBe(15);
+});
+
+test("a late My Team response cannot replace a different saved ID", async ({page}) => {
+  await serve(page);
+  await page.addInitScript(k => localStorage.setItem(k,"123"),KEY);
+  let release = () => {};
+  const hold = new Promise<void>(resolve => { release = resolve; });
+  await page.route("**/api/entry/123", async r => { await hold; await r.fulfill({json:makeEntry(123,"Slow XI")}); });
+  const started = page.waitForRequest("**/api/entry/123");
+  await page.goto("/team");
+  await started;
+  await page.evaluate(k => { localStorage.setItem(k,"456"); window.dispatchEvent(new Event("storage")); },KEY);
+  await expect(page.locator("main")).toContainText("Second XI");
+  const late = page.waitForResponse("**/api/entry/123");
+  release();
+  await late;
+  await expect(page.locator("main")).not.toContainText("Slow XI");
+  expect(await saved(page)).toBe("456");
 });

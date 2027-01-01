@@ -14,11 +14,11 @@ export async function loadLive(id: string, options?: { signal?: AbortSignal; han
   if (!options?.handoff && !options?.refresh && pending?.id === id && pending.expires > Date.now()) return pending.view;
 
   const response = await fetch(`/api/live/${id}`, {
-    cache: "no-store", signal: options?.signal,
+    cache: "no-store", signal: options?.signal ? AbortSignal.any([options.signal, AbortSignal.timeout(25_000)]) : AbortSignal.timeout(25_000),
     headers: options?.refresh ? { "X-Live-Refresh": "1" } : undefined,
   });
   const data = await response.json().catch(() => null);
-  if (!response.ok || data?.id !== Number(id)) {
+  if (!response.ok || !complete(data, Number(id))) {
     throw new LiveLoadError(data?.error ?? "Could not load that team. Try again shortly.", response.status, data?.failure?.status);
   }
   if (options?.handoff && !options.signal?.aborted) handoff = { id, view: data, expires: Date.now() + 15_000 };
@@ -30,11 +30,18 @@ export async function loadLive(id: string, options?: { signal?: AbortSignal; han
 const LAST = "fpl-edge:live:last:v1";
 const DAY = 24 * 60 * 60 * 1000;
 
-function usable(view: LiveView | undefined, id: number) {
+function complete(view: LiveView | undefined, id: number): view is LiveView {
   if (!view || view.id !== id || !Number.isInteger(view.gw) || !view.counts ||
       !Array.isArray(view.players) || view.players.length !== 15 ||
       !Array.isArray(view.matches) || !Array.isArray(view.leagues) ||
-      !view.players.every(p => Array.isArray(p.matches) && Array.isArray(p.breakdown))) return false;
+      !view.players.every(p => p && Number.isInteger(p.id) && Array.isArray(p.matches) && Array.isArray(p.breakdown)) ||
+      new Set(view.players.map(p => p.id)).size !== 15 || !Number.isFinite(view.net) ||
+      !Number.isFinite(Date.parse(view.updated))) return false;
+  return true;
+}
+
+function usable(view: LiveView | undefined, id: number) {
+  if (!complete(view, id)) return false;
   const age = Date.now() - Date.parse(view.updated);
   return age >= -60_000 && age <= DAY;
 }

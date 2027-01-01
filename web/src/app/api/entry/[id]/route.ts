@@ -1,26 +1,16 @@
 import { getMeta, getProfile, playerMap } from "@/lib/data";
 import { fplGet as get } from "@/lib/fpl-request";
 import { nextFree } from "@/lib/draft";
-import { bootstrap, entry as readEntry } from "@/lib/fpl";
+import { bootstrap, cached, entry as readEntry, entryHistory, entryPicks, entryTransfers, FplError, mapLimit } from "@/lib/fpl";
 import type { SquadDetail } from "@/lib/types";
 
 // FPL proxy for "My team": the browser cannot call the FPL API directly (no CORS), so this route reads the public
 // entry endpoints server-side and returns only what the planner and the "My team" page need. Nothing is stored.
-type Pick = { element: number; position: number; is_captain: boolean; is_vice_captain: boolean };
-type Transfer = { element_in: number; element_in_cost: number; event: number; time: string };
-type HistoryRow = {
-  event: number;
-  points: number;
-  total_points: number;
-  rank: number | null;
-  overall_rank: number | null;
-  value: number;
-  bank: number;
-  event_transfers: number;
-  event_transfers_cost: number;
-  points_on_bench: number;
-};
-type ChipRow = { name: string; event: number };
+async function squadAt(id: number, gw: number) {
+  const team = await entryPicks(id, gw, 300, true);
+  if (!team) throw new FplError(503, "picks", "pending");
+  return team;
+}
 
 export async function GET(_req: Request, ctx: RouteContext<"/api/entry/[id]">) {
   const { id } = await ctx.params;
@@ -30,20 +20,19 @@ export async function GET(_req: Request, ctx: RouteContext<"/api/entry/[id]">) {
     const players = playerMap();
     const entry = await readEntry(Number(id));
     const current = entry.ranks.rankGw;
-    if (!current) return Response.json({ error: "This team has not played a gameweek yet." }, { status: 404 });
+    if (!current) throw new FplError(503, "entry", "pending");
 
-    const [history, transfers, boot] = await Promise.all([
-      get<{ current: HistoryRow[]; chips: ChipRow[] }>(`/entry/${id}/history/`, true),
-      get<Transfer[]>(`/entry/${id}/transfers/`, true),
+    // Read the deadline squad alongside the other feeds. Only Free Hit needs
+    // another week, and it must not wait for unrelated price information.
+    const [history, transfers, boot, picks] = await Promise.all([
+      entryHistory(entry.id, current, true),
+      entryTransfers(entry.id, current).catch(() => null),
       bootstrap().catch(() => null),
+      squadAt(entry.id, current).then(team => team.active_chip === "freehit" && current > entry.startedEvent
+        ? squadAt(entry.id, current - 1) : team),
     ]);
-    let picksEvent = current;
-    let picks = await get<{ picks: Pick[]; active_chip: string | null }>(`/entry/${id}/event/${picksEvent}/picks/`, true);
-    // a Free Hit squad reverts: plan from the squad that comes back
-    if (picks.active_chip === "freehit" && picksEvent > entry.startedEvent) {
-      picksEvent -= 1;
-      picks = await get<{ picks: Pick[]; active_chip: string | null }>(`/entry/${id}/event/${picksEvent}/picks/`, true);
-    }
+    const picksEvent = picks.entry_history.event;
+    if (history.current.at(-1)?.event !== current) throw new FplError(503, "history", "pending");
     const squad = picks.picks.map((p) => p.element);
     // the squad's projections for the "My team" page: points distribution next week, fixtures and availability
     const detail: Record<number, SquadDetail> = {};
@@ -68,21 +57,25 @@ export async function GET(_req: Request, ctx: RouteContext<"/api/entry/[id]">) {
     // purchase price: last transfer in; players kept from the first squad use their price in the first gameweek
     const fhEvents = new Set(history.chips.filter((c) => c.name === "freehit").map((c) => c.event));
     const purchase: Record<number, number> = {};
-    for (const t of transfers.toSorted((a, b) => a.time.localeCompare(b.time))) {
+    for (const t of (transfers ?? []).toSorted((a, b) => a.time.localeCompare(b.time))) {
       if (squad.includes(t.element_in) && !fhEvents.has(t.event)) purchase[t.element_in] = t.element_in_cost / 10;
     }
     const missing = squad.filter((el) => purchase[el] == null);
-    await Promise.all(
-      missing.map(async (el) => {
-        try {
-          const s = await get<{ history: { round: number; value: number }[] }>(`/element-summary/${el}/`);
-          const first = s.history.find((h) => h.round >= entry.startedEvent);
-          if (first) purchase[el] = first.value / 10;
-        } catch {
-          /* fall back to the current price below */
-        }
-      }),
-    );
+    // Initial prices are optional. Share prices across managers, restrict the
+    // fan-out and give the entire group one deadline. A missing transfer log
+    // means we cannot assume every player was bought at the starting price.
+    const budget = AbortSignal.timeout(4500);
+    if (transfers) await mapLimit(missing, 3, async el => {
+      if (budget.aborted) return;
+      try {
+        const prices = await cached(`prices:${el}:${current}`, 86400, async () => {
+          const s = await get<{ history: { round: number; value: number }[] }>(`/element-summary/${el}/`, false, budget);
+          return s.history.map(h => ({ gw: h.round, price: h.value / 10 }));
+        });
+        const first = prices.find(h => h.gw >= entry.startedEvent);
+        if (first) purchase[el] = first.price;
+      } catch { /* Use the marked estimate below. */ }
+    });
     const sell: Record<number, number> = {};
     for (const el of squad) {
       const price = boot?.elements.get(el)?.price;
@@ -120,6 +113,8 @@ export async function GET(_req: Request, ctx: RouteContext<"/api/entry/[id]">) {
         manager: entry.manager,
         gw,
         picks_event: picksEvent,
+        validUntil: meta.deadlines[current + 1],
+        estimatedPrices: !boot || squad.some(el => purchase[el] == null),
         planningGw,
         squad,
         unknown: squad.filter((el) => !players.has(el)),
@@ -168,8 +163,9 @@ export async function GET(_req: Request, ctx: RouteContext<"/api/entry/[id]">) {
       { headers: { "Cache-Control": "no-store" } },
     );
   } catch (e) {
-    const status = (e as { status?: number }).status;
-    if (status === 404) return Response.json({ error: "No FPL team with that ID." }, { status: 404 });
-    return Response.json({ error: "The FPL website did not answer. It is often busy around deadlines: try again shortly." }, { status: 502 });
+    if (e instanceof FplError && e.source === "entry" && e.status === 404) return Response.json({ error: "No FPL team with that ID." }, { status: 404 });
+    const failure = e instanceof FplError ? { source: e.source, status: e.status, reason: e.reason } : undefined;
+    return Response.json({ error: "Team update temporarily unavailable.", failure },
+      { status: 502, headers: { "Cache-Control": "no-store" } });
   }
 }

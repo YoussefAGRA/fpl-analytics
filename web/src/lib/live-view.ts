@@ -60,6 +60,7 @@ export async function readGameweek(boot: Boot, gw: number, maxAge?: number) {
     };
   };
   const score = (picks: FplPick[], chip: string | null) => {
+    if (picks.some(p => !live.has(p.element))) throw new FplError(502, "scores", "partial squad");
     const players = new Map(picks.map((p) => [p.element, player(p.element)]));
     return { players, ...scoreTeam(picks, chip, players, lines, xi) };
   };
@@ -118,7 +119,7 @@ export async function buildLive(id: number, refresh = false): Promise<LiveView> 
   const [who, picks, g, history] = await Promise.all([
     entry(id, maxAge), entryPicks(id, gw, 300, true), readGameweek(boot, gw, maxAge), previousWeeks(id, gw).catch(() => null),
   ]);
-  if (!picks) throw new FplError(404);
+  if (!picks) throw new FplError(503, "picks", "pending");
   const { live, bonus, byTeam, code } = g;
   const t = g.score(picks.picks, picks.active_chip);
   const players = t.players;

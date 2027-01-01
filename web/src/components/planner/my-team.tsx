@@ -4,7 +4,8 @@ import { useSort } from "@/components/sort";
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { ChevronDown, X } from "lucide-react";
-import { EntryBar, saveEntry, useEntry } from "@/components/entry";
+import { useTeamImport } from "@/components/team/use-team-import";
+import { EntryBar } from "@/components/entry";
 import { Workshop } from "./workshop";
 import type { Calendar } from "@/lib/draft";
 import { ChipPlan } from "@/components/planner/chip-plan";
@@ -118,10 +119,8 @@ function Toggle({ open, controls, onClick, children }: { open: boolean; controls
  *  ID form and no automatic plan; the plan runs when asked. */
 export function MyTeam({ teams, riskReady, preset, editor }: { editor?: Calendar; teams: TeamLook; riskReady: boolean; preset?: Entry }) {
   const chipSort = useSort<"chip" | number>();
-  const saved = useEntry();
   const panelId = useId();
   const steadyId = useId();
-  const [entry, setEntry] = useState<Entry | null>(() => preset ? forPlanning(preset) : null);
   const [plan, setPlan] = useState<Plan | null>(null);
   // Keep the player controls usable while the recommendations are hidden or a retry fails.
   const [people, setPeople] = useState<Plan["people"] | null>(null);
@@ -129,12 +128,26 @@ export function MyTeam({ teams, riskReady, preset, editor }: { editor?: Calendar
   /** what is unfolded under the main questions */
   const [panel, setPanel] = useState<"settings" | "players" | null>(null);
   const [tap, setTap] = useState<"keep" | "sell">("keep");
-  const [busy, setBusy] = useState<"entry" | "plan" | null>(null);
+  const [planning, setBusy] = useState<"plan" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [current, setCurrent] = useState(() => settingsFor(preset));
   const { ft, bank, horizon, hits, chip, compare, minBank, steady, keep, toSell, exclude } = current;
   const request = useRef<AbortController | null>(null);
   useEffect(() => () => request.current?.abort(), []);
+  const replace = useCallback((data: Entry) => {
+    request.current?.abort();
+    setBusy(null);
+    setError(null);
+    setChanged(false);
+    setPlan(null);
+    setPeople(null);
+    setCurrent(prev => settingsFor(forPlanning(data), prev));
+  }, []);
+  const imported = useTeamImport(replace, !!preset);
+  const { saved, load, notice } = imported;
+  const raw = preset ?? imported.entry;
+  const entry = raw ? forPlanning(raw) : null;
+  const busy = imported.busy ? "entry" : planning;
   // the answer comes below the settings: bring it up when it would land out of sight
   const answer = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -157,7 +170,7 @@ export function MyTeam({ teams, riskReady, preset, editor }: { editor?: Calendar
   }
 
   // Starting a new solve or loading another team supersedes the previous request.
-  const begin = useCallback((kind: "entry" | "plan") => {
+  const begin = useCallback((kind: "plan") => {
     request.current?.abort();
     const controller = new AbortController();
     request.current = controller;
@@ -173,7 +186,7 @@ export function MyTeam({ teams, riskReady, preset, editor }: { editor?: Calendar
     try {
       const r = await fetch("/api/optimize", {
         method: "POST",
-        signal: controller.signal,
+        signal: AbortSignal.any([controller.signal, AbortSignal.timeout(65_000)]),
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           squad: e.squad,
@@ -207,43 +220,14 @@ export function MyTeam({ teams, riskReady, preset, editor }: { editor?: Calendar
     }
   }
 
-  /** the ID whose squad is on screen: coming back to the page must not undo the settings */
-  const loaded = useRef<string | null>(null);
-  const load = useCallback(async (id: string): Promise<Entry | null> => {
-    const controller = begin("entry");
-    try {
-      const r = await fetch(`/api/entry/${id}`, { signal: controller.signal });
-      const data = await r.json().catch(() => ({ error: "The FPL website did not answer. Try again shortly." }));
-      if (controller.signal.aborted) return null;
-      if (!r.ok) throw new Error(data.error ?? "Could not load that team.");
-      loaded.current = id;
-      saveEntry(id);
-      setPeople(null);
-      const imported = forPlanning(data);
-      setEntry(imported);
-      setCurrent((prev) => settingsFor(imported, prev));
-      return imported;
-    } catch (err) {
-      if (!controller.signal.aborted) setError((err as Error).message);
-      return null;
-    } finally {
-      if (request.current === controller) setBusy(null);
-    }
-  }, [begin]);
-
-  /** the ID typed in the form: load the team and plan straight away */
   async function follow(id: string) {
-    const e = await load(id);
-    if (e && !editor) void runPlan(e, settingsFor(e, current));
-    return e != null;
+    const data = await load(id);
+    if (data && !editor) {
+      const e = forPlanning(data);
+      void runPlan(e, settingsFor(e, current));
+    }
+    return data != null;
   }
-
-  // the team saved on this device loads by itself; its plan, slower, runs when asked
-  useEffect(() => {
-    if (preset || !saved || loaded.current === saved) return;
-    const t = window.setTimeout(() => void load(saved), 0);
-    return () => window.clearTimeout(t);
-  }, [preset, saved, load]);
 
   const known: Record<number, Person> = { ...entry?.people, ...people };
   const lastWeek = Math.min((entry?.gw ?? 1)+horizon-1, editor?.weeks.at(-1) ?? 38);
@@ -290,17 +274,18 @@ export function MyTeam({ teams, riskReady, preset, editor }: { editor?: Calendar
 
   return (
     <div className="space-y-4">
-      {entry && editor && busy !== "entry" && <Workshop key={entry.id} entry={entry} calendar={editor} teams={teams} />}
-      {!preset && <EntryBar onSubmit={follow} busy={busy !== null} label="Load my team" onReload={() => saved && void load(saved)} />}
+      {notice && <p role="status" className="text-sm text-chalk-2">{notice}</p>}
+      {entry && editor && <Workshop key={entry.id + ":" + entry.squad.join(",")} entry={entry} calendar={editor} teams={teams} />}
+      {!preset && <EntryBar onSubmit={follow} busy={busy !== null} label="Load my team" onReload={() => saved && void load(saved, true, true)} />}
 
-      {error && (
+      {(error || imported.error) && (
         <p role="alert" className="rounded-lg bg-flare/16 px-4 py-3 text-base text-chalk">
-          {error}
+          {imported.error || error}
         </p>
       )}
 
       {/* the room the settings will take, so that the drafts below do not jump when the saved team arrives */}
-      {!entry && !error && saved !== "" && <div className="min-h-[46rem] rounded-lg bg-stand/50 sm:min-h-[37.5rem] md:min-h-[31.25rem] lg:min-h-[29.75rem]" aria-hidden />}
+      {!entry && !error && !imported.error && saved !== "" && <div className="min-h-[46rem] rounded-lg bg-stand/50 sm:min-h-[37.5rem] md:min-h-[31.25rem] lg:min-h-[29.75rem]" aria-hidden />}
 
       {entry && entry.gw <= lastWeek && busy !== "entry" && (
         <div className="rounded-lg bg-stand p-4 lg:p-6">

@@ -5,7 +5,8 @@
 import { ArrowUp } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnswerView } from "@/components/ask/answer-view";
-import { EntryForm, saveEntry, useEntry } from "@/components/entry";
+import { useTeamImport } from "@/components/team/use-team-import";
+import { EntryForm } from "@/components/entry";
 import { language, reply, starters, type Answer, type Memory, type Solved, type World } from "@/lib/assistant/answer";
 import { buildIndex, guess, wake, type Index, type Lang, type Model, type Net } from "@/lib/assistant/understand";
 import type { EntryData } from "@/lib/types";
@@ -20,24 +21,20 @@ const WORDS = {
 const plain = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
 async function json<T>(url: string, init: RequestInit | undefined, silent: string): Promise<T> {
-  const r = await fetch(url, init);
+  const r = await fetch(url, { ...init, signal: AbortSignal.timeout(65_000) });
   const data = await r.json().catch(() => ({ error: silent }));
   if (!r.ok || data.error) throw new Error(data.error ?? silent);
   return data;
 }
 
 export function Chat({ world, kits }: { world: World; kits: Record<number, string> }) {
-  const saved = useEntry();
-  const [entry, setEntry] = useState<EntryData | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const { saved, entry: mine, busy: loading, load, error, notice, active: team } = useTeamImport();
   const [turns, setTurns] = useState<Turn[]>([]);
   const [typed, setTyped] = useState("");
   const [slow, setSlow] = useState(false);
   const [adding, setAdding] = useState(false);
   const lang = turns.at(-1)?.lang ?? "en";
   const busy = turns.at(-1)?.answer === null;
-  const mine = saved ? entry : null;
 
   // the model travels apart from the page: 200 kB that only this page needs
   const mind = useRef<Promise<{ net: Net; index: Index }> | null>(null);
@@ -50,36 +47,6 @@ export function Chat({ world, kits }: { world: World; kits: Record<number, strin
     return mind.current;
   }, [world]);
   useEffect(() => void understand().catch(() => {}), [understand]);
-
-  const team = useRef<{ id: string; data: Promise<EntryData> } | null>(null);
-  const load = useCallback(async (id: string): Promise<EntryData | null> => {
-    setLoading(true);
-    setError(null);
-    const data = json<EntryData>(`/api/entry/${id}`, undefined, "The FPL website did not answer. Try again shortly.");
-    team.current = { id, data };
-    try {
-      const e = await data;
-      if (team.current?.id !== id) return null;
-      setEntry(e);
-      saveEntry(id);
-      return e;
-    } catch (err) {
-      if (team.current?.id === id) {
-        team.current = null;
-        setError((err as Error).message);
-      }
-      return null;
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-  const tried = useRef<string | null>(null);
-  useEffect(() => {
-    if (!saved || team.current?.id === saved || tried.current === saved) return;
-    tried.current = saved;
-    const t = window.setTimeout(() => void load(saved), 0);
-    return () => window.clearTimeout(t);
-  }, [saved, load]);
 
   const plans = useRef(new Map<string, Promise<Solved>>());
   const memory = useRef<Memory | null>(null);
@@ -97,7 +64,7 @@ export function Chat({ world, kits }: { world: World; kits: Record<number, strin
     let answer: Answer;
     try {
       const { net, index } = await understand();
-      const e = withTeam ?? mine ?? (saved ? await team.current?.data.catch(() => null) : null) ?? null;
+      const e = withTeam ?? mine ?? (saved && team.current?.id === saved ? await team.current.data.catch(() => null) : null) ?? null;
       const solve = (settings: Record<string, unknown>) => {
         const body = JSON.stringify({ squad: e!.squad, bank: e!.bank, ft: e!.ft, sell: e!.sell, horizon: world.gws.length, risk: "balanced", ...settings });
         const known = plans.current.get(body);
@@ -161,6 +128,7 @@ export function Chat({ world, kits }: { world: World; kits: Record<number, strin
           />
         </div>
       )}
+      {notice && <p role="status" className="mt-3 text-sm text-chalk-2">{notice}</p>}
       {error && (
         <p role="alert" className="mt-3 rounded-lg bg-flare/16 px-4 py-3 text-base text-chalk">
           {error}

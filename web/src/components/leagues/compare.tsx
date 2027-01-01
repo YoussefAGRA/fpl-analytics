@@ -58,12 +58,16 @@ export function Compare({ me, rival, updated, clubs, onClose }: { me: number; ri
   useEffect(() => {
     const stop = new AbortController();
     const read = async (id: number) => {
-      const r = await fetch(`/api/live/${id}`, { cache: "no-store", signal: stop.signal });
+      const r = await fetch(`/api/live/${id}`, { cache: "no-store", signal: AbortSignal.any([stop.signal, AbortSignal.timeout(25_000)]) });
       if (!r.ok) throw new Error(String(r.status));
-      return (await r.json()) as LiveView;
+      const result: LiveView = await r.json();
+      if (result.id !== id || !Array.isArray(result.players)) throw new Error("Invalid team");
+      return result;
     };
     Promise.all([read(me), read(rival)]).then(
       ([a, b]) => {
+        if (stop.signal.aborted) return;
+        if (a.gw !== b.gw) { setError(true); return; }
         setViews([a, b]);
         setError(false);
       },

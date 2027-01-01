@@ -112,7 +112,7 @@ test("one refusal from FPL does not end the updates", async ({ page }) => {
   const head = page.locator("section", { has: page.locator("#live-team") });
   await expect(head).toContainText("46");
   await page.clock.runFor(16_000);
-  await expect(page.locator("p[role=alert]")).toContainText("did not answer");
+  await expect(page.locator("p[role=alert]")).toContainText(/Showing GW16 scores saved .*Retrying automatically/);
   await expect(head).toContainText("46"); // the last figures stay
   await page.clock.runFor(16_000);
   await expect(page.locator("p[role=alert]")).toHaveCount(0);
@@ -742,4 +742,25 @@ test("Live retains standings through a feed denial and never restores the wrong 
   await page.reload();
   await expect(page.getByText("Feed unavailable")).toBeVisible();
   await expect(page.getByRole("table", { name: "Friends live standings" })).toHaveCount(0);
+});
+
+test("the saved pitch opens before a slow response and survives a partial refresh", async ({page}) => {
+  await page.clock.install({time:new Date(view.updated)});
+  await page.addInitScript(data => {
+    localStorage.setItem("fpl-edge:entry","123");
+    localStorage.setItem("fpl-edge:live:last:v1", JSON.stringify(data));
+  },view);
+  let release = () => {};
+  const hold = new Promise<void>(resolve => { release = resolve; });
+  await page.route("**/api/live/123", async r => {
+    await hold;
+    await r.fulfill({json:{...view, players:view.players.slice(1), team:"Incomplete XI"}});
+  });
+  await page.goto("/live");
+  await expect(page.getByText("Updating saved GW16 scores…")).toBeVisible();
+  await expect(page.locator("[data-pitch-card]")).toHaveCount(15);
+  release();
+  await expect(page.locator("p[role=alert]")).toContainText("Showing GW16 scores saved");
+  await expect(page.locator("#live-team")).toHaveText(view.team);
+  await expect(page.locator("[data-pitch-card]")).toHaveCount(15);
 });

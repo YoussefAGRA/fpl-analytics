@@ -17,10 +17,11 @@ function resource(path: string) {
   return path.split("/")[1] || "unknown";
 }
 
-export async function fplGet<T>(path: string, retry = false): Promise<T> {
+export async function fplGet<T>(path: string, retry = false, budget?: AbortSignal): Promise<T> {
   const source = resource(path);
   for (let attempt = 0; ; attempt++) {
-    const signal = AbortSignal.timeout(retry ? 4500 : 9500);
+    const timeout = AbortSignal.timeout(retry ? 4500 : 9500);
+    const signal = budget ? AbortSignal.any([timeout, budget]) : timeout;
     try {
       const r = await fetch(BASE + path, { headers: HEADERS, cache: "no-store", signal });
       if (!r.ok) {
@@ -34,7 +35,7 @@ export async function fplGet<T>(path: string, retry = false): Promise<T> {
         : new FplError(502, source, error instanceof SyntaxError ? "invalid-json" : "network");
       // Never retry denials, missing teams, or rate limits. Bulk reads such
       // as league squads do not opt in, so outages cannot double their load.
-      if (!retry || attempt || ![408, 500, 502, 503, 504].includes(failure.status)) throw failure;
+      if (budget?.aborted || !retry || attempt || ![408, 500, 502, 503, 504].includes(failure.status)) throw failure;
       await new Promise(resolve => setTimeout(resolve, 200 + Math.random() * 200));
     }
   }

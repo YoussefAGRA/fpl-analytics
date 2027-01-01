@@ -36,7 +36,7 @@ export function LeagueSquad({ team, own, clubs, close, inline }: {
   const [failed, setFailed] = useState(false);
   const [retry, setRetry] = useState(0);
   const mine = team.id === own.id;
-  const view = mine ? own : remote;
+  const view = mine ? own : remote?.gw === own.gw ? remote : null;
 
   useLayoutEffect(() => {
     if (inline) {
@@ -49,24 +49,32 @@ export function LeagueSquad({ team, own, clubs, close, inline }: {
     return () => dialog.close();
   }, [inline]);
 
-  // Follow the Live page's refresh cycle. Closing the sheet cancels any pending request.
+  // A cold lookup may take longer than a pitch refresh. Only a team change,
+  // gameweek change or closing the sheet should cancel the current request.
+  const pending = useRef<AbortController | null>(null);
+  useEffect(() => () => {
+    pending.current?.abort();
+    pending.current = null;
+  }, [team.id, own.gw, mine]);
   useEffect(() => {
-    if (mine) return;
+    if (mine || pending.current) return;
     const controller = new AbortController();
+    pending.current = controller;
     const { signal } = controller;
     async function load() {
       try {
-        const response = await fetch(`/api/live/${team.id}`, { signal, cache: "no-store" });
+        const response = await fetch(`/api/live/${team.id}`, { signal: AbortSignal.any([signal, AbortSignal.timeout(25_000)]), cache: "no-store" });
         if (!response.ok) throw new Error();
         const result: LiveView = await response.json();
         if (result.id !== team.id || result.gw !== own.gw) throw new Error();
         if (!signal.aborted) { setRemote(result); setFailed(false); }
       } catch {
         if (!signal.aborted) setFailed(true);
+      } finally {
+        if (pending.current === controller) pending.current = null;
       }
     }
     void load();
-    return () => controller.abort();
   }, [mine, team.id, own.gw, own.updated, retry]);
 
   const content = (

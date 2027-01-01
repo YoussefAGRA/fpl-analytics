@@ -7,7 +7,7 @@ import type { FplFixture, FplLiveElement, FplPick } from "./live";
 
 // Read-through cache for the public FPL API (lot 8). Live views share requests. Each server instance asks FPL at
 // most once per key and time-to-live, and concurrent requests share one call. Nothing is written anywhere.
-const memo = new Map<string, { at: number; until: number; pending: boolean; value: Promise<unknown> }>();
+const memo = new Map<string, { at: number; until: number; pending: boolean; cooldown?: number; value: Promise<unknown> }>();
 const MAX_KEYS = 3000;
 
 /** The answer under `key` if it is younger than `maxAge` seconds, or a new one. Readers may ask for different ages:
@@ -15,13 +15,22 @@ const MAX_KEYS = 3000;
 export function cached<T>(key: string, maxAge: number, load: () => Promise<T>): Promise<T> {
   const now = Date.now();
   const hit = memo.get(key);
-  if (hit && (hit.pending || now - hit.at < maxAge * 1000)) return hit.value as Promise<T>;
+  if (hit && (hit.pending || now < (hit.cooldown ?? 0) || now - hit.at < maxAge * 1000)) return hit.value as Promise<T>;
   if (memo.size >= MAX_KEYS) prune(now);
   const value = load();
-  const slot = { at: now, until: now + maxAge * 1000, pending: true, value };
+  const slot = { cooldown: 0, at: now, until: now + maxAge * 1000, pending: true, value };
   memo.delete(key); // so that the newest answers are last
   memo.set(key, slot);
-  value.then(() => { slot.pending = false; }, () => memo.get(key) === slot && memo.delete(key)); // a failed call is not remembered
+  value.then(() => { slot.pending = false; }, (error) => {
+    if (memo.get(key) !== slot) return;
+    // Concurrent pages must not immediately repeat a denied request. Cool down
+    // only this key, for at most a minute regardless of the normal cache TTL.
+    if (error instanceof FplError && [403, 429].includes(error.status)) {
+      slot.pending = false;
+      slot.at = -Infinity;
+      slot.until = slot.cooldown = Date.now() + 60_000;
+    } else memo.delete(key);
+  });
   return value;
 }
 
@@ -66,21 +75,32 @@ export type Boot = {
 
 type RawBoot = {
   phases?: Phase[];
-  events: { id: number; is_current: boolean }[];
+  events: { id: number; is_current: boolean; is_next?: boolean; deadline_time?: string }[];
   elements: { id: number; code: number; web_name: string; now_cost: number; status: string; element_type: number; team: number }[];
   teams: { id: number; code: number; short_name: string; name: string }[];
 };
+
+// Only use previously verified metadata within the same deadline window.
+// Scores, fixtures and ranks still come from their own feeds.
+let lastBoot: { boot: Boot; until: number } | undefined;
 
 /** bootstrap-static is 1.8 MB: only the few fields the live views need are kept, for five minutes */
 export const bootstrap = () =>
   cached<Boot>("bootstrap", 300, async () => {
     const b = await get<RawBoot>("/bootstrap-static/", true);
-    return {
+    if (!b.elements?.length || !b.teams?.length || !b.events?.length) throw new FplError(502, "bootstrap-static", "incomplete");
+    const boot: Boot = {
       phases: b.phases ?? [],
       gw: b.events.find((e) => e.is_current)?.id ?? null,
       elements: new Map(b.elements.map((e) => [e.id, { id: e.id, code: e.code, name: e.web_name, type: e.element_type, team: e.team, price: e.now_cost, status: e.status }])),
       teams: new Map(b.teams.map((t) => [t.id, { id: t.id, code: t.code, short: t.short_name, name: t.name }])),
     };
+    const deadline = Date.parse(b.events.find(e => e.is_next)?.deadline_time ?? "");
+    lastBoot = boot.gw && deadline > Date.now() ? { boot, until: Math.min(deadline, Date.now() + 3_600_000) } : undefined;
+    return boot;
+  }).catch(error => {
+    if (lastBoot && Date.now() < lastBoot.until) return lastBoot.boot;
+    throw error;
   });
 
 const LIVE_TTL = 10;
@@ -89,6 +109,7 @@ export const gwFixtures = (gw: number, maxAge = LIVE_TTL) => cached(`fixtures:${
 export const gwLive = (gw: number, maxAge = LIVE_TTL) =>
   cached(`live:${gw}`, maxAge, async () => {
     const r = await get<{ elements: FplLiveElement[] }>(`/event/${gw}/live/`, true);
+    if (!r.elements?.length) throw new FplError(502, "scores", "incomplete");
     return new Map(r.elements.map((e) => [e.id, e]));
   });
 
@@ -97,10 +118,12 @@ export type EntryPicks = { active_chip: string | null; picks: FplPick[]; entry_h
 
 /** A team's picks, null if it has none this gameweek. Ranks in this response can be days behind the entry summary. */
 export const entryPicks = (id: number, gw: number, maxAge = 300, retry = false) =>
-  cached(`picks:${id}:${gw}`, maxAge, async () => {
-    const team = await orNull(get<EntryPicks>(`/entry/${id}/event/${gw}/picks/`, retry));
-    return team && validatePicks(team, gw);
-  });
+  // A 404 at the deadline means picks may still be publishing. Do not cache
+  // the absence for five minutes (or six hours for a league).
+  orNull(cached(`picks:${id}:${gw}`, maxAge, async () => {
+    const team = await get<EntryPicks>(`/entry/${id}/event/${gw}/picks/`, retry);
+    return validatePicks(team, gw);
+  }));
 
 type RawLeague = { short_name?: string; id: number; name: string; league_type: string; entry_rank: number | null; entry_last_rank: number | null; rank_count: number | null };
 type RawEntry = {
@@ -134,6 +157,7 @@ export type Entry = {
 export const entry = (id: number, maxAge = LIVE_TTL) =>
   cached<Entry>(`entry:${id}`, maxAge, async () => {
     const e = await get<RawEntry>(`/entry/${id}/`, true);
+    if (e.id !== id || !e.name) throw new FplError(502, "entry", "incomplete");
     return {
       id: e.id,
       name: e.name,
@@ -160,23 +184,31 @@ export const entry = (id: number, maxAge = LIVE_TTL) =>
     };
   });
 
-/** Closed weeks only. The active history row can still show zero points and last week's rank. */
-export const previousWeeks = (id: number, gw: number) =>
+type History = {
+  current: (EntryHistory & { overall_rank: number | null; value: number; bank: number })[];
+  chips: { name: string; event: number }[];
+};
+
+export const entryHistory = (id: number, gw: number, retry = false) =>
   cached(`history:${id}:${gw}`, 300, async () => {
-    const h = await get<{
-      current: (EntryHistory & { overall_rank: number | null })[];
-      chips: { name: string; event: number }[];
-    }>(`/entry/${id}/history/`);
-    const chips = new Map(h.chips.map((c) => [c.event, c.name]));
-    return h.current.filter((c) => c.event < gw).map((c) => ({
-      gw: c.event, total: c.total_points, points: c.points, rank: c.overall_rank, gw_rank: c.rank,
-      transfers: c.event_transfers, cost: c.event_transfers_cost, chip: chips.get(c.event) ?? null,
-    })).sort((a, b) => a.gw - b.gw);
+    const history = await get<History>(`/entry/${id}/history/`, retry);
+    if (!history.current?.length || !Array.isArray(history.chips)) throw new FplError(502, "history", "incomplete");
+    return history;
   });
+
+/** Closed weeks only. The active history row can still show zero points and last week's rank. */
+export async function previousWeeks(id: number, gw: number) {
+  const h = await entryHistory(id, gw);
+  const chips = new Map(h.chips.map((c) => [c.event, c.name]));
+  return h.current.filter((c) => c.event < gw).map((c) => ({
+    gw: c.event, total: c.total_points, points: c.points, rank: c.overall_rank, gw_rank: c.rank,
+    transfers: c.event_transfers, cost: c.event_transfers_cost, chip: chips.get(c.event) ?? null,
+  })).sort((a, b) => a.gw - b.gw);
+}
 
 export const entryTransfers = (id: number, current: number) =>
   cached(`transfers:${id}:${current}`, 300, () =>
-    get<{ event: number; element_in: number; element_out: number }[]>(`/entry/${id}/transfers/`));
+    get<{ event: number; element_in: number; element_out: number; time: string; element_in_cost: number }[]>(`/entry/${id}/transfers/`, true));
 
 type RawStandings = {
   league: { id: number; name: string; start_event: number };

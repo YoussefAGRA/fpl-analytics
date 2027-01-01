@@ -99,9 +99,9 @@ export function FixtureWeeks({ weeks, current, over, clubs }: { weeks: Week[]; c
   const refresh = useCallback(async () => {
     setBusy(true);
     try {
-      const r = await fetch("/api/gameweek", { cache: "no-store" });
+      const r = await fetch("/api/gameweek", { cache: "no-store", signal: AbortSignal.timeout(25_000) });
       const data = await r.json().catch(() => ({ error: "The FPL website did not answer. Try again shortly." }));
-      if (!r.ok) throw new Error(data.error ?? "The FPL website did not answer. Try again shortly.");
+      if (!r.ok || !Array.isArray(data?.matches)) throw new Error(data?.error ?? "The FPL website did not answer. Try again shortly.");
       setView(data as GameweekView);
       setError(null);
     } catch (err) {
@@ -114,7 +114,16 @@ export function FixtureWeeks({ weeks, current, over, clubs }: { weeks: Week[]; c
     const t = window.setTimeout(() => void refresh(), 0);
     return () => window.clearTimeout(t);
   }, [refresh]);
-  useRefresh(view, busy, refresh);
+  useRefresh(view, busy || !!error, refresh);
+  useEffect(() => {
+    if (!error || busy) return;
+    const resume = () => {
+      if (document.visibilityState === "visible" && navigator.onLine) void refresh();
+    };
+    const timer = window.setInterval(resume, 60_000);
+    window.addEventListener("online", resume);
+    return () => { window.clearInterval(timer); window.removeEventListener("online", resume); };
+  }, [error, busy, refresh]);
 
   const playing = view?.gw ?? current;
   const gws = [...new Set([...(playing == null ? [] : [playing]), ...weeks.map((w) => w.gw)])].toSorted((a, b) => a - b);

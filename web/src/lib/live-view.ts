@@ -7,6 +7,7 @@ import {
   appearance,
   bonusAwarded,
   bonusByMatch,
+  liveDefcon,
   seasonTotal,
   matchState,
   playerState,
@@ -125,12 +126,14 @@ export async function buildLive(id: number, refresh = false): Promise<LiveView> 
   const subOut = new Set(t.subs.map((s) => s.out));
   const captainPick = picks.picks.find((p) => p.is_captain)?.element;
 
+  const rules = getMeta().rules.scoring;
   const rows: LivePlayer[] = picks.picks
     .toSorted((a, b) => a.position - b.position)
     .map((p) => {
       const el = boot.elements.get(p.element);
       const pl = players.get(p.element)!;
       const lv = live.get(p.element);
+      const fixtures = byTeam.get(el?.team ?? -1) ?? [];
       const sums = new Map<string, { value: number; points: number }>();
       for (const ex of lv?.explain ?? [])
         for (const s of ex.stats) {
@@ -155,7 +158,8 @@ export async function buildLive(id: number, refresh = false): Promise<LiveView> 
         appearance: pl.appearance,
         sub: subIn.has(p.element) ? "in" : subOut.has(p.element) ? "out" : null,
         breakdown: [...sums].filter(([, v]) => v.points !== 0).map(([stat, v]) => ({ stat, ...v })),
-        matches: (byTeam.get(el?.team ?? -1) ?? []).map((f) => f.id),
+        defcon: liveDefcon(fixtures, lv, pl.pos, rules),
+        matches: fixtures.map((f) => f.id),
       };
     });
   // the armband as picked, when it has moved to the vice-captain

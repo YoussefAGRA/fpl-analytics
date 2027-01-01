@@ -98,6 +98,29 @@ export function Returns({ player }: { player: LivePlayer }) {
   );
 }
 
+function Defcon({ player }: { player: LivePlayer }) {
+  if (!player.defcon) return null;
+  const { count, target, reward } = player.defcon;
+  const left = target - count;
+  const single = player.matches.length === 1;
+  const points = single && player.breakdown.find(b => b.stat === "defensive_contribution")?.points;
+  return (
+    <div className="mt-4 text-sm tabular-nums" aria-live="polite">
+      <div className="flex items-baseline justify-between gap-2">
+        <span className="font-semibold">DEFCON{!single && " · Live match"}</span>
+        <span><strong className="text-signal">{count}</strong> / {target}</span>
+      </div>
+      <div className="my-1.5 h-1 overflow-hidden rounded-full bg-line" aria-hidden>
+        <div className="h-full rounded-full bg-signal" style={{ width: `${Math.min(100, 100 * count / target)}%` }} />
+      </div>
+      <div className="flex justify-between text-xs text-chalk-2">
+        <span>{left > 0 ? `${left} more for +${reward} pts` : "Target reached"}</span>
+        {points ? <b className="text-signal">+{points}</b> : null}
+      </div>
+    </div>
+  );
+}
+
 export function PlayerDialog({ player, fixtures, opponents, time, close }: {
   player: LivePlayer; fixtures: Upcoming[]; opponents: string; time: string; close: () => void;
 }) {
@@ -108,7 +131,10 @@ export function PlayerDialog({ player, fixtures, opponents, time, close }: {
     dialog.showModal();
     return () => dialog.close();
   }, []);
-  const rows = player.breakdown.filter((b) => b.points !== 0).map((b) => ({ ...b, provisional: false }));
+  // Doubles keep the full GW points row separate from the live match counter.
+  const rows = player.breakdown.filter(b => b.points !== 0 &&
+    !(player.defcon && player.matches.length === 1 && b.stat === "defensive_contribution"))
+    .map(b => ({ ...b, provisional: false }));
   if (player.bonus) rows.push({ stat: "bonus", points: player.bonus, value: player.bonus, provisional: true });
   const played = fixtures.length && player.state !== "live" ? "" : time;
   const multiplier = player.counting ? Math.max(1, player.mult) : 1;
@@ -122,6 +148,7 @@ export function PlayerDialog({ player, fixtures, opponents, time, close }: {
         </header>
         <div className={panel.content}>
           {(opponents || played) && <p className="text-sm text-chalk-2">{[opponents, played].filter(Boolean).join(" · ")}</p>}
+          <Defcon player={player} />
           {rows.map((b) => (
             <div key={b.stat + b.provisional} className={styles.line}>
               <SymbolBadge {...b} />

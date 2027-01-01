@@ -4,6 +4,7 @@ import {
   bonusAwarded,
   bonusFromBps,
   liveTotal,
+  liveDefcon,
   seasonTotal,
   transferDifference,
   matchState,
@@ -28,6 +29,30 @@ function fixture(over: Partial<FplFixture> = {}): FplFixture {
     finished_provisional: false, minutes: 60, stats: [], ...over };
 }
 const bps = (rows: [number, number][]) => rows.map(([element, value]) => ({ element, value }));
+
+test.describe("live defensive contributions", () => {
+  const rules = { defcon: { DEF: 2, MID: 2, FWD: 2 }, defcon_threshold: { DEF: 10, MID: 12, FWD: 12 } };
+  const player = (count?: number) => ({ id: 334, explain: [],
+    stats: { minutes: 6, total_points: 1, bonus: 0, defensive_contribution: count } });
+  const match = fixture({ stats: [{ identifier: "defensive_contribution", h: bps([[334, 2]]), a: bps([[239, 4]]) }] });
+
+  test("GW19 fixture actions arrive before the gameweek feed or scoring breakdown", () => {
+    expect(liveDefcon([match], player(0), "DEF", rules)).toEqual({ count: 2, target: 10, reward: 2 });
+    expect(liveDefcon([match], { ...player(0), id: 239 }, "MID", rules)).toEqual({ count: 4, target: 12, reward: 2 });
+    expect(liveDefcon([fixture()], player(13), "FWD", rules)?.count).toBe(13);
+    expect(liveDefcon([fixture()], player(0), "DEF", rules)?.count).toBe(0);
+    expect(liveDefcon([fixture()], player(), "DEF", rules)).toBeUndefined();
+    expect(liveDefcon([fixture()], player(2), "GKP", rules)).toBeUndefined();
+    expect(liveDefcon([fixture({ started: false })], player(2), "DEF", rules)).toBeUndefined();
+  });
+
+  test("the second match starts from zero and never inherits actions from the first", () => {
+    const first = fixture({ id: 2, finished: true });
+    expect(liveDefcon([first, match], player(14), "DEF", rules)?.count).toBe(2);
+    expect(liveDefcon([first, match], { ...player(12), id: 99 }, "DEF", rules)?.count).toBe(0);
+    expect(liveDefcon([first, fixture()], player(12), "DEF", rules)).toBeUndefined();
+  });
+});
 
 test.describe("bonus", () => {
   test("FPL's tie rules", () => {

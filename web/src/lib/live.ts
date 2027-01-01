@@ -115,6 +115,30 @@ export function appearance(fixtures: FplFixture[], player?: FplLiveElement): App
   return { minutes, active: minutes > 0 && !sentOff && (cameOn || live.minutes <= minutes + 2) };
 }
 
+type DefconProgress = { count: number; target: number; reward: number };
+
+/** Progress is per fixture. Never pool defensive actions across a double gameweek. */
+export function liveDefcon(
+  fixtures: FplFixture[], player: FplLiveElement | undefined, pos: Pos, rules: Record<string, unknown>,
+): DefconProgress | undefined {
+  const match = fixtures.find(f => matchState(f) === "live");
+  if (!match || !player || pos === "GKP") return;
+  const target = (rules.defcon_threshold as Record<Pos, number> | undefined)?.[pos];
+  const reward = (rules.defcon as Record<Pos, number> | undefined)?.[pos];
+  if (!target || !reward) return;
+
+  const stat = "defensive_contribution";
+  const fixtureStat = match.stats.find(s => s.identifier === stat);
+  const perMatch = fixtureStat && [...fixtureStat.h, ...fixtureStat.a].find(r => r.element === player.id)?.value;
+  const explained = player.explain.find(e => e.fixture === match.id)?.stats.find(s => s.identifier === stat)?.value;
+  // The fixture feed can already have actions while the GW feed still reports
+  // zero. Fixture lists omit zeroes, and "explain" often omits unscored stats.
+  const total = fixtures.length === 1 ? player.stats[stat] : undefined;
+  const count = perMatch ?? (typeof total === "number" ? total : undefined) ?? explained ?? (fixtureStat ? 0 : undefined);
+  if (count == null || !Number.isInteger(count) || count < 0) return;
+  return { count, target, reward };
+}
+
 export type PlayerLive = { id: number; pos: Pos; minutes: number; points: number; state: PlayerState; appearance?: Appearance };
 
 /** Certain not to play: every match of his team is over (or he has none) and he has not played a minute. */
@@ -267,6 +291,7 @@ export type LivePlayer = {
   state: PlayerState;
   appearance?: Appearance;
   sub: "in" | "out" | null;
+  defcon?: DefconProgress;
   /** FPL's own breakdown, summed over the player's matches: one row per scoring statistic */
   breakdown: { stat: string; value: number; points: number }[];
   matches: number[];

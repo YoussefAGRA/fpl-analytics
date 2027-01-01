@@ -403,6 +403,35 @@ test("a packed card preserves the bonus, armband and return counts beside a seco
   await expect(details).not.toContainText("provisional");
 });
 
+test("live DEFCON updates inside the open player details before points are awarded", async ({ page }) => {
+  let count = 0;
+  await page.clock.install({ time: new Date(view.updated) });
+  await page.addInitScript(() => localStorage.setItem("fpl-edge:entry", "123"));
+  await page.route("**/api/live/123", route => route.fulfill({ json: { ...view,
+    players: players.map(p => p.id === 4 ? { ...p, defcon: { count, target: 10, reward: 2 },
+      points: count >= 10 ? 4 : 2,
+      breakdown: count >= 10 ? [{ stat: "defensive_contribution", value: count, points: 2 }] : [],
+    } : p),
+  } }));
+  await page.goto("/live");
+  const card = page.locator("[data-pitch-card]").filter({ hasText: "Back C" });
+  await card.click();
+  const details = page.getByRole("dialog", { name: "Back C" });
+  await expect(details).toContainText("0 / 10");
+  count = 7;
+  await page.clock.runFor(16_000);
+  await expect(details).toContainText("7 / 10");
+  await expect(details).toContainText("3 more for +2 pts");
+  await expect(card.locator('[data-event="defensive_contribution"]')).toHaveCount(0);
+  await expect(card.getByText("2", { exact: true })).toBeVisible();
+  count = 11;
+  await page.clock.runFor(16_000);
+  await expect(details).toContainText("11 / 10");
+  await expect(details).toContainText("Target reached");
+  await expect(details.getByText("+2", { exact: true })).toHaveCount(1);
+  await expect(card.locator('[data-event="defensive_contribution"]')).toHaveText("DC");
+});
+
 test("cards and details use personal minutes, including zero on the bench", async ({ page }) => {
   const team = players.map(p => p.id === 5 ? { ...p, name: "João Pedro", minutes: 65, appearance: { minutes: 65, active: false } }
     : p.id === 15 ? { ...p, minutes: 0, points: 0, appearance: { minutes: 0, active: false } } : p);

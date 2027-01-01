@@ -27,6 +27,17 @@ test("GW19 rollover retains GW18, starts January and counts hits once before and
   expect(leagueScores(published, 12, 0, { total: 1075, week: 11 }, 19)).toEqual({ total: 1076, monthTotal: 12 });
 });
 
+test("stale GW18 scores cannot reverse the GW19 leaderboard or break a live tie", () => {
+  const table = (points: number) => rankTeams([
+    { id: "ours", rank: 1, ...leagueScores(opening, 0, 0, { total: 1118, week: 84 }, 19) },
+    { id: "rival", rank: 2, ...leagueScores({ ...opening, total_points: 1116, event_transfers_cost: 4 },
+      points, 0, { total: 1116, week: 12 }, 19) },
+  ]).map(t => [t.id, t.total, t.liveRank]);
+  expect(table(0)).toEqual([["ours", 1118, 1], ["rival", 1112, 2]]);
+  expect(table(6)).toEqual([["ours", 1118, 1], ["rival", 1118, 1]]);
+  expect(table(7)).toEqual([["rival", 1119, 1], ["ours", 1118, 2]]);
+});
+
 test("a month in progress uses the same offset on either side of a standings refresh", () => {
   const gw20 = { ...opening, event: 20, total_points: 1200, event_transfers_cost: 4 };
   const expected = { total: 1206, monthTotal: 88 };

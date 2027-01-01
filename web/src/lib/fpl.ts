@@ -1,4 +1,5 @@
 import "server-only";
+import { validatePicks } from "./deadline-transfers";
 import { fplGet as get, FplError } from "./fpl-request";
 export { FplError };
 import type { OfficialRanks } from "./types";
@@ -96,7 +97,10 @@ export type EntryPicks = { active_chip: string | null; picks: FplPick[]; entry_h
 
 /** A team's picks, null if it has none this gameweek. Ranks in this response can be days behind the entry summary. */
 export const entryPicks = (id: number, gw: number, maxAge = 300, retry = false) =>
-  cached(`picks:${id}:${gw}`, maxAge, () => orNull(get<EntryPicks>(`/entry/${id}/event/${gw}/picks/`, retry)));
+  cached(`picks:${id}:${gw}`, maxAge, async () => {
+    const team = await orNull(get<EntryPicks>(`/entry/${id}/event/${gw}/picks/`, retry));
+    return team && validatePicks(team, gw);
+  });
 
 type RawLeague = { short_name?: string; id: number; name: string; league_type: string; entry_rank: number | null; entry_last_rank: number | null; rank_count: number | null };
 type RawEntry = {

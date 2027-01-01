@@ -1,4 +1,5 @@
 import "server-only";
+import { gameweekTransfers } from "./deadline-transfers";
 import { getMeta } from "./data";
 import { bootstrap, entry, entryPicks, entryTransfers, previousWeeks, FplError, gwFixtures, gwLive, type Boot } from "./fpl";
 import { matchSides, type GameweekView } from "./gameweek";
@@ -89,7 +90,12 @@ export async function readGameweek(boot: Boot, gw: number, maxAge?: number) {
 export async function buildTransfers(id: number, gw: number): Promise<TransferPair[]> {
   const { boot, gw: current } = await currentGameweek();
   if (gw > current) throw new FplError(404);
-  const transfers = (await entryTransfers(id, current)).filter((t) => t.event === gw);
+  const transfers = await gameweekTransfers(
+    gw,
+    week => entryPicks(id, week, 300, true),
+    () => entryTransfers(id, current),
+    element => boot.elements.get(element)?.type ?? 0,
+  );
   if (!transfers.length) return [];
   const { live, bonus } = await readGameweek(boot, gw);
   const player = (element: number) => {

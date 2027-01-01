@@ -5,14 +5,9 @@ import { useSort } from "@/components/sort";
 import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, X } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { CutOut } from "@/components/cut-out";
-import { transferDifference, type SeasonWeek, type TransferPair, type TransferPlayer } from "@/lib/live";
+import { transferDifference, unlimitedTransfers, type SeasonWeek, type TransferPair, type TransferPlayer } from "@/lib/live";
 import { CHIP_SHORT, CHIPS, fmt } from "./parts";
 import styles from "./score.module.css";
-
-// FPL excludes Wildcard and Free Hit moves from the chargeable transfer count.
-function unlimited(week: SeasonWeek) {
-  return week.chip === "wildcard" || week.chip === "freehit";
-}
 
 function movement(current: SeasonWeek, previous?: SeasonWeek) {
   if (!current.rank || !previous?.rank || previous.gw !== current.gw - 1) return null;
@@ -40,7 +35,7 @@ export function GameweekStats({ id, weeks, incomplete, updated }: {
         </div>
         <button type="button" aria-haspopup="dialog" onClick={() => setPanel("transfers")}>
           <span>Transfers<ChevronRight aria-hidden /></span>
-          <strong>{unlimited(current) ? CHIP_SHORT[current.chip!] : current.transfers}{current.cost > 0 && <small> (−{current.cost})</small>}</strong>
+          <strong>{unlimitedTransfers(current.chip) ? CHIP_SHORT[current.chip!] : current.transfers}{current.cost > 0 && <small> (−{current.cost})</small>}</strong>
         </button>
         <button type="button" aria-haspopup="dialog" onClick={() => setPanel("history")}>
           <span>Overall rank<ChevronRight aria-hidden /></span>
@@ -66,7 +61,7 @@ function WeekDialog({ id, weeks, history, incomplete, updated, close }: {
   const sort = useSort<"gw" | "rank" | "delta" | "points" | "transfers" | "gw_rank">("gw");
   const rows = weeks.map((w,i) => ({ w, prev: weeks[i-1], delta: movement(w, weeks[i-1]) })).reverse();
   const ordered = sort.order(rows, ({ w, delta }, key) =>
-    key === "delta" ? delta : key === "transfers" && unlimited(w) ? null : w[key]);
+    key === "delta" ? delta : key === "transfers" && unlimitedTransfers(w.chip) ? null : w[key]);
   const week = weeks.find((w) => w.gw === gw);
   useEffect(() => {
     const dialog = ref.current!;
@@ -113,7 +108,7 @@ function WeekDialog({ id, weeks, history, incomplete, updated, close }: {
                         <td>
                           <button type="button" onClick={() => setGw(w.gw)}>
                             <span className="sr-only">GW{w.gw} transfers, </span>
-                            {unlimited(w) ? "View" : w.transfers} <ChevronRight aria-hidden size={13} className="inline" />
+                            {unlimitedTransfers(w.chip) ? "View" : w.transfers} <ChevronRight aria-hidden size={13} className="inline" />
                             {w.cost > 0 && <small>−{w.cost}<span className="sr-only"> points</span></small>}
                           </button>
                         </td>
@@ -169,7 +164,7 @@ function Player({ player }: { player: TransferPlayer }) {
 }
 
 function Transfers({ id, week, updated }: { id: number; week: SeasonWeek; updated?: string }) {
-  const expected = unlimited(week) ? null : week.transfers;
+  const expected = unlimitedTransfers(week.chip) ? null : week.transfers;
   const [pairs, setPairs] = useState<TransferPair[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [retry, setRetry] = useState(0);
@@ -186,20 +181,26 @@ function Transfers({ id, week, updated }: { id: number; week: SeasonWeek; update
       .catch(() => { if (!signal.aborted) setFailed(true); });
     return () => controller.abort();
   }, [id, week.gw, expected, retry, updated]);
-  if (expected === 0 || (expected == null && pairs?.length === 0)) return <p className="text-chalk-2">No transfers in GW{week.gw}.</p>;
+  if (expected === 0) return <p className="text-chalk-2">No transfers in GW{week.gw}.</p>;
   if (failed || (pairs && expected != null && pairs.length !== expected)) return (
     <div role="status">FPL hasn’t returned all the moves yet.
       <button type="button" className="btn-2 ml-2" onClick={() => { setFailed(false); setPairs(null); setRetry(retry + 1); }}>Retry</button>
     </div>
   );
   if (!pairs) return <p role="status">Loading transfers…</p>;
+  if (!pairs.length) return <p className="text-chalk-2">No squad changes in GW{week.gw}.</p>;
   const diff = transferDifference(pairs, week.cost);
   return (
     <>
       {week.chip && <p className="text-sm text-chalk-2">{CHIPS[week.chip]} · {pairs.length} {pairs.length === 1 ? "move" : "moves"}</p>}
+      {expected == null && <p className="text-xs text-chalk-3">
+        {week.chip === "freehit" ? `GW${week.gw - 1} to GW${week.gw}` : "Final squad changes"} · GW{week.gw} points
+      </p>}
       <div className={styles.pair}><span>Out · points</span><span /><span>In · points</span></div>
       {pairs.map((pair, i) => <div key={i} className={styles.pair}>
-        <Player player={pair.out} /><ChevronRight className="text-chalk-3" aria-hidden size={16} /><Player player={pair.in} />
+        <Player player={pair.out} />
+        {expected == null ? <span /> : <ChevronRight className="text-chalk-3" aria-hidden size={16} />}
+        <Player player={pair.in} />
       </div>)}
       <div className="mt-3 flex justify-between text-sm text-chalk-2"><span>Transfer cost</span><strong>{week.cost ? `−${week.cost}` : "0"}</strong></div>
       <div className="mt-2 flex justify-between text-lg font-bold"><span>Net difference</span>

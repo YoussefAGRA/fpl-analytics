@@ -217,14 +217,16 @@ test("a partial transfer feed never produces a misleading difference", async ({ 
   await expect(page.getByText("Net difference")).toHaveCount(0);
 });
 
-test("unlimited transfers use the transfer log even if the official count is zero", async ({ page }) => {
+test("Free Hit shows final changes even when the official transfer count is zero", async ({ page }) => {
   await page.addInitScript(() => window.localStorage.setItem("fpl-edge:entry", "123"));
-  await page.route("**/api/live/123", (r) => r.fulfill({ json: { ...view, hits: 0, transfers: 0, chip: "wildcard" } }));
+  await page.route("**/api/live/123", (r) => r.fulfill({ json: { ...view, hits: 0, transfers: 0, chip: "freehit" } }));
   await page.route("**/api/live/123/transfers?gw=16", (r) => r.fulfill({ json: [{
     out: { name: "Sold", points: 2, photo: "" }, in: { name: "Bought", points: 8, photo: "" },
   }] }));
   await page.goto("/live");
   await page.getByRole("button", { name: /^Transfers/ }).click();
+  await expect(page.getByRole("dialog")).toContainText("Free Hit · 1 move");
+  await expect(page.getByRole("dialog")).toContainText("GW15 to GW16 · GW16 points");
   await expect(page.getByRole("dialog")).toContainText("+6 pts");
 });
 

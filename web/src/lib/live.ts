@@ -276,6 +276,11 @@ export type SeasonWeek = Pick<EntryHistoryRow, "gw" | "rank" | "gw_rank" | "poin
 export type TransferPlayer = { name: string; photo: string; points: number | null };
 export type TransferPair = { out: TransferPlayer; in: TransferPlayer };
 
+// FPL excludes Wildcard and Free Hit moves from the chargeable transfer count.
+export function unlimitedTransfers(chip: SeasonWeek["chip"]) {
+  return chip === "wildcard" || chip === "freehit";
+}
+
 export function transferDifference(pairs: TransferPair[], cost: number) {
   let difference = -cost;
   for (const pair of pairs) {

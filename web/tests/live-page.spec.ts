@@ -432,6 +432,49 @@ test("live DEFCON updates inside the open player details before points are award
   await expect(card.locator('[data-event="defensive_contribution"]')).toHaveText("DC");
 });
 
+test("the open DEFCON bar becomes a compact shortfall at full time", async ({page}) => {
+  await page.clock.install({ time: new Date(view.updated) });
+  await page.addInitScript(() => localStorage.setItem("fpl-edge:entry", "123"));
+  let finished = false;
+  await page.route("**/api/live/123", route => route.fulfill({ json: { ...view,
+    matches: view.matches.map(m => m.id === M.mci_che && finished ? {...m, state:"done"} : m),
+    players: players.map(p => p.id !== 4 ? p : finished
+      ? { ...p, state: "done", finalDefcon: [{ fixture: M.mci_che, count: 9, target: 10, points: 0 }] }
+      : { ...p, defcon: { count: 8, target: 10, reward: 2 } }),
+  } }));
+  await page.goto("/live");
+  const card = page.locator("[data-pitch-card]").filter({ hasText: "Back C" });
+  await card.click();
+  const details = page.getByRole("dialog", {name:"Back C"});
+  await expect(details.getByRole("progressbar")).toBeVisible();
+  finished = true;
+  await page.clock.runFor(16_000);
+  await expect(details).toContainText("9 / 10");
+  await expect(details).toContainText("1 short");
+  await expect(details.getByRole("progressbar")).toHaveCount(0);
+  await expect(card.locator('[data-event="defensive_contribution"]')).toHaveCount(0);
+});
+
+test("a finished double shows both opponents and the earned DEFCON points once", async ({page}) => {
+  await page.addInitScript(() => localStorage.setItem("fpl-edge:entry", "123"));
+  await page.route("**/api/live/123", route => route.fulfill({ json: { ...view,
+    players: players.map(p => p.id !== 6 ? p : { ...p, matches: [1,4],
+      finalDefcon: [{fixture:1, opponent:"LIV", count:0, target:12, points:0},
+        {fixture:4, opponent:"AVL", count:13, target:12, points:2}],
+      breakdown: [{ stat:"defensive_contribution", value:13, points:2 }] }),
+  } }));
+  await page.goto("/live");
+  await page.locator("[data-pitch-card]").filter({hasText:"Mid B"}).click();
+  const details = page.getByRole("dialog", {name:"Mid B"});
+  await expect(details).toContainText("DEFCON · LIV");
+  await expect(details).toContainText("0 / 12");
+  await expect(details).toContainText("12 short");
+  await expect(details).toContainText("DEFCON · AVL");
+  await expect(details).toContainText("13 / 12");
+  await expect(details.getByText("+2", {exact:true})).toHaveCount(1);
+  await expect(details.getByRole("progressbar")).toHaveCount(0);
+});
+
 test("cards and details use personal minutes, including zero on the bench", async ({ page }) => {
   const team = players.map(p => p.id === 5 ? { ...p, name: "João Pedro", minutes: 65, appearance: { minutes: 65, active: false } }
     : p.id === 15 ? { ...p, minutes: 0, points: 0, appearance: { minutes: 0, active: false } } : p);

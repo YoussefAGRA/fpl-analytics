@@ -5,6 +5,7 @@ import {
   bonusFromBps,
   liveTotal,
   liveDefcon,
+  finalDefcon,
   seasonTotal,
   transferDifference,
   matchState,
@@ -44,6 +45,28 @@ test.describe("live defensive contributions", () => {
     expect(liveDefcon([fixture()], player(), "DEF", rules)).toBeUndefined();
     expect(liveDefcon([fixture()], player(2), "GKP", rules)).toBeUndefined();
     expect(liveDefcon([fixture({ started: false })], player(2), "DEF", rules)).toBeUndefined();
+  });
+
+  test("full time keeps unscored counts, including zero, without inventing an appearance", () => {
+    const done = fixture({ finished_provisional: true });
+    expect(liveDefcon([done], player(9), "DEF", rules)).toBeUndefined();
+    expect(finalDefcon([done], player(9), "DEF", rules)).toEqual([{ fixture: 1, count: 9, target: 10, points: 0 }]);
+    expect(finalDefcon([done], player(0), "MID", rules)[0]).toMatchObject({ count: 0, target: 12 });
+    expect(finalDefcon([done], player(), "DEF", rules)).toEqual([]);
+    expect(finalDefcon([done], player(2), "GKP", rules)).toEqual([]);
+    expect(finalDefcon([match], player(2), "DEF", rules)).toEqual([]);
+    const unused = player(0);
+    unused.stats.minutes = 0;
+    expect(finalDefcon([done], unused, "DEF", rules)).toEqual([]);
+  });
+
+  test("completed double fixtures keep their own counts and only FPL-awarded points", () => {
+    const first = { ...match, finished: true };
+    const second = fixture({ id: 2, finished: true });
+    const p = { ...player(15), explain: [{ fixture: 2, stats: [{ identifier: "defensive_contribution", value: 13, points: 2 }] }] };
+    expect(finalDefcon([first, second], p, "DEF", rules)).toEqual([
+      { fixture: 1, count: 2, target: 10, points: 0 }, { fixture: 2, count: 13, target: 10, points: 2 },
+    ]);
   });
 
   test("the second match starts from zero and never inherits actions from the first", () => {

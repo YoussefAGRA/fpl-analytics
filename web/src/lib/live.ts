@@ -122,7 +122,11 @@ export function liveDefcon(
   fixtures: FplFixture[], player: FplLiveElement | undefined, pos: Pos, rules: Record<string, unknown>,
 ): DefconProgress | undefined {
   const match = fixtures.find(f => matchState(f) === "live");
-  if (!match || !player || pos === "GKP") return;
+  if (match && player) return matchDefcon(match, fixtures.length === 1, player, pos, rules);
+}
+
+function matchDefcon(match: FplFixture, single: boolean, player: FplLiveElement, pos: Pos, rules: Record<string, unknown>) {
+  if (pos === "GKP") return;
   const target = (rules.defcon_threshold as Record<Pos, number> | undefined)?.[pos];
   const reward = (rules.defcon as Record<Pos, number> | undefined)?.[pos];
   if (!target || !reward) return;
@@ -133,10 +137,29 @@ export function liveDefcon(
   const explained = player.explain.find(e => e.fixture === match.id)?.stats.find(s => s.identifier === stat)?.value;
   // The fixture feed can already have actions while the GW feed still reports
   // zero. Fixture lists omit zeroes, and "explain" often omits unscored stats.
-  const total = fixtures.length === 1 ? player.stats[stat] : undefined;
+  const total = single ? player.stats[stat] : undefined;
   const count = perMatch ?? (typeof total === "number" ? total : undefined) ?? explained ?? (fixtureStat ? 0 : undefined);
   if (count == null || !Number.isInteger(count) || count < 0) return;
   return { count, target, reward };
+}
+
+/** Use the final fixture count even when FPL awarded no points. In a double,
+ * include only matches the player actually appeared in. */
+export function finalDefcon(
+  fixtures: FplFixture[], player: FplLiveElement | undefined, pos: Pos, rules: Record<string, unknown>,
+) {
+  if (!player || pos === "GKP") return [];
+  const single = fixtures.length === 1;
+  return fixtures.flatMap(match => {
+    if (matchState(match) !== "done") return [];
+    const result = matchDefcon(match, single, player, pos, rules);
+    if (!result) return [];
+    const stats = player.explain.find(e => e.fixture === match.id)?.stats;
+    const minutes = single ? player.stats.minutes : stats?.find(s => s.identifier === "minutes")?.value;
+    if (!minutes && !result.count) return [];
+    const points = stats?.find(s => s.identifier === "defensive_contribution")?.points ?? 0;
+    return [{ fixture: match.id, count: result.count, target: result.target, points }];
+  });
 }
 
 export type PlayerLive = { id: number; pos: Pos; minutes: number; points: number; state: PlayerState; appearance?: Appearance };
@@ -292,6 +315,7 @@ export type LivePlayer = {
   appearance?: Appearance;
   sub: "in" | "out" | null;
   defcon?: DefconProgress;
+  finalDefcon?: { fixture: number; count: number; target: number; points: number; opponent?: string }[];
   /** FPL's own breakdown, summed over the player's matches: one row per scoring statistic */
   breakdown: { stat: string; value: number; points: number }[];
   matches: number[];

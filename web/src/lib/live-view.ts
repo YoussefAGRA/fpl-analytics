@@ -7,6 +7,7 @@ import {
   appearance,
   bonusAwarded,
   bonusByMatch,
+  finalDefcon,
   liveDefcon,
   seasonTotal,
   matchState,
@@ -160,6 +161,12 @@ export async function buildLive(id: number, refresh = false): Promise<LiveView> 
         sub: subIn.has(p.element) ? "in" : subOut.has(p.element) ? "out" : null,
         breakdown: [...sums].filter(([, v]) => v.points !== 0).map(([stat, v]) => ({ stat, ...v })),
         defcon: liveDefcon(fixtures, lv, pl.pos, rules),
+        finalDefcon: finalDefcon(fixtures, lv, pl.pos, rules).map(result => {
+          if (fixtures.length === 1) return result;
+          const match = fixtures.find(f => f.id === result.fixture)!;
+          const opponent = boot.teams.get(match.team_h === el?.team ? match.team_a : match.team_h)?.short;
+          return { ...result, opponent };
+        }),
         matches: fixtures.map((f) => f.id),
       };
     });

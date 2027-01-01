@@ -98,19 +98,19 @@ export function Returns({ player }: { player: LivePlayer }) {
   );
 }
 
-function Defcon({ player }: { player: LivePlayer }) {
+function Defcon({ player, points }: { player: LivePlayer; points: number }) {
   if (!player.defcon) return null;
   const { count, target, reward } = player.defcon;
   const left = target - count;
   const single = player.matches.length === 1;
-  const points = single && player.breakdown.find(b => b.stat === "defensive_contribution")?.points;
   return (
     <div className="mt-4 text-sm tabular-nums" aria-live="polite">
       <div className="flex items-baseline justify-between gap-2">
         <span className="font-semibold">DEFCON{!single && " · Live match"}</span>
         <span><strong className="text-signal">{count}</strong> / {target}</span>
       </div>
-      <div className="my-1.5 h-1 overflow-hidden rounded-full bg-line" aria-hidden>
+      <div className="my-1.5 h-1 overflow-hidden rounded-full bg-line" role="progressbar" aria-label="DEFCON"
+        aria-valuemin={0} aria-valuemax={target} aria-valuenow={Math.min(count, target)}>
         <div className="h-full rounded-full bg-signal" style={{ width: `${Math.min(100, 100 * count / target)}%` }} />
       </div>
       <div className="flex justify-between text-xs text-chalk-2">
@@ -131,9 +131,12 @@ export function PlayerDialog({ player, fixtures, opponents, time, close }: {
     dialog.showModal();
     return () => dialog.close();
   }, []);
-  // Doubles keep the full GW points row separate from the live match counter.
+  // The breakdown combines fixtures. Show each award once alongside its own count.
+  const finals = player.finalDefcon ?? [];
+  const awarded = player.breakdown.find(b => b.stat === "defensive_contribution")?.points ?? 0;
+  const remainingPoints = awarded - finals.reduce((sum, f) => sum + f.points, 0);
   const rows = player.breakdown.filter(b => b.points !== 0 &&
-    !(player.defcon && player.matches.length === 1 && b.stat === "defensive_contribution"))
+    !(b.stat === "defensive_contribution" && (player.defcon || remainingPoints === 0)))
     .map(b => ({ ...b, provisional: false }));
   if (player.bonus) rows.push({ stat: "bonus", points: player.bonus, value: player.bonus, provisional: true });
   const played = fixtures.length && player.state !== "live" ? "" : time;
@@ -148,7 +151,16 @@ export function PlayerDialog({ player, fixtures, opponents, time, close }: {
         </header>
         <div className={panel.content}>
           {(opponents || played) && <p className="text-sm text-chalk-2">{[opponents, played].filter(Boolean).join(" · ")}</p>}
-          <Defcon player={player} />
+          <Defcon player={player} points={remainingPoints} />
+          {finals.map(({ fixture, opponent, count, target, points }) => (
+            <div key={fixture} className={styles.line}>
+              <span className="font-semibold">DEFCON{opponent && ` · ${opponent}`}</span>
+              <span><strong>{count}</strong><span className="text-chalk-2"> / {target}</span></span>
+              <span className="ml-auto text-chalk-2">
+                {points > 0 ? <b className="text-signal">+{points}</b> : count < target ? `${target - count} short` : "Target met"}
+              </span>
+            </div>
+          ))}
           {rows.map((b) => (
             <div key={b.stat + b.provisional} className={styles.line}>
               <SymbolBadge {...b} />

@@ -9,6 +9,8 @@ export async function GET(_req: Request, ctx: RouteContext<"/api/leagues/[entry]
     return Response.json(await buildLeagueList(Number(entry)), { headers: { "Cache-Control": "no-store" } });
   } catch (e) {
     if (e instanceof FplError && e.status === 404) return Response.json({ error: "No FPL team with that ID." }, { status: 404 });
-    return Response.json({ error: "The FPL website did not answer. It is often busy around deadlines and kick-offs: try again shortly." }, { status: 502 });
+    const failure = e instanceof FplError ? { source: e.source, status: e.status, reason: e.reason } : undefined;
+    return Response.json({ error: "League data is temporarily unavailable.", failure },
+      { status: 502, headers: { "Cache-Control": "no-store" } });
   }
 }

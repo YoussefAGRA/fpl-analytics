@@ -721,3 +721,25 @@ test("a cached squad never substitutes for another ID, a missing team or a day-o
   await expect(page.locator("p[role=alert]")).toContainText("Retrying");
   await expect(page.locator("#live-team")).toHaveCount(0);
 });
+
+test("Live retains standings through a feed denial and never restores the wrong GW", async ({ page }) => {
+  await page.clock.install({ time: new Date(view.updated) });
+  await page.addInitScript(() => localStorage.setItem("fpl-edge:entry", "123"));
+  const own = { ...view, leagues: [{ id: 7, name: "Friends" }] };
+  await page.route("**/api/live/123", r => r.fulfill({ json: own }));
+  const row = { ...own, read: true, lastRank: 2, liveRank: 1, monthTotal: 230, captain: null };
+  await page.route("**/api/league/*", r => r.fulfill({ json: {
+    gw: view.gw, id: 7, name: "Friends", teams: [row], updated: view.updated,
+  } }));
+  await page.goto("/live");
+  await expect(page.getByRole("table", { name: "Friends live standings" })).toBeVisible();
+  await page.route("**/api/league/*", r => r.fulfill({ status: 502, json: { error: "Feed unavailable", failure: { status: 403 } } }));
+  await page.route("**/api/live/123", r => r.fulfill({ json: { ...own, leaguesUnavailable: true, leagues: [] } }));
+  await page.reload();
+  await expect(page.getByText(/Showing GW16 standings saved/)).toBeVisible();
+  await expect(page.getByRole("table", { name: "Friends live standings" })).toBeVisible();
+  await page.route("**/api/live/123", r => r.fulfill({ json: { ...own, gw: view.gw + 1 } }));
+  await page.reload();
+  await expect(page.getByText("Feed unavailable")).toBeVisible();
+  await expect(page.getByRole("table", { name: "Friends live standings" })).toHaveCount(0);
+});

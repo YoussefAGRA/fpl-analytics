@@ -123,6 +123,7 @@ export type Entry = {
   name: string;
   manager: string;
   leagues: EntryLeague[];
+  leaguesAvailable: boolean;
   startedEvent: number;
   points: number | null;
   eventPoints: number | null;
@@ -146,6 +147,7 @@ export const entry = (id: number, maxAge = LIVE_TTL) =>
         rankGw: e.current_event,
         rankCheckedAt: new Date().toISOString(),
       },
+      leaguesAvailable: Array.isArray(e.leagues?.classic),
       leagues: (e.leagues?.classic ?? []).map((l) => ({
         id: l.id,
         name: l.name,
@@ -191,7 +193,7 @@ export type LeagueTable = {
 };
 export const leagueTable = (id: number, phase = 1) =>
   cached<LeagueTable>(`league:${id}:${phase}`, 60, async () => {
-    const s = await get<RawStandings>(`/leagues-classic/${id}/standings/?page_standings=1${phase === 1 ? "" : `&phase=${phase}`}`);
+    const s = await get<RawStandings>(`/leagues-classic/${id}/standings/?page_standings=1${phase === 1 ? "" : `&phase=${phase}`}`, true);
     return {
       id: s.league.id,
       name: s.league.name,

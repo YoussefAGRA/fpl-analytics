@@ -183,6 +183,7 @@ export async function buildLive(id: number, refresh = false): Promise<LiveView> 
     total,
     transfers: eh.event_transfers,
     history,
+    leaguesUnavailable: !who.leaguesAvailable || undefined,
     leagues: who.leagues.filter((l) => !l.open)
       .sort((a, b) => (a.teams ?? Infinity) - (b.teams ?? Infinity))
       .map(({ id, name }) => ({ id, name })),

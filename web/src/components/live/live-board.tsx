@@ -75,6 +75,7 @@ export function LiveBoard({ clubs }: { clubs: Record<number, Club> }) {
         signal: AbortSignal.any([controller.signal, AbortSignal.timeout(25_000)]), refresh: manual,
       });
       if (controller.signal.aborted) return false;
+      if (data.leaguesUnavailable) data.leagues = lastLive(entryId)?.leagues ?? [];
       rememberRanks(data.id, data);
       rememberLive(data);
       setView(data);
@@ -143,7 +144,7 @@ export function LiveBoard({ clubs }: { clubs: Record<number, Club> }) {
   const refresh = useCallback(() => {
     if (viewId != null) void fetchLive(String(viewId));
   }, [viewId, fetchLive]);
-  const checkRanks = useLiveRanks(viewId, view?.gw, view?.anyLive);
+  const checkRanks = useLiveRanks(viewId, view?.gw, view?.anyLive && !recovering);
   const manual = useCallback(() => {
     const id = viewId == null ? saved : String(viewId);
     void checkRanks(true);

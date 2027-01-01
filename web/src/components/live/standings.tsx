@@ -2,6 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
+import { rememberTable, savedAt, savedTable } from "@/components/leagues/recovery";
 import { useLeagueSort } from "@/components/leagues/use-league-sort";
 import { ChevronRight } from "lucide-react";
 import { LEAGUE_KEY, type LeagueTeam, type LeagueView } from "@/lib/league";
@@ -76,7 +77,7 @@ export function Standings({ view, clubs }: { view: LiveView; clubs: Record<numbe
             <span className="shrink-0 text-xs font-semibold text-chalk-2">GW {view.gw}</span>
           </div>
           <Table key={`${league.id}-${view.gw}`} league={league.id} entry={view.id} gw={view.gw} updated={view.updated} open={open} wide={wide} clubs={clubs} panel={panel} />
-        </div> : panel !== "Importance" && <p className="rounded-xl bg-stand p-5 text-sm text-chalk-2">No classic mini-leagues found for this team.</p>}
+        </div> : panel !== "Importance" && <p className="rounded-xl bg-stand p-5 text-sm text-chalk-2">{view.leaguesUnavailable ? "League list temporarily unavailable." : "No classic mini-leagues found for this team."}</p>}
         </div>
       </section>
       {selected && <LeagueSquad inline={comparing} key={selected.id} team={selected} own={view} clubs={clubs} close={() => setSelected(null)} />}
@@ -88,11 +89,21 @@ type OpenTeam = (team: LeagueTeam, button: HTMLButtonElement) => void;
 
 function Table({ league, entry, gw, updated, open, wide, clubs, panel }: { panel: string; clubs: Record<number, Club>; wide: boolean; league: number; entry: number; gw: number; updated: string; open: OpenTeam }) {
   const [feed, setFeed] = useState<Feed | null>(null);
-  const data = feed?.data;
+  const [backup, setBackup] = useState<LeagueView | null>(null);
+  const data = feed?.data ?? backup;
   const sort = useLeagueSort();
 
   const [error, setError] = useState<string | null>(null);
   const [retry, setRetry] = useState(0);
+  const blockedUntil = useRef(0);
+  // A failed squad refresh need not prevent standings from recovering.
+  useEffect(() => {
+    if (!error || blockedUntil.current === Infinity) return;
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible" && navigator.onLine) setRetry(n => n + 1);
+    }, 60_000);
+    return () => window.clearInterval(timer);
+  }, [error]);
   // A cold league can take longer than the next pitch refresh. Let it finish.
   const pending = useRef<AbortController | null>(null);
   useEffect(() => () => {
@@ -100,7 +111,7 @@ function Table({ league, entry, gw, updated, open, wide, clubs, panel }: { panel
     pending.current = null;
   }, [league, entry, gw]);
   useEffect(() => {
-    if (pending.current) return;
+    if (pending.current || Date.now() < blockedUntil.current) return;
     const controller = new AbortController();
     pending.current = controller;
     const { signal } = controller;
@@ -108,10 +119,24 @@ function Table({ league, entry, gw, updated, open, wide, clubs, panel }: { panel
       try {
         const r = await fetch(`/api/league/${league}?entry=${entry}&summary=1`, { signal: AbortSignal.any([signal, AbortSignal.timeout(30_000)]), cache: "no-store" });
         const result = await r.json();
-        if (!r.ok || result.gw !== gw) throw new Error(result.error || "Standings are updating.");
-        if (!signal.aborted) { setFeed(previous => advanceFeed(previous, result as LeagueView)); setError(null); }
+        if (signal.aborted) return;
+        if (r.status === 404 || r.status === 400) {
+          blockedUntil.current = Infinity;
+          setFeed(null);
+          setBackup(null);
+          setError(result.error || "Standings unavailable.");
+          return;
+        }
+        if ([403, 429].includes(result.failure?.status ?? r.status)) blockedUntil.current = Date.now() + 60_000;
+        if (!r.ok || (result.id != null && result.id !== league) || result.gw !== gw || !Array.isArray(result.teams)) throw new Error(result.error || "Standings are updating.");
+        rememberTable(entry, result);
+        setFeed(previous => advanceFeed(previous, result));
+        setBackup(null);
+        setError(null);
       } catch (e) {
-        if (!signal.aborted) setError(e instanceof Error && !(e instanceof TypeError || e instanceof SyntaxError) ? e.message : "Standings unavailable.");
+        if (signal.aborted) return;
+        setBackup(savedTable(entry, league, gw));
+        setError(e instanceof Error && !(e instanceof TypeError || e instanceof SyntaxError) ? e.message : "Standings unavailable.");
       } finally {
         if (pending.current === controller) pending.current = null;
       }
@@ -121,10 +146,11 @@ function Table({ league, entry, gw, updated, open, wide, clubs, panel }: { panel
   return (
     <>
       {error && <div role="status" className="flex items-center justify-between gap-3 p-4 text-sm text-chalk-2">
-        <span>{error} {data && "Showing the previous standings."}</span>
-        <button type="button" className="btn-2" onClick={() => { setRetry(retry + 1); setError(null); }}>Retry</button>
+        <span>{error} {data && savedAt(data)}</span>
+        <button type="button" className="btn-2" onClick={() => { blockedUntil.current = 0; setRetry(retry + 1); }}>Retry</button>
       </div>}
       {!data && !error && <p role="status" className="p-5 text-sm text-chalk-2">Loading standings…</p>}
+      {backup && !feed && panel === "My feed" && <p className="p-4 text-sm">Match updates will resume when FPL reconnects.</p>}
       {feed && panel === "My feed" && <Impact feed={feed} clubs={clubs} />}
       {data && panel === "Standings" && <>
         <div className={styles.league}>

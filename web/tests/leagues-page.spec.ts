@@ -175,3 +175,33 @@ test("league sorting includes the rows beyond Show all and keeps equal scores st
   await expect(rows.nth(1)).toHaveAttribute("data-team",String(ME));
   await expect(rows.nth(2)).toHaveAttribute("data-team","3");
 });
+
+test("a failed first load retries even with no league or refresh clock", async ({ page }) => {
+  await page.clock.install({ time: new Date(league().updated) });
+  await serve(page, { 700: league() });
+  await page.route("**/api/leagues/*", r => r.fulfill({ status: 502, json: { error: "League data unavailable" } }), { times: 1 });
+  await page.goto("/leagues");
+  await expect(page.locator("p[role=alert]")).toContainText("League data unavailable");
+  await page.clock.fastForward(61_000);
+  await expect(page.locator("#league-name")).toHaveText("Office League");
+  await expect(page.locator("p[role=alert]")).toHaveCount(0);
+});
+
+test("an outage on reopen restores the right table and never substitutes it for another league", async ({ page }) => {
+  await page.clock.install({ time: new Date(league().updated) });
+  await serve(page, { 700: league(), 701: league({ id: 701, name: "Family" }) });
+  await page.goto("/leagues");
+  await expect(page.locator("#league-name")).toHaveText("Office League");
+  const denied = { status: 502, json: { error: "Feed unavailable", failure: { status: 403 } } };
+  await page.route("**/api/leagues/*", r => r.fulfill(denied), { times: 1 });
+  await page.route("**/api/league/*", r => r.fulfill(denied), { times: 2 });
+  await page.reload();
+  await expect(page.locator("p[role=alert]")).toContainText("Showing GW16 standings saved");
+  await expect(page.locator("#league-table")).toContainText("Rival FC");
+  await page.getByRole("combobox", { name: "League" }).selectOption("701");
+  await expect(page.locator("p[role=alert]")).toContainText("Feed unavailable");
+  await expect(page.locator("#league-table")).toHaveCount(0);
+  await page.getByRole("button", { name: "Retry" }).click();
+  await expect(page.locator("#league-name")).toHaveText("Family");
+  await expect(page.locator("p[role=alert]")).toHaveCount(0);
+});

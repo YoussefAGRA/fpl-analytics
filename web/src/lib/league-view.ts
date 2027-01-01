@@ -1,5 +1,5 @@
 import "server-only";
-import { entry, entryPicks, previousWeeks, leagueTable, mapLimit } from "./fpl";
+import { FplError, entry, entryPicks, previousWeeks, leagueTable, mapLimit } from "./fpl";
 import { playerImpact } from "./impact";
 import { leagueScores, matchPlayers, ownership, rankTeams, totalBefore, type LeagueList, type LeagueTeam, type LeagueView } from "./league";
 import { bonusByMatch, POS_OF_TYPE } from "./live";
@@ -13,6 +13,7 @@ const PICKS_MAX_AGE = 6 * 3600;
 /** The classic leagues of a team: those created by managers first, smallest first, then FPL's own. */
 export async function buildLeagueList(id: number): Promise<LeagueList> {
   const e = await entry(id, 600);
+  if (!e.leaguesAvailable) throw new FplError(502, "entry", "missing leagues");
   const leagues = e.leagues
     .toSorted((a, b) => Number(a.open) - Number(b.open) || (a.open ? 0 : (a.teams ?? 0) - (b.teams ?? 0)))
     .map(({ id, name, open, rank, teams }) => ({ id, name, open, rank, teams }));
@@ -25,8 +26,8 @@ type Row = Pick<LeagueTeam, "id" | "team" | "manager" | "lastRank"> & { rank: nu
 export async function buildLeague(id: number, me: number | null, summary = false): Promise<LeagueView> {
   const { boot, gw } = await currentGameweek();
   const phase = summary && boot.phases.find((p) => p.id !== 1 && p.start_event <= gw && gw <= p.stop_event);
-  const [table, g, who, month] = await Promise.all([
-    leagueTable(id), readGameweek(boot, gw), me == null ? null : entry(me, 600).catch(() => null),
+  const [table, g, month] = await Promise.all([
+    leagueTable(id), readGameweek(boot, gw),
     phase && phase.start_event < gw ? leagueTable(id, phase.id).catch(() => null) : null,
   ]);
   // FPL orders each phase separately. A team in the season top 50 may be absent from the month's first page.
@@ -35,6 +36,7 @@ export async function buildLeague(id: number, me: number | null, summary = false
 
   const rows: Row[] = [...table.rows];
   const listed = me != null && rows.some((r) => r.id === me);
+  const who = !listed && me != null ? await entry(me, 600).catch(() => null) : null;
   const mine = who?.leagues.find((l) => l.id === id);
   if (who && mine && !listed) rows.push({ id: who.id, team: who.name, manager: who.manager, rank: mine.rank, lastRank: mine.lastRank ?? 0, total: 0, week: 0 });
 

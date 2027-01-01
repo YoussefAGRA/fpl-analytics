@@ -318,6 +318,7 @@ export function transferDifference(pairs: TransferPair[], cost: number) {
 export type LiveView = OfficialRanks & {
   transfers: number;
   history: SeasonWeek[] | null;
+  leaguesUnavailable?: boolean;
   leagues: { id: number; name: string }[];
   gw: number;
   id: number;

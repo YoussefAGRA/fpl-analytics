@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Section, Stat } from "@/components/bits";
 import { EntryBar, saveEntry, useEntry } from "@/components/entry";
+import { rememberList, rememberTable, savedAt, savedList, savedTable } from "./recovery";
 import { Compare } from "@/components/leagues/compare";
 import { LeagueTable } from "@/components/leagues/league-table";
 import { MatchFeed } from "@/components/leagues/match-feed";
@@ -12,10 +13,14 @@ import { LEAGUE_KEY, type LeagueList, type LeagueTeam, type LeagueView } from "@
 
 const NO_ANSWER = "The FPL website did not answer. Try again shortly.";
 
+class LeagueError extends Error {
+  constructor(message: string, readonly permanent: boolean) { super(message); }
+}
+
 async function read<T>(url: string): Promise<T> {
-  const r = await fetch(url, { cache: "no-store" });
-  const data = await r.json().catch(() => ({ error: NO_ANSWER }));
-  if (!r.ok) throw new Error(data.error ?? NO_ANSWER);
+  const r = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(30_000) });
+  const data = await r.json().catch(() => null);
+  if (!r.ok || !data) throw new LeagueError(data?.error ?? NO_ANSWER, r.status === 400 || r.status === 404);
   return data as T;
 }
 
@@ -44,6 +49,8 @@ export function LeagueBoard({ clubs }: { clubs: Record<number, Club> }) {
   const [rival, setRival] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [retryList, setRetryList] = useState(false);
+  const [retryTable, setRetryTable] = useState(false);
   // only the latest request may write: a slow answer for the league just left must not replace the new one
   const latest = useRef(0);
 
@@ -53,34 +60,58 @@ export function LeagueBoard({ clubs }: { clubs: Record<number, Club> }) {
     try {
       const v = await read<LeagueView>(`/api/league/${leagueId}?entry=${entry}`);
       if (turn !== latest.current) return;
+      if (v.id !== leagueId || !Array.isArray(v.teams)) throw new Error(NO_ANSWER);
+      rememberTable(entry, v);
       setView(v);
+      setRetryTable(false);
       setError(null);
     } catch (err) {
-      if (turn === latest.current) setError((err as Error).message);
+      if (turn !== latest.current) return;
+      const recover = !(err instanceof LeagueError && err.permanent);
+      setRetryTable(recover);
+      const backup = recover ? savedTable(entry, leagueId) : null;
+      setView(current => recover && current?.id === leagueId ? current : backup);
+      setError(err instanceof LeagueError ? err.message : NO_ANSWER);
     } finally {
       if (turn === latest.current) setBusy(false);
     }
   }, []);
 
   const fetchList = useCallback(
-    async (entry: string) => {
+    async (entry: string, restore = false) => {
       const turn = ++latest.current;
       setBusy(true);
       try {
-        const l = await read<LeagueList>(`/api/leagues/${entry}`);
-        if (turn !== latest.current) return false;
+        let l: LeagueList;
+        try {
+          l = await read<LeagueList>(`/api/leagues/${entry}`);
+          if (turn !== latest.current) return false;
+          if (l.id !== Number(entry) || !Array.isArray(l.leagues)) throw new Error(NO_ANSWER);
+          rememberList(l);
+          setRetryList(false);
+        } catch (err) {
+          if (turn !== latest.current) return false;
+          const recover = restore && !(err instanceof LeagueError && err.permanent);
+          if (restore) setRetryList(recover);
+          const backup = recover ? savedList(entry) : null;
+          if (!backup) {
+            if (restore) { setList(null); setLeague(null); setView(null); setRetryTable(false); }
+            setError(err instanceof LeagueError ? err.message : NO_ANSWER);
+            return false;
+          }
+          l = backup;
+        }
         setList(l);
-        setView(null);
-        setRival(null);
-        setError(null);
-        const last = Number(window.localStorage.getItem(LEAGUE_KEY));
+        let last = 0;
+        try { last = Number(window.localStorage.getItem(LEAGUE_KEY)); } catch { /* Storage is optional. */ }
         const first = l.leagues.find((x) => x.id === last) ?? l.leagues[0];
         setLeague(first?.id ?? null);
+        setView(current => current?.id === first?.id && current?.me === l.id ? current : null);
+        setRival(null);
+        setRetryTable(false);
+        setError(null);
         if (first) await fetchLeague(first.id, l.id);
         return true;
-      } catch (err) {
-        if (turn === latest.current) setError((err as Error).message);
-        return false;
       } finally {
         if (turn === latest.current) setBusy(false);
       }
@@ -97,7 +128,7 @@ export function LeagueBoard({ clubs }: { clubs: Record<number, Club> }) {
       fresh.current = null; // this page has just loaded it from the form
       return;
     }
-    const t = window.setTimeout(() => void fetchList(saved), 0);
+    const t = window.setTimeout(() => void fetchList(saved, true), 0);
     return () => window.clearTimeout(t);
   }, [saved, fetchList]);
 
@@ -105,7 +136,19 @@ export function LeagueBoard({ clubs }: { clubs: Record<number, Club> }) {
   const refresh = useCallback(() => {
     if (league != null && entry != null) void fetchLeague(league, entry);
   }, [league, entry, fetchLeague]);
-  useRefresh(view, busy, refresh);
+  useRefresh(view, busy || retryList || retryTable, refresh);
+  const retry = useCallback(() => {
+    if (retryList && saved) void fetchList(saved, true);
+    else refresh();
+  }, [retryList, saved, fetchList, refresh]);
+
+  useEffect(() => {
+    if (busy || (!retryList && !retryTable)) return;
+    const timer = window.setInterval(() => {
+      if (navigator.onLine && document.visibilityState === "visible") retry();
+    }, 60_000);
+    return () => window.clearInterval(timer);
+  }, [busy, retryList, retryTable, retry]);
 
   async function follow(id: string) {
     const ok = await fetchList(id);
@@ -118,7 +161,7 @@ export function LeagueBoard({ clubs }: { clubs: Record<number, Club> }) {
 
   function choose(leagueId: number) {
     if (!list) return;
-    window.localStorage.setItem(LEAGUE_KEY, String(leagueId));
+    try { window.localStorage.setItem(LEAGUE_KEY, String(leagueId)); } catch { /* Storage is optional. */ }
     setLeague(leagueId);
     setView(null);
     setRival(null);
@@ -133,11 +176,12 @@ export function LeagueBoard({ clubs }: { clubs: Record<number, Club> }) {
 
   return (
     <div>
-      <EntryBar onSubmit={follow} busy={busy} label="Show my leagues" onReload={list || !saved ? undefined : () => void fetchList(saved)} />
+      <EntryBar onSubmit={follow} busy={busy} label="Show my leagues" onReload={list || !saved ? undefined : () => void fetchList(saved, true)} />
 
-      {error && (
+      {(error || retryList) && (
         <p role="alert" className="mt-4 rounded-lg bg-flare/16 px-4 py-3 text-base text-chalk">
-          {error}
+          {error ?? "Showing your saved league list."} {retryTable && view && savedAt(view)}
+          {(retryList || retryTable) && <button className="btn-2 ml-2" type="button" disabled={busy} onClick={retry}>Retry</button>}
         </p>
       )}
 
@@ -194,7 +238,7 @@ export function LeagueBoard({ clubs }: { clubs: Record<number, Club> }) {
                 </div>
               </div>
             )}
-            <UpdatedBar view={view} busy={busy} onRefresh={refresh} />
+            <UpdatedBar view={view} busy={busy} onRefresh={retry} />
           </LitPanel>
 
           {view.teams.length === 0 ? (
@@ -211,7 +255,7 @@ export function LeagueBoard({ clubs }: { clubs: Record<number, Club> }) {
 
           {me && rival != null && <Compare key={`${league}-${rival}`} me={me.id} rival={rival} updated={view.updated} clubs={clubs} onClose={() => setRival(null)} />}
 
-          <MatchFeed view={view} me={me} clubs={clubs} />
+          {view.matches.length > 0 && <MatchFeed view={view} me={me} clubs={clubs} />}
         </div>
       )}
     </div>

@@ -14,6 +14,8 @@ export function watchErrors(page: Page) {
     // badges and player photos come from the Premier League's servers (photos through the image optimiser): their
     // outages are not ours
     const url = m.location().url;
+    // the Web Analytics script only exists on Vercel: a local production server answers 404
+    if (url.endsWith("/_vercel/insights/script.js")) return;
     if (m.type() === "error" && !url.includes("/_next/image") && !url.startsWith("https://resources.premierleague.com/")) errors.push(m.text());
   });
   page.on("pageerror", (e) => errors.push(e.message));

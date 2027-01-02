@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Mona_Sans } from "next/font/google";
+import { Analytics } from "@vercel/analytics/next";
 import { MotionProvider } from "@/components/motion-provider";
 import { BottomTabs } from "@/components/shell/nav";
 import { TopBar } from "@/components/shell/top-bar";
@@ -54,6 +55,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           </footer>
           <BottomTabs />
         </MotionProvider>
+        <Analytics />
       </body>
     </html>
   );

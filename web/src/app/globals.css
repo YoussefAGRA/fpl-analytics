@@ -1068,7 +1068,7 @@
 }
 @keyframes flatten {
   from {
-    transform: translateY(3rem) rotateX(46deg) scale(0.84);
+    transform: translateY(3rem) rotateX(46deg) scale(var(--far, 0.84));
   }
 }
 @keyframes grow-up {
@@ -1213,6 +1213,12 @@
       animation: flatten linear backwards;
       animation-timeline: --tilt;
       animation-range: entry 0% cover 42%;
+    }
+    /* on a phone the cards are already small: start closer, so that five in a row stay 44 px wide */
+    @media (width < 48rem) {
+      .tilt > div {
+        --far: 0.92;
+      }
     }
     .swap {
       view-timeline: --swap block;
